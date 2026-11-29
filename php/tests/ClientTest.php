@@ -22,6 +22,25 @@ use RuntimeException;
 
 final class ClientTest extends TestCase
 {
+    /** @var array<string, string|false> the variables these tests change, as they were, so a later test (IntegrationTest) still sees them */
+    private array $env = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        foreach (['PAYRUDDER_API_KEY', 'PAYRUDDER_BASE_URL'] as $name) {
+            $this->env[$name] = getenv($name);
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->env as $name => $value) {
+            putenv($value === false ? $name : $name . '=' . $value);
+        }
+        parent::tearDown();
+    }
+
     public function testSendsAuthAndDefaultHeaders(): void
     {
         $this->transport->push(F::json(200, ['meters' => []]));
