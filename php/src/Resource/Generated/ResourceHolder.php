@@ -49,6 +49,7 @@ abstract class ResourceHolder
     public readonly ReportsResource $reports;
     public readonly RoutingRulesResource $routingRules;
     public readonly SandboxResource $sandbox;
+    public readonly StoreResource $store;
     public readonly SubscriptionsResource $subscriptions;
     public readonly TaxRatesResource $taxRates;
     public readonly TenantResource $tenant;
@@ -93,6 +94,7 @@ abstract class ResourceHolder
         $this->reports = new ReportsResource($requester);
         $this->routingRules = new RoutingRulesResource($requester);
         $this->sandbox = new SandboxResource($requester);
+        $this->store = new StoreResource($requester);
         $this->subscriptions = new SubscriptionsResource($requester);
         $this->taxRates = new TaxRatesResource($requester);
         $this->tenant = new TenantResource($requester);

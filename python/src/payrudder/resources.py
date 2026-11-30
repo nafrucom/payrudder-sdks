@@ -922,6 +922,93 @@ class CreditPacksResource:
         return cast("m.EmptyObject", self._client._request("POST", f"/v1/credit-packs/{_p(id)}/deactivate", options=options))
 
 
+class StoreResource:
+    """``/v1/store`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def get_store(self, *, options: RequestOptions | None = None) -> m.StoreSettings:
+        """The hosted store's settings.
+
+        ``GET /v1/store``
+        """
+        return cast("m.StoreSettings", self._client._request("GET", "/v1/store", response_wire='StoreSettings', options=options))
+
+    def update_store(self, body: m.StoreSettings, *, options: RequestOptions | None = None) -> m.StoreSettings:
+        """Replace the hosted store's settings.
+
+        ``PUT /v1/store``
+        """
+        return cast("m.StoreSettings", self._client._request("PUT", "/v1/store", body=body, body_wire='StoreSettings', response_wire='StoreSettings', options=options))
+
+    def list_store_products(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.StoreProductList:
+        """The store's products.
+
+        ``GET /v1/store/products``
+        """
+        return cast("m.StoreProductList", self._client._request("GET", "/v1/store/products", query={"active": active}, response_wire='StoreProductList', options=options))
+
+    def create_store_product(self, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """Add a product to the store.
+
+        ``POST /v1/store/products``
+        """
+        return cast("m.StoreProduct", self._client._request("POST", "/v1/store/products", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
+
+    def get_store_product(self, id: str, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """One product of the store.
+
+        ``GET /v1/store/products/{id}``
+        """
+        return cast("m.StoreProduct", self._client._request("GET", f"/v1/store/products/{_p(id)}", response_wire='StoreProduct', options=options))
+
+    def update_store_product(self, id: str, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """Replace a product.
+
+        ``PUT /v1/store/products/{id}``
+        """
+        return cast("m.StoreProduct", self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
+
+    def list_store_orders(self, *, status: Literal["pending", "paid", "fulfilled", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+        """The orders the store made.
+
+        ``GET /v1/store/orders``
+        """
+        return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='StoreOrderList', options=options))
+
+    def iter_store_orders(self, *, status: Literal["pending", "paid", "fulfilled", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
+        """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_store_orders(status=status, page_size=page_size, options=options, page_token=token)
+            yield from page.get("orders", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """One order, with its items, buyer and delivery address.
+
+        ``GET /v1/store/orders/{id}``
+        """
+        return cast("m.StoreOrder", self._client._request("GET", f"/v1/store/orders/{_p(id)}", response_wire='StoreOrder', options=options))
+
+    def fulfil_store_order(self, id: str, body: m.FulfilStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Mark a paid order shipped.
+
+        ``POST /v1/store/orders/{id}/fulfil``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/fulfil", body=body, response_wire='StoreOrder', options=options))
+
+    def cancel_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Cancel an order.
+
+        ``POST /v1/store/orders/{id}/cancel``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", response_wire='StoreOrder', options=options))
+
+
 class CreditHoldsResource:
     """``/v1/credit-holds`` and related operations."""
 
@@ -1820,14 +1907,14 @@ class AssetsResource:
         """
         return cast("m.Asset", self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/complete", body=body, response_wire='Asset', options=options))
 
-    def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
+    def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
         """List READY assets.
 
         ``GET /v1/assets``
         """
         return cast("m.ListAssetsResponse", self._client._request("GET", "/v1/assets", query={"purpose": purpose, "page_size": page_size, "page_token": page_token}, response_wire='ListAssetsResponse', options=options))
 
-    def iter_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "general"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Asset]:
+    def iter_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Asset]:
         """Every item of ``list_assets``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
@@ -1961,6 +2048,7 @@ class Resources:
     tax_rates: TaxRatesResource
     dunning_settings: DunningSettingsResource
     credit_packs: CreditPacksResource
+    store: StoreResource
     credit_holds: CreditHoldsResource
     credits: CreditsResource
     webhook_endpoints: WebhookEndpointsResource
@@ -2004,6 +2092,7 @@ class Resources:
         self.tax_rates = TaxRatesResource(client)
         self.dunning_settings = DunningSettingsResource(client)
         self.credit_packs = CreditPacksResource(client)
+        self.store = StoreResource(client)
         self.credit_holds = CreditHoldsResource(client)
         self.credits = CreditsResource(client)
         self.webhook_endpoints = WebhookEndpointsResource(client)
@@ -2943,6 +3032,94 @@ class AsyncCreditPacksResource:
         return cast("m.EmptyObject", await self._client._request("POST", f"/v1/credit-packs/{_p(id)}/deactivate", options=options))
 
 
+class AsyncStoreResource:
+    """``/v1/store`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def get_store(self, *, options: RequestOptions | None = None) -> m.StoreSettings:
+        """The hosted store's settings.
+
+        ``GET /v1/store``
+        """
+        return cast("m.StoreSettings", await self._client._request("GET", "/v1/store", response_wire='StoreSettings', options=options))
+
+    async def update_store(self, body: m.StoreSettings, *, options: RequestOptions | None = None) -> m.StoreSettings:
+        """Replace the hosted store's settings.
+
+        ``PUT /v1/store``
+        """
+        return cast("m.StoreSettings", await self._client._request("PUT", "/v1/store", body=body, body_wire='StoreSettings', response_wire='StoreSettings', options=options))
+
+    async def list_store_products(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.StoreProductList:
+        """The store's products.
+
+        ``GET /v1/store/products``
+        """
+        return cast("m.StoreProductList", await self._client._request("GET", "/v1/store/products", query={"active": active}, response_wire='StoreProductList', options=options))
+
+    async def create_store_product(self, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """Add a product to the store.
+
+        ``POST /v1/store/products``
+        """
+        return cast("m.StoreProduct", await self._client._request("POST", "/v1/store/products", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
+
+    async def get_store_product(self, id: str, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """One product of the store.
+
+        ``GET /v1/store/products/{id}``
+        """
+        return cast("m.StoreProduct", await self._client._request("GET", f"/v1/store/products/{_p(id)}", response_wire='StoreProduct', options=options))
+
+    async def update_store_product(self, id: str, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """Replace a product.
+
+        ``PUT /v1/store/products/{id}``
+        """
+        return cast("m.StoreProduct", await self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
+
+    async def list_store_orders(self, *, status: Literal["pending", "paid", "fulfilled", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+        """The orders the store made.
+
+        ``GET /v1/store/orders``
+        """
+        return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='StoreOrderList', options=options))
+
+    async def iter_store_orders(self, *, status: Literal["pending", "paid", "fulfilled", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
+        """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_store_orders(status=status, page_size=page_size, options=options, page_token=token)
+            for item in page.get("orders", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """One order, with its items, buyer and delivery address.
+
+        ``GET /v1/store/orders/{id}``
+        """
+        return cast("m.StoreOrder", await self._client._request("GET", f"/v1/store/orders/{_p(id)}", response_wire='StoreOrder', options=options))
+
+    async def fulfil_store_order(self, id: str, body: m.FulfilStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Mark a paid order shipped.
+
+        ``POST /v1/store/orders/{id}/fulfil``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/fulfil", body=body, response_wire='StoreOrder', options=options))
+
+    async def cancel_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Cancel an order.
+
+        ``POST /v1/store/orders/{id}/cancel``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", response_wire='StoreOrder', options=options))
+
+
 class AsyncCreditHoldsResource:
     """``/v1/credit-holds`` and related operations."""
 
@@ -3856,14 +4033,14 @@ class AsyncAssetsResource:
         """
         return cast("m.Asset", await self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/complete", body=body, response_wire='Asset', options=options))
 
-    async def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
+    async def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
         """List READY assets.
 
         ``GET /v1/assets``
         """
         return cast("m.ListAssetsResponse", await self._client._request("GET", "/v1/assets", query={"purpose": purpose, "page_size": page_size, "page_token": page_token}, response_wire='ListAssetsResponse', options=options))
 
-    async def iter_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "general"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Asset]:
+    async def iter_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Asset]:
         """Every item of ``list_assets``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
@@ -3998,6 +4175,7 @@ class AsyncResources:
     tax_rates: AsyncTaxRatesResource
     dunning_settings: AsyncDunningSettingsResource
     credit_packs: AsyncCreditPacksResource
+    store: AsyncStoreResource
     credit_holds: AsyncCreditHoldsResource
     credits: AsyncCreditsResource
     webhook_endpoints: AsyncWebhookEndpointsResource
@@ -4041,6 +4219,7 @@ class AsyncResources:
         self.tax_rates = AsyncTaxRatesResource(client)
         self.dunning_settings = AsyncDunningSettingsResource(client)
         self.credit_packs = AsyncCreditPacksResource(client)
+        self.store = AsyncStoreResource(client)
         self.credit_holds = AsyncCreditHoldsResource(client)
         self.credits = AsyncCreditsResource(client)
         self.webhook_endpoints = AsyncWebhookEndpointsResource(client)

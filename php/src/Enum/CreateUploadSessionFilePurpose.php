@@ -10,5 +10,6 @@ enum CreateUploadSessionFilePurpose: string
 {
     case InvoiceLogo = 'invoice_logo';
     case InvoiceAttachment = 'invoice_attachment';
+    case ProductImage = 'product_image';
     case General = 'general';
 }

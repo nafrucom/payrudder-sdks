@@ -93,6 +93,8 @@ type services struct {
 	RoutingRules *RoutingRulesService
 	// Sandbox groups the sandbox operations.
 	Sandbox *SandboxService
+	// Store groups the store operations.
+	Store *StoreService
 	// Subscriptions groups the subscriptions operations.
 	Subscriptions *SubscriptionsService
 	// TaxRates groups the tax rates operations.
@@ -142,6 +144,7 @@ func (s *services) initServices(c *Client) {
 	s.Reports = (*ReportsService)(&service{c: c})
 	s.RoutingRules = (*RoutingRulesService)(&service{c: c})
 	s.Sandbox = (*SandboxService)(&service{c: c})
+	s.Store = (*StoreService)(&service{c: c})
 	s.Subscriptions = (*SubscriptionsService)(&service{c: c})
 	s.TaxRates = (*TaxRatesService)(&service{c: c})
 	s.Tenant = (*TenantService)(&service{c: c})
@@ -3011,6 +3014,159 @@ func (s *SandboxService) SandboxScenarios(ctx context.Context, opts ...RequestOp
 		return nil, err
 	}
 	return &out, nil
+}
+
+// StoreService is the store namespace of the API.
+type StoreService service
+
+// GetStore: The hosted store's settings (GET /v1/store).
+//
+// A tenant that never saved them gets the defaults (not published, no handle). The store is at `/s/{handle}` on
+// the public address.
+func (s *StoreService) GetStore(ctx context.Context, opts ...RequestOption) (*StoreSettings, error) {
+	var out StoreSettings
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// UpdateStore: Replace the hosted store's settings (PUT /v1/store).
+//
+// The handle is unique across every store (`409 billing.store.handle_taken`); a sandbox and a live environment
+// need different handles. A store is published only with a handle, `legal_name`, `registry_number`,
+// `contact_email` and `contact_phone` (`412 billing.store.incomplete`): its pages show who sells, as the
+// e-commerce law asks of a seller's site.
+func (s *StoreService) UpdateStore(ctx context.Context, req *StoreSettings, opts ...RequestOption) (*StoreSettings, error) {
+	if req == nil {
+		req = &StoreSettings{}
+	}
+	var body any = req
+	var out StoreSettings
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPut, path: "/v1/store", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListStoreOrders: The orders the store made (GET /v1/store/orders).
+//
+// Newest first. An order is `pending` until its invoice is paid, then `paid` (its products' stock goes down),
+// `fulfilled` once the seller marks it shipped, or `cancelled`. Its payment is the payment link
+// `payment_link_id`, whose `order_ref` is the order's number; `payment_link.paid` tells a webhook endpoint.
+func (s *StoreService) ListStoreOrders(ctx context.Context, params *ListStoreOrdersParams, opts ...RequestOption) (*StoreOrderList, error) {
+	var out StoreOrderList
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store/orders", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListStoreOrdersAll walks every page of ListStoreOrders and yields the items one by one. It stops at the first
+// error, which is yielded once.
+func (s *StoreService) ListStoreOrdersAll(ctx context.Context, params *ListStoreOrdersParams, opts ...RequestOption) iter.Seq2[StoreOrder, error] {
+	return paginate(func(token string) ([]StoreOrder, string, error) {
+		var p ListStoreOrdersParams
+		if params != nil {
+			p = *params
+		}
+		p.PageToken = token
+		page, err := s.ListStoreOrders(ctx, &p, opts...)
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Orders, page.NextPageToken, nil
+	})
+}
+
+// GetStoreOrder: One order, with its items, buyer and delivery address (GET /v1/store/orders/{id}).
+func (s *StoreService) GetStoreOrder(ctx context.Context, id string, opts ...RequestOption) (*StoreOrder, error) {
+	var out StoreOrder
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store/orders/" + url.PathEscape(id), query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CancelStoreOrder: Cancel an order (POST /v1/store/orders/{id}/cancel).
+//
+// A pending or paid order. Cancelling does not move money or stock back; refund a paid order's invoice (`POST
+// /v1/invoices/{id}/refund`) and correct the stock by hand.
+func (s *StoreService) CancelStoreOrder(ctx context.Context, id string, opts ...RequestOption) (*StoreOrder, error) {
+	var out StoreOrder
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/cancel", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// FulfilStoreOrder: Mark a paid order shipped (POST /v1/store/orders/{id}/fulfil).
+//
+// With the carrier and tracking number when there are (each up to 80 characters). Only a paid order (`412
+// billing.store.order_not_paid`).
+func (s *StoreService) FulfilStoreOrder(ctx context.Context, id string, req *FulfilStoreOrderRequest, opts ...RequestOption) (*StoreOrder, error) {
+	var body any
+	if req != nil {
+		body = req
+	}
+	var out StoreOrder
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/fulfil", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListStoreProducts: The store's products (GET /v1/store/products).
+//
+// In the store's order (position, then oldest first). Not paged: the response is the complete list.
+func (s *StoreService) ListStoreProducts(ctx context.Context, params *ListStoreProductsParams, opts ...RequestOption) (*StoreProductList, error) {
+	var out StoreProductList
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store/products", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CreateStoreProduct: Add a product to the store (POST /v1/store/products).
+//
+// The price includes VAT at `vat_rate_bps`. Photos are `product_image` assets (`POST /v1/assets`), READY, at
+// most eight. Without `stock` the stock is not counted; with it a paid order lowers it and a product at 0 is
+// sold out.
+func (s *StoreService) CreateStoreProduct(ctx context.Context, req *StoreProductInput, opts ...RequestOption) (any, error) {
+	if req == nil {
+		req = &StoreProductInput{}
+	}
+	var body any = req
+	var out any
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/products", query: nil, body: body}, &out, opts); err != nil {
+		return out, err
+	}
+	return out, nil
+}
+
+// GetStoreProduct: One product of the store (GET /v1/store/products/{id}).
+func (s *StoreService) GetStoreProduct(ctx context.Context, id string, opts ...RequestOption) (any, error) {
+	var out any
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store/products/" + url.PathEscape(id), query: nil, body: nil}, &out, opts); err != nil {
+		return out, err
+	}
+	return out, nil
+}
+
+// UpdateStoreProduct: Replace a product (PUT /v1/store/products/{id}).
+//
+// Every field is replaced. Orders keep the name and price the product had when they were made. Take a product
+// off sale with `active` false.
+func (s *StoreService) UpdateStoreProduct(ctx context.Context, id string, req *StoreProductInput, opts ...RequestOption) (any, error) {
+	if req == nil {
+		req = &StoreProductInput{}
+	}
+	var body any = req
+	var out any
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPut, path: "/v1/store/products/" + url.PathEscape(id), query: nil, body: body}, &out, opts); err != nil {
+		return out, err
+	}
+	return out, nil
 }
 
 // SubscriptionsService is the subscriptions namespace of the API.

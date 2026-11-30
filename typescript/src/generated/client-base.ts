@@ -38,6 +38,7 @@ import {
   ReportsResource,
   RoutingRulesResource,
   SandboxResource,
+  StoreResource,
   SubscriptionsResource,
   TaxRatesResource,
   TenantResource,
@@ -89,10 +90,12 @@ import type {
   ListPromotionCodesResponse,
   ListRejectedEventsQuery,
   ListRejectedEventsResponse,
+  ListStoreOrdersQuery,
   ListSubscriptionsQuery,
   ListSubscriptionsResponse,
   ListWebhookDeliveriesQuery,
   ListWebhookDeliveriesResponse,
+  StoreOrderList,
 } from "./types";
 
 /** Every operation of the tenant API as an async iterator over all pages (items, not pages). */
@@ -143,6 +146,14 @@ export class Paginators {
     return paginate(
       (q) => this.r.priceChanges.getPriceChange(id, q, options),
       (page) => page.items,
+      query,
+    );
+  }
+
+  listStoreOrders(query?: ListStoreOrdersQuery, options?: RequestOptions): AsyncGenerator<NonNullable<StoreOrderList["orders"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.store.listStoreOrders(q, options),
+      (page) => page.orders,
       query,
     );
   }
@@ -330,6 +341,7 @@ export abstract class PayrudderResources {
   readonly reports: ReportsResource;
   readonly routingRules: RoutingRulesResource;
   readonly sandbox: SandboxResource;
+  readonly store: StoreResource;
   readonly subscriptions: SubscriptionsResource;
   readonly taxRates: TaxRatesResource;
   readonly tenant: TenantResource;
@@ -375,6 +387,7 @@ export abstract class PayrudderResources {
     this.reports = new ReportsResource(t);
     this.routingRules = new RoutingRulesResource(t);
     this.sandbox = new SandboxResource(t);
+    this.store = new StoreResource(t);
     this.subscriptions = new SubscriptionsResource(t);
     this.taxRates = new TaxRatesResource(t);
     this.tenant = new TenantResource(t);

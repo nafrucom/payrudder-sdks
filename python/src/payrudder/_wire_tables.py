@@ -398,6 +398,33 @@ MODELS: dict[str, dict[str, Any]] = {
     'SetContractWithdrawalStatusRequest': {
         'refund_amount_minor': ('int',),
     },
+    'StoreOrder': {
+        'items': ('list', ('model', 'StoreOrderItem')),
+        'shipping_minor': ('int',),
+        'total_minor': ('int',),
+    },
+    'StoreOrderItem': {
+        'quantity': ('int',),
+        'unit_amount_minor': ('int',),
+    },
+    'StoreOrderList': {
+        'orders': ('list', ('model', 'StoreOrder')),
+    },
+    'StoreProduct': {
+        'price_minor': ('int',),
+        'stock': ('int',),
+    },
+    'StoreProductInput': {
+        'price_minor': ('int',),
+        'stock': ('int',),
+    },
+    'StoreProductList': {
+        'products': ('list', ('model', 'StoreProduct')),
+    },
+    'StoreSettings': {
+        'shipping_fee_minor': ('int',),
+        'free_shipping_over_minor': ('int',),
+    },
     'UpcomingInvoice': {
         'lines': ('list', ('model', 'InvoiceLine')),
         'subtotal_minor': ('int',),

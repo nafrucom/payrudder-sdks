@@ -1116,6 +1116,107 @@ class CreditPackInput(_CreditPackInputRequired, total=False):
 EmptyObject = dict[str, Any]
 
 
+class StoreSettings(TypedDict, total=False):
+    handle: str
+    name: str
+    tagline: str
+    published: bool
+    contact_email: str
+    contact_phone: str
+    shipping_fee_minor: int
+    free_shipping_over_minor: int
+    currency: str
+    legal_name: str
+    registry_number: str
+    kep_address: str
+    dispatch_days: int
+    return_carrier: str
+    url: str
+
+
+class _StoreProductRequired(TypedDict):
+    name: str
+    price_minor: int
+    vat_rate_bps: int
+    id: str
+    currency: str
+
+
+class StoreProduct(_StoreProductRequired, total=False):
+    description: str
+    physical: bool
+    sku: str
+    stock: int | None
+    image_asset_ids: list[str]
+    active: bool
+    position: int
+    create_time: str
+    update_time: str
+
+
+class StoreProductList(TypedDict, total=False):
+    products: list[StoreProduct]
+
+
+class _StoreProductInputRequired(TypedDict):
+    name: str
+    price_minor: int
+    vat_rate_bps: int
+
+
+class StoreProductInput(_StoreProductInputRequired, total=False):
+    description: str
+    physical: bool
+    sku: str
+    stock: int | None
+    image_asset_ids: list[str]
+    active: bool
+    position: int
+
+
+class StoreOrderItem(TypedDict, total=False):
+    product_id: str
+    name: str
+    quantity: int
+    unit_amount_minor: int
+    vat_rate_bps: int
+    physical: bool
+
+
+class _StoreOrderRequired(TypedDict):
+    id: str
+    number: str
+    status: Literal["pending", "paid", "fulfilled", "cancelled"]
+
+
+class StoreOrder(_StoreOrderRequired, total=False):
+    email: str
+    name: str
+    phone: str
+    address: Address
+    items: list[StoreOrderItem]
+    shipping_minor: int
+    total_minor: int
+    currency: str
+    payment_link_id: str
+    carrier: str
+    tracking: str
+    create_time: str
+    paid_time: str
+    fulfil_time: str
+    cancel_time: str
+
+
+class StoreOrderList(TypedDict, total=False):
+    orders: list[StoreOrder]
+    next_page_token: str
+
+
+class FulfilStoreOrderRequest(TypedDict, total=False):
+    carrier: str
+    tracking: str
+
+
 class CreditLot(TypedDict):
     id: str
     granted: int
@@ -2349,7 +2450,7 @@ class _CreateUploadSessionFileRequired(TypedDict):
     filename: str
     content_type: str
     size: int
-    purpose: Literal["invoice_logo", "invoice_attachment", "general"]
+    purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"]
 
 
 class CreateUploadSessionFile(_CreateUploadSessionFileRequired, total=False):
@@ -2406,7 +2507,7 @@ class CompleteUploadFileRequest(TypedDict):
 class Asset(TypedDict):
     id: str
     session_id: str
-    purpose: Literal["PURPOSE_INVOICE_LOGO", "PURPOSE_INVOICE_ATTACHMENT", "PURPOSE_GENERAL"]
+    purpose: Literal["PURPOSE_INVOICE_LOGO", "PURPOSE_INVOICE_ATTACHMENT", "PURPOSE_GENERAL", "PURPOSE_PRODUCT_IMAGE"]
     filename: str
     content_type: str
     size_bytes: int

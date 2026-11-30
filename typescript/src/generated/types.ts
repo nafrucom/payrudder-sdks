@@ -250,7 +250,7 @@ export interface ApplyCouponRequest {
 export interface Asset {
   id: string;
   session_id: string;
-  purpose: "PURPOSE_INVOICE_LOGO" | "PURPOSE_INVOICE_ATTACHMENT" | "PURPOSE_GENERAL";
+  purpose: "PURPOSE_INVOICE_LOGO" | "PURPOSE_INVOICE_ATTACHMENT" | "PURPOSE_GENERAL" | "PURPOSE_PRODUCT_IMAGE";
   filename: string;
   content_type: string;
   size_bytes: Int64;
@@ -1079,7 +1079,7 @@ export interface CreateUploadSessionFile {
   filename: string;
   content_type: string;
   size: number;
-  purpose: "invoice_logo" | "invoice_attachment" | "general";
+  purpose: "invoice_logo" | "invoice_attachment" | "product_image" | "general";
   /** Optional hex sha256 of the whole file */
   sha256?: string;
 }
@@ -1725,6 +1725,11 @@ export interface ExportAuditEventsQuery {
   to?: string;
 }
 
+export interface FulfilStoreOrderRequest {
+  carrier?: string;
+  tracking?: string;
+}
+
 export interface GetAffiliateBalancesQuery {
   affiliate_id?: string;
 }
@@ -2182,7 +2187,7 @@ export interface ListAffiliatesResponse {
 }
 
 export interface ListAssetsQuery {
-  purpose?: "invoice_logo" | "invoice_attachment" | "general";
+  purpose?: "invoice_logo" | "invoice_attachment" | "product_image" | "general";
   page_size?: number;
   page_token?: string;
 }
@@ -2534,6 +2539,17 @@ export interface ListRejectedEventsResponse {
   events: Array<RejectedEvent>;
   /** Empty on the last page */
   next_page_token: string;
+}
+
+export interface ListStoreOrdersQuery {
+  status?: "pending" | "paid" | "fulfilled" | "cancelled";
+  page_size?: number;
+  page_token?: string;
+}
+
+export interface ListStoreProductsQuery {
+  /** true leaves out products not on sale */
+  active?: boolean;
 }
 
 export interface ListSubscriptionsQuery {
@@ -3389,6 +3405,146 @@ export interface StoredCard {
   expire_year: string;
   /** The customer's payment method names this card */
   in_use: boolean;
+}
+
+export interface StoreOrder {
+  id: string;
+  /** S1001, S1002...: the order_ref of its payment link and invoice */
+  number: string;
+  status: "pending" | "paid" | "fulfilled" | "cancelled";
+  email?: string;
+  name?: string;
+  phone?: string;
+  address?: Address;
+  items?: Array<StoreOrderItem>;
+  shipping_minor?: Int64;
+  total_minor?: Int64;
+  currency?: string;
+  payment_link_id?: string;
+  carrier?: string;
+  tracking?: string;
+  create_time?: string;
+  paid_time?: string;
+  fulfil_time?: string;
+  cancel_time?: string;
+}
+
+export interface StoreOrderItem {
+  /** Empty for the shipping line */
+  product_id?: string;
+  name?: string;
+  quantity?: Int64;
+  unit_amount_minor?: Int64;
+  vat_rate_bps?: number;
+  physical?: boolean;
+}
+
+export interface StoreOrderList {
+  orders?: Array<StoreOrder>;
+  next_page_token?: string;
+}
+
+export type StoreProduct = StoreProductInput & {
+  id: string;
+  currency: string;
+  create_time?: string;
+  update_time?: string;
+};
+
+export interface StoreProductInput {
+  name: string;
+  description?: string;
+  /** VAT inclusive, above zero, in the tenant's currency */
+  price_minor: Int64;
+  /** 2000 is 20 % */
+  vat_rate_bps: number;
+  /** Needs delivery: the order asks for shipping and the dispatch time is shown */
+  physical?: boolean;
+  sku?: string;
+  /** Units left; absent: not counted */
+  stock?: Int64 | null;
+  image_asset_ids?: Array<string>;
+  /** On sale in the store */
+  active?: boolean;
+  /** Lower comes first */
+  position?: number;
+}
+
+export interface StoreProductInputParams {
+  name: string;
+  description?: string;
+  /** VAT inclusive, above zero, in the tenant's currency */
+  price_minor: Int64Input;
+  /** 2000 is 20 % */
+  vat_rate_bps: number;
+  /** Needs delivery: the order asks for shipping and the dispatch time is shown */
+  physical?: boolean;
+  sku?: string;
+  /** Units left; absent: not counted */
+  stock?: Int64Input | null;
+  image_asset_ids?: Array<string>;
+  /** On sale in the store */
+  active?: boolean;
+  /** Lower comes first */
+  position?: number;
+}
+
+export interface StoreProductList {
+  products?: Array<StoreProduct>;
+}
+
+export interface StoreSettings {
+  /** 3..40 lower case letters, digits and single dashes; the store is at /s/<handle>. Empty: no address. */
+  handle?: string;
+  /** Shown at the top of the store; the app's name when empty */
+  name?: string;
+  tagline?: string;
+  published?: boolean;
+  contact_email?: string;
+  contact_phone?: string;
+  /** Added once to an order with a physical item; 0: free shipping */
+  shipping_fee_minor?: Int64;
+  /** Items at or above this ship free; 0: never free */
+  free_shipping_over_minor?: Int64;
+  currency?: string;
+  /** The trade name (unvan) or full name of who sells */
+  legal_name?: string;
+  /** MERSİS or tax number */
+  registry_number?: string;
+  kep_address?: string;
+  /** Working days until an order is handed to the carrier, shown on product pages (default 3) */
+  dispatch_days?: number;
+  /** The carrier a buyer returns goods with at the seller's cost */
+  return_carrier?: string;
+  /** The store's public address, when it has a handle */
+  url?: string;
+}
+
+export interface StoreSettingsParams {
+  /** 3..40 lower case letters, digits and single dashes; the store is at /s/<handle>. Empty: no address. */
+  handle?: string;
+  /** Shown at the top of the store; the app's name when empty */
+  name?: string;
+  tagline?: string;
+  published?: boolean;
+  contact_email?: string;
+  contact_phone?: string;
+  /** Added once to an order with a physical item; 0: free shipping */
+  shipping_fee_minor?: Int64Input;
+  /** Items at or above this ship free; 0: never free */
+  free_shipping_over_minor?: Int64Input;
+  currency?: string;
+  /** The trade name (unvan) or full name of who sells */
+  legal_name?: string;
+  /** MERSİS or tax number */
+  registry_number?: string;
+  kep_address?: string;
+  /** Working days until an order is handed to the carrier, shown on product pages (default 3) */
+  dispatch_days?: number;
+  /** The carrier a buyer returns goods with at the seller's cost */
+  return_carrier?: string;
+  /** The store's public address, when it has a handle */
+  url?: string;
 }
 
 export interface Subscription {

@@ -271,7 +271,7 @@ type ApplyCouponRequest struct {
 type Asset struct {
 	ID        string `json:"id"`
 	SessionID string `json:"session_id"`
-	// One of: PURPOSE_INVOICE_LOGO, PURPOSE_INVOICE_ATTACHMENT, PURPOSE_GENERAL.
+	// One of: PURPOSE_INVOICE_LOGO, PURPOSE_INVOICE_ATTACHMENT, PURPOSE_GENERAL, PURPOSE_PRODUCT_IMAGE.
 	Purpose     string `json:"purpose"`
 	Filename    string `json:"filename"`
 	ContentType string `json:"content_type"`
@@ -1057,7 +1057,7 @@ type CreateUploadSessionFile struct {
 	Filename    string `json:"filename"`
 	ContentType string `json:"content_type"`
 	Size        int    `json:"size"`
-	// One of: invoice_logo, invoice_attachment, general.
+	// One of: invoice_logo, invoice_attachment, product_image, general.
 	Purpose string `json:"purpose"`
 	// Optional hex sha256 of the whole file
 	SHA256 string `json:"sha256,omitempty"`
@@ -1769,6 +1769,12 @@ type EventResult struct {
 	// CORRECTION_MISMATCH, CORRECTION_UNSUPPORTED_METER, CORRECTION_OF_CORRECTION.
 	ErrorCode    string `json:"error_code,omitempty"`
 	ErrorMessage string `json:"error_message,omitempty"`
+}
+
+// FulfilStoreOrderRequest is the request body of FulfilStoreOrder.
+type FulfilStoreOrderRequest struct {
+	Carrier  string `json:"carrier,omitempty"`
+	Tracking string `json:"tracking,omitempty"`
 }
 
 // GetAffiliateBalancesResponse is the response of GetAffiliateBalances.
@@ -3171,6 +3177,100 @@ type SignedUrl struct {
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
+// StoreOrder is an object of the API; see components.schemas.StoreOrder in api/openapi/v1.yaml.
+type StoreOrder struct {
+	ID string `json:"id"`
+	// S1001, S1002...: the order_ref of its payment link and invoice
+	Number string `json:"number"`
+	// One of: pending, paid, fulfilled, cancelled.
+	Status        string           `json:"status"`
+	Email         string           `json:"email,omitempty"`
+	Name          string           `json:"name,omitempty"`
+	Phone         string           `json:"phone,omitempty"`
+	Address       Address          `json:"address,omitempty"`
+	Items         []StoreOrderItem `json:"items,omitempty"`
+	ShippingMinor Int64            `json:"shipping_minor,omitempty"`
+	TotalMinor    Int64            `json:"total_minor,omitempty"`
+	Currency      string           `json:"currency,omitempty"`
+	PaymentLinkID string           `json:"payment_link_id,omitempty"`
+	Carrier       string           `json:"carrier,omitempty"`
+	Tracking      string           `json:"tracking,omitempty"`
+	CreateTime    time.Time        `json:"create_time,omitempty"`
+	PaidTime      time.Time        `json:"paid_time,omitempty"`
+	FulfilTime    time.Time        `json:"fulfil_time,omitempty"`
+	CancelTime    time.Time        `json:"cancel_time,omitempty"`
+}
+
+// StoreOrderItem is an object of the API; see components.schemas.StoreOrderItem in api/openapi/v1.yaml.
+type StoreOrderItem struct {
+	// Empty for the shipping line
+	ProductID       string `json:"product_id,omitempty"`
+	Name            string `json:"name,omitempty"`
+	Quantity        string `json:"quantity,omitempty"`
+	UnitAmountMinor Int64  `json:"unit_amount_minor,omitempty"`
+	VATRateBps      int    `json:"vat_rate_bps,omitempty"`
+	Physical        bool   `json:"physical,omitempty"`
+}
+
+// StoreOrderList is an object of the API; see components.schemas.StoreOrderList in api/openapi/v1.yaml.
+type StoreOrderList struct {
+	Orders        []StoreOrder `json:"orders,omitempty"`
+	NextPageToken string       `json:"next_page_token,omitempty"`
+}
+
+// StoreProductInput is an object of the API; see components.schemas.StoreProductInput in api/openapi/v1.yaml.
+type StoreProductInput struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	// VAT inclusive, above zero, in the tenant's currency
+	PriceMinor Int64 `json:"price_minor"`
+	// 2000 is 20 %
+	VATRateBps int `json:"vat_rate_bps"`
+	// Needs delivery: the order asks for shipping and the dispatch time is shown
+	Physical *bool  `json:"physical,omitempty"`
+	Sku      string `json:"sku,omitempty"`
+	// Units left; absent: not counted
+	Stock         *string  `json:"stock,omitempty"`
+	ImageAssetIds []string `json:"image_asset_ids,omitempty"`
+	// On sale in the store
+	Active *bool `json:"active,omitempty"`
+	// Lower comes first
+	Position *int `json:"position,omitempty"`
+}
+
+// StoreProductList is an object of the API; see components.schemas.StoreProductList in api/openapi/v1.yaml.
+type StoreProductList struct {
+	Products []any `json:"products,omitempty"`
+}
+
+// StoreSettings is an object of the API; see components.schemas.StoreSettings in api/openapi/v1.yaml.
+type StoreSettings struct {
+	// 3..40 lower case letters, digits and single dashes; the store is at /s/<handle>. Empty: no address.
+	Handle string `json:"handle,omitempty"`
+	// Shown at the top of the store; the app's name when empty
+	Name         string `json:"name,omitempty"`
+	Tagline      string `json:"tagline,omitempty"`
+	Published    *bool  `json:"published,omitempty"`
+	ContactEmail string `json:"contact_email,omitempty"`
+	ContactPhone string `json:"contact_phone,omitempty"`
+	// Added once to an order with a physical item; 0: free shipping
+	ShippingFeeMinor *Int64 `json:"shipping_fee_minor,omitempty"`
+	// Items at or above this ship free; 0: never free
+	FreeShippingOverMinor *Int64 `json:"free_shipping_over_minor,omitempty"`
+	Currency              string `json:"currency,omitempty"`
+	// The trade name (unvan) or full name of who sells
+	LegalName string `json:"legal_name,omitempty"`
+	// MERSİS or tax number
+	RegistryNumber string `json:"registry_number,omitempty"`
+	KepAddress     string `json:"kep_address,omitempty"`
+	// Working days until an order is handed to the carrier, shown on product pages (default 3)
+	DispatchDays *int `json:"dispatch_days,omitempty"`
+	// The carrier a buyer returns goods with at the seller's cost
+	ReturnCarrier string `json:"return_carrier,omitempty"`
+	// The store's public address, when it has a handle
+	URL string `json:"url,omitempty"`
+}
+
 // StoredCard is an object of the API; see components.schemas.StoredCard in api/openapi/v1.yaml.
 type StoredCard struct {
 	// The provider's card token (cardToken): what the delete names
@@ -3701,7 +3801,7 @@ func (p *GetAnalyticsUsageParams) values() url.Values {
 
 // ListAssetsParams are the query parameters of ListAssets.
 type ListAssetsParams struct {
-	// One of: invoice_logo, invoice_attachment, general.
+	// One of: invoice_logo, invoice_attachment, product_image, general.
 	Purpose   string
 	PageSize  *int
 	PageToken string
@@ -4706,6 +4806,48 @@ func (p *GetSubscriptionReportParams) values() url.Values {
 	}
 	if p.GroupBy != "" {
 		v.Set("group_by", p.GroupBy)
+	}
+	return v
+}
+
+// ListStoreOrdersParams are the query parameters of ListStoreOrders.
+type ListStoreOrdersParams struct {
+	// One of: pending, paid, fulfilled, cancelled.
+	Status    string
+	PageSize  *int
+	PageToken string
+}
+
+func (p *ListStoreOrdersParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.Status != "" {
+		v.Set("status", p.Status)
+	}
+	if p.PageSize != nil {
+		v.Set("page_size", strconv.Itoa(*p.PageSize))
+	}
+	if p.PageToken != "" {
+		v.Set("page_token", p.PageToken)
+	}
+	return v
+}
+
+// ListStoreProductsParams are the query parameters of ListStoreProducts.
+type ListStoreProductsParams struct {
+	// true leaves out products not on sale
+	Active *bool
+}
+
+func (p *ListStoreProductsParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.Active != nil {
+		v.Set("active", strconv.FormatBool(*p.Active))
 	}
 	return v
 }

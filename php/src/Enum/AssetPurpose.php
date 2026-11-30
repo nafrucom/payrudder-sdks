@@ -11,4 +11,5 @@ enum AssetPurpose: string
     case PurposeInvoiceLogo = 'PURPOSE_INVOICE_LOGO';
     case PurposeInvoiceAttachment = 'PURPOSE_INVOICE_ATTACHMENT';
     case PurposeGeneral = 'PURPOSE_GENERAL';
+    case PurposeProductImage = 'PURPOSE_PRODUCT_IMAGE';
 }

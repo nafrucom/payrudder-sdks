@@ -94,6 +94,7 @@ import type {
   EntitlementTerms,
   ExportAffiliateJournalQuery,
   ExportAuditEventsQuery,
+  FulfilStoreOrderRequest,
   GetAffiliateBalancesQuery,
   GetAffiliateBalancesResponse,
   GetAffiliateFunnelQuery,
@@ -189,6 +190,8 @@ import type {
   ListPromotionCodesResponse,
   ListRejectedEventsQuery,
   ListRejectedEventsResponse,
+  ListStoreOrdersQuery,
+  ListStoreProductsQuery,
   ListSubscriptionsQuery,
   ListSubscriptionsResponse,
   ListWebhookDeliveriesQuery,
@@ -242,6 +245,13 @@ import type {
   SetPaymentMethodRequest,
   SetPaymentScenarioRequest,
   SignedUrl,
+  StoreOrder,
+  StoreOrderList,
+  StoreProduct,
+  StoreProductInputParams,
+  StoreProductList,
+  StoreSettings,
+  StoreSettingsParams,
   Subscription,
   TaxRates,
   TaxRatesInput,
@@ -2250,6 +2260,116 @@ export class SandboxResource {
    */
   sandboxSimulateInvoice(id: string, body: SandboxSimulateInvoiceRequest, options?: RequestOptions): Promise<SandboxSimulateInvoiceResponse> {
     return this.t.request<SandboxSimulateInvoiceResponse>({ method: "POST", path: `/v1/sandbox/invoices/${seg(id)}/simulate`, body, bodyKind: "json", response: "json" }, options);
+  }
+}
+
+export class StoreResource {
+  constructor(private readonly t: Transport) {}
+
+  /**
+   * The hosted store's settings
+   *
+   * A tenant that never saved them gets the defaults (not published, no handle). The store is at `/s/{handle}` on the public address.
+   *
+   * `GET /v1/store`
+   */
+  getStore(options?: RequestOptions): Promise<StoreSettings> {
+    return this.t.request<StoreSettings>({ method: "GET", path: `/v1/store`, response: "json" }, options);
+  }
+
+  /**
+   * Replace the hosted store's settings
+   *
+   * The handle is unique across every store (`409 billing.store.handle_taken`); a sandbox and a live environment need different handles. A store is published only with a handle, `legal_name`, `registry_number`, `contact_email` and `contact_phone` (`412 billing.store.incomplete`): its pages show who sells, as the e-commerce law asks of a seller's site.
+   *
+   * `PUT /v1/store`
+   */
+  updateStore(body: StoreSettingsParams, options?: RequestOptions): Promise<StoreSettings> {
+    return this.t.request<StoreSettings>({ method: "PUT", path: `/v1/store`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * The store's products
+   *
+   * In the store's order (position, then oldest first). Not paged: the response is the complete list.
+   *
+   * `GET /v1/store/products`
+   */
+  listStoreProducts(query?: ListStoreProductsQuery, options?: RequestOptions): Promise<StoreProductList> {
+    return this.t.request<StoreProductList>({ method: "GET", path: `/v1/store/products`, query, response: "json" }, options);
+  }
+
+  /**
+   * Add a product to the store
+   *
+   * The price includes VAT at `vat_rate_bps`. Photos are `product_image` assets (`POST /v1/assets`), READY, at most eight. Without `stock` the stock is not counted; with it a paid order lowers it and a product at 0 is sold out.
+   *
+   * `POST /v1/store/products`
+   */
+  createStoreProduct(body: StoreProductInputParams, options?: RequestOptions): Promise<StoreProduct> {
+    return this.t.request<StoreProduct>({ method: "POST", path: `/v1/store/products`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * One product of the store
+   *
+   * `GET /v1/store/products/{id}`
+   */
+  getStoreProduct(id: string, options?: RequestOptions): Promise<StoreProduct> {
+    return this.t.request<StoreProduct>({ method: "GET", path: `/v1/store/products/${seg(id)}`, response: "json" }, options);
+  }
+
+  /**
+   * Replace a product
+   *
+   * Every field is replaced. Orders keep the name and price the product had when they were made. Take a product off sale with `active` false.
+   *
+   * `PUT /v1/store/products/{id}`
+   */
+  updateStoreProduct(id: string, body: StoreProductInputParams, options?: RequestOptions): Promise<StoreProduct> {
+    return this.t.request<StoreProduct>({ method: "PUT", path: `/v1/store/products/${seg(id)}`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * The orders the store made
+   *
+   * Newest first. An order is `pending` until its invoice is paid, then `paid` (its products' stock goes down), `fulfilled` once the seller marks it shipped, or `cancelled`. Its payment is the payment link `payment_link_id`, whose `order_ref` is the order's number; `payment_link.paid` tells a webhook endpoint.
+   *
+   * `GET /v1/store/orders`
+   */
+  listStoreOrders(query?: ListStoreOrdersQuery, options?: RequestOptions): Promise<StoreOrderList> {
+    return this.t.request<StoreOrderList>({ method: "GET", path: `/v1/store/orders`, query, response: "json" }, options);
+  }
+
+  /**
+   * One order, with its items, buyer and delivery address
+   *
+   * `GET /v1/store/orders/{id}`
+   */
+  getStoreOrder(id: string, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "GET", path: `/v1/store/orders/${seg(id)}`, response: "json" }, options);
+  }
+
+  /**
+   * Mark a paid order shipped
+   *
+   * With the carrier and tracking number when there are (each up to 80 characters). Only a paid order (`412 billing.store.order_not_paid`).
+   *
+   * `POST /v1/store/orders/{id}/fulfil`
+   */
+  fulfilStoreOrder(id: string, body?: FulfilStoreOrderRequest, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/fulfil`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Cancel an order
+   *
+   * A pending or paid order. Cancelling does not move money or stock back; refund a paid order's invoice (`POST /v1/invoices/{id}/refund`) and correct the stock by hand.
+   *
+   * `POST /v1/store/orders/{id}/cancel`
+   */
+  cancelStoreOrder(id: string, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/cancel`, response: "json" }, options);
   }
 }
 
