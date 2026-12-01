@@ -16,6 +16,7 @@ use Payrudder\Model\PlanVersion;
 use Payrudder\Model\PublishPlanVersionRequest;
 use Payrudder\Model\SchedulePriceChangeRequest;
 use Payrudder\Model\SchedulePriceChangeResponse;
+use Payrudder\Model\UpdatePlanRequest;
 use Payrudder\RequestOptions;
 
 /**
@@ -46,6 +47,20 @@ final class PlansResource extends AbstractResource
     public function createPlan(CreatePlanRequest|array $body, ?RequestOptions $options = null): Plan
     {
         return Plan::fromArray($this->call('POST', '/v1/plans', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Hide or list a plan (PATCH /v1/plans/{code}).
+     *
+     * @param string $code
+     * @param UpdatePlanRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function updatePlan(string $code, UpdatePlanRequest|array $body, ?RequestOptions $options = null): Plan
+    {
+        return Plan::fromArray($this->call('PATCH', '/v1/plans/' . rawurlencode($code), [], Cast::body($body), $options));
     }
 
     /**

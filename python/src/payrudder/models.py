@@ -714,7 +714,7 @@ class SetCustomerMemberRequest(TypedDict, total=False):
     email: str
 
 
-class Plan(TypedDict):
+class _PlanRequired(TypedDict):
     id: str
     code: str
     name: str
@@ -722,13 +722,25 @@ class Plan(TypedDict):
     create_time: str | None
 
 
+class Plan(_PlanRequired, total=False):
+    hidden: bool
+
+
 class ListPlansResponse(TypedDict):
     plans: list[Plan]
 
 
-class CreatePlanRequest(TypedDict):
+class _CreatePlanRequestRequired(TypedDict):
     code: str
     name: str
+
+
+class CreatePlanRequest(_CreatePlanRequestRequired, total=False):
+    hidden: bool
+
+
+class UpdatePlanRequest(TypedDict, total=False):
+    hidden: bool
 
 
 class CurrencyFeeInput(TypedDict, total=False):

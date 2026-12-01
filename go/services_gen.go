@@ -2638,6 +2638,23 @@ func (s *PlansService) CreatePlan(ctx context.Context, req *CreatePlanRequest, o
 	return &out, nil
 }
 
+// UpdatePlan: Hide or list a plan (PATCH /v1/plans/{code}).
+//
+// A hidden (unlisted) plan stays usable through the API (your backend subscribes customers to it), but the
+// customer page never lists it nor lets a customer pick it: an internal or staff plan. A field left out is not
+// changed.
+func (s *PlansService) UpdatePlan(ctx context.Context, code string, req *UpdatePlanRequest, opts ...RequestOption) (*Plan, error) {
+	if req == nil {
+		req = &UpdatePlanRequest{}
+	}
+	var body any = req
+	var out Plan
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPatch, path: "/v1/plans/" + url.PathEscape(code), query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // SchedulePriceChange: Move every subscription on one plan version to another at its next renewal, and tell the
 // customers (POST /v1/plans/{code}/price-changes).
 //

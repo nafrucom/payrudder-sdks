@@ -649,6 +649,13 @@ class PlansResource:
         """
         return cast("m.Plan", self._client._request("POST", "/v1/plans", body=body, options=options))
 
+    def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
+        """Hide or list a plan.
+
+        ``PATCH /v1/plans/{code}``
+        """
+        return cast("m.Plan", self._client._request("PATCH", f"/v1/plans/{_p(code)}", body=body, options=options))
+
     def publish_plan_version(self, code: str, body: m.PublishPlanVersionRequest, *, options: RequestOptions | None = None) -> m.PlanVersion:
         """Publish the next immutable plan version.
 
@@ -2756,6 +2763,13 @@ class AsyncPlansResource:
         ``POST /v1/plans``
         """
         return cast("m.Plan", await self._client._request("POST", "/v1/plans", body=body, options=options))
+
+    async def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
+        """Hide or list a plan.
+
+        ``PATCH /v1/plans/{code}``
+        """
+        return cast("m.Plan", await self._client._request("PATCH", f"/v1/plans/{_p(code)}", body=body, options=options))
 
     async def publish_plan_version(self, code: str, body: m.PublishPlanVersionRequest, *, options: RequestOptions | None = None) -> m.PlanVersion:
         """Publish the next immutable plan version.

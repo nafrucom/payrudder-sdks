@@ -1011,6 +1011,8 @@ export interface CreatePaymentMethodSetupRequest {
 export interface CreatePlanRequest {
   code: string;
   name: string;
+  /** Unlisted: subscribed to through the API only, never shown or offered on the customer page. */
+  hidden?: boolean;
 }
 
 export interface CreatePortalLinkRequest {
@@ -2738,6 +2740,8 @@ export interface Plan {
   name: string;
   latest_version: number;
   create_time: string | null;
+  /** Unlisted: never shown or offered on the customer page. */
+  hidden?: boolean;
 }
 
 export interface PlanVersion {
@@ -3631,6 +3635,11 @@ export interface UpdateAffiliateRequest {
   payout_method?: "manual" | "bank_transfer";
   payout_details?: string;
   status?: "active" | "suspended";
+}
+
+export interface UpdatePlanRequest {
+  /** Unlisted: subscribed to through the API only, never shown or offered on the customer page. */
+  hidden?: boolean;
 }
 
 export interface UploadAssetsResponse {

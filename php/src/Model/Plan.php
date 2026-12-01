@@ -20,6 +20,7 @@ final class Plan implements Model
      * @param string|null $name
      * @param int|null $latestVersion
      * @param string|null $createTime
+     * @param bool|null $hidden
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -27,6 +28,7 @@ final class Plan implements Model
         public readonly ?string $name = null,
         public readonly ?int $latestVersion = null,
         public readonly ?string $createTime = null,
+        public readonly ?bool $hidden = null,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final class Plan implements Model
             name: Cast::string($data['name'] ?? null),
             latestVersion: Cast::int($data['latest_version'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
+            hidden: Cast::bool($data['hidden'] ?? null),
         );
     }
 
@@ -54,6 +57,7 @@ final class Plan implements Model
             'name' => $this->name,
             'latest_version' => $this->latestVersion,
             'create_time' => $this->createTime,
+            'hidden' => $this->hidden,
         ]);
     }
 }

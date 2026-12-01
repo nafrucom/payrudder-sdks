@@ -257,6 +257,7 @@ import type {
   TaxRatesInput,
   UpcomingInvoice,
   UpdateAffiliateRequest,
+  UpdatePlanRequest,
   UploadAssetsResponse,
   UploadFile,
   UploadSession,
@@ -1992,6 +1993,17 @@ export class PlansResource {
    */
   createPlan(body: CreatePlanRequest, options?: RequestOptions): Promise<Plan> {
     return this.t.request<Plan>({ method: "POST", path: `/v1/plans`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Hide or list a plan
+   *
+   * A hidden (unlisted) plan stays usable through the API (your backend subscribes customers to it), but the customer page never lists it nor lets a customer pick it: an internal or staff plan. A field left out is not changed.
+   *
+   * `PATCH /v1/plans/{code}`
+   */
+  updatePlan(code: string, body: UpdatePlanRequest, options?: RequestOptions): Promise<Plan> {
+    return this.t.request<Plan>({ method: "PATCH", path: `/v1/plans/${seg(code)}`, body, bodyKind: "json", response: "json" }, options);
   }
 
   /**

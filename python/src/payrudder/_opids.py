@@ -63,6 +63,7 @@ OPERATIONS: dict[str, tuple[str, str, str]] = {
     "makeCustomerOwner": ("customers", "make_customer_owner", "POST /v1/customers/{external_id}/members/{member_id}/make-owner"),
     "listPlans": ("plans", "list_plans", "GET /v1/plans"),
     "createPlan": ("plans", "create_plan", "POST /v1/plans"),
+    "updatePlan": ("plans", "update_plan", "PATCH /v1/plans/{code}"),
     "publishPlanVersion": ("plans", "publish_plan_version", "POST /v1/plans/{code}/versions"),
     "getPlanVersion": ("plans", "get_plan_version", "GET /v1/plans/{code}/versions/{version}"),
     "listSubscriptions": ("subscriptions", "list_subscriptions", "GET /v1/subscriptions"),

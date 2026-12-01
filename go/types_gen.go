@@ -983,6 +983,8 @@ type CreatePaymentMethodSetupRequest struct {
 type CreatePlanRequest struct {
 	Code string `json:"code"`
 	Name string `json:"name"`
+	// Unlisted: subscribed to through the API only, never shown or offered on the customer page.
+	Hidden *bool `json:"hidden,omitempty"`
 }
 
 // CreatePortalLinkRequest is the request body of CreatePortalLink.
@@ -2531,6 +2533,8 @@ type Plan struct {
 	Name          string     `json:"name"`
 	LatestVersion int        `json:"latest_version"`
 	CreateTime    *time.Time `json:"create_time"`
+	// Unlisted: never shown or offered on the customer page.
+	Hidden bool `json:"hidden,omitempty"`
 }
 
 // PlanVersion is an object of the API; see components.schemas.PlanVersion in api/openapi/v1.yaml.
@@ -3396,6 +3400,12 @@ type UpdateAffiliateRequest struct {
 	PayoutDetails string `json:"payout_details,omitempty"`
 	// One of: active, suspended.
 	Status string `json:"status,omitempty"`
+}
+
+// UpdatePlanRequest is the request body of UpdatePlan.
+type UpdatePlanRequest struct {
+	// Unlisted: subscribed to through the API only, never shown or offered on the customer page.
+	Hidden *bool `json:"hidden,omitempty"`
 }
 
 // UploadAssetsResponse is the response of UploadAssets.

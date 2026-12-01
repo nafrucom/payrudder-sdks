@@ -17,10 +17,12 @@ final class CreatePlanRequest implements RequestBody
     /**
      * @param string $code
      * @param string $name
+     * @param bool|null $hidden
      */
     public function __construct(
         public readonly string $code,
         public readonly string $name,
+        public readonly ?bool $hidden = null,
     ) {}
 
     /**
@@ -31,6 +33,7 @@ final class CreatePlanRequest implements RequestBody
         return Cast::compact([
             'code' => $this->code,
             'name' => $this->name,
+            'hidden' => $this->hidden,
         ]);
     }
 }
