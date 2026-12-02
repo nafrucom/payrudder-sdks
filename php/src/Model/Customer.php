@@ -38,6 +38,7 @@ final class Customer implements Model
      * @param string|null $taxIdValidatedAt
      * @param string|null $taxIdWarning
      * @param bool|null $trialUsed
+     * @param list<string>|null $allowedPlans
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -63,6 +64,7 @@ final class Customer implements Model
         public readonly ?string $taxIdValidatedAt = null,
         public readonly ?string $taxIdWarning = null,
         public readonly ?bool $trialUsed = null,
+        public readonly ?array $allowedPlans = null,
     ) {}
 
     /**
@@ -94,6 +96,7 @@ final class Customer implements Model
             taxIdValidatedAt: Cast::string($data['tax_id_validated_at'] ?? null),
             taxIdWarning: Cast::string($data['tax_id_warning'] ?? null),
             trialUsed: Cast::bool($data['trial_used'] ?? null),
+            allowedPlans: Cast::strings($data['allowed_plans'] ?? null),
         );
     }
 
@@ -126,6 +129,7 @@ final class Customer implements Model
             'tax_id_validated_at' => $this->taxIdValidatedAt,
             'tax_id_warning' => $this->taxIdWarning,
             'trial_used' => $this->trialUsed,
+            'allowed_plans' => Cast::wire($this->allowedPlans),
         ]);
     }
 }

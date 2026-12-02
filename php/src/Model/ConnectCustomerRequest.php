@@ -22,6 +22,7 @@ final class ConnectCustomerRequest implements RequestBody
      * @param string|null $planCode
      * @param ConnectCustomerMember|null $member
      * @param int|null $expiresInDays
+     * @param list<string>|null $allowedPlans
      */
     public function __construct(
         public readonly string $name,
@@ -30,6 +31,7 @@ final class ConnectCustomerRequest implements RequestBody
         public readonly ?string $planCode = null,
         public readonly ?ConnectCustomerMember $member = null,
         public readonly ?int $expiresInDays = null,
+        public readonly ?array $allowedPlans = null,
     ) {}
 
     /**
@@ -44,6 +46,7 @@ final class ConnectCustomerRequest implements RequestBody
             'plan_code' => $this->planCode,
             'member' => Cast::wire($this->member),
             'expires_in_days' => $this->expiresInDays,
+            'allowed_plans' => Cast::wire($this->allowedPlans),
         ]);
     }
 }

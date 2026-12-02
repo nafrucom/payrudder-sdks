@@ -119,6 +119,7 @@ class _CustomerRequired(TypedDict):
     phone: str
     tax_id_warning: str
     trial_used: bool
+    allowed_plans: list[str]
 
 
 class Customer(_CustomerRequired, total=False):
@@ -2257,6 +2258,7 @@ class ConnectCustomerRequest(_ConnectCustomerRequestRequired, total=False):
     plan_code: str
     member: ConnectCustomerMember
     expires_in_days: int
+    allowed_plans: list[str]
 
 
 class ConnectCustomerResponse(TypedDict):

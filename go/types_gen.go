@@ -550,6 +550,9 @@ type ConnectCustomerRequest struct {
 	PlanCode      string                 `json:"plan_code,omitempty"`
 	Member        *ConnectCustomerMember `json:"member,omitempty"`
 	ExpiresInDays *int                   `json:"expires_in_days,omitempty"`
+	// The only plans the customer may start or move to (customer `allowed_plans`): given, it replaces the list and
+	// [] lifts it; left out, the list stays. Each code must name a plan.
+	AllowedPlans []string `json:"allowed_plans,omitempty"`
 }
 
 // ConnectCustomerResponse is the response of ConnectCustomer.
@@ -1409,6 +1412,11 @@ type Customer struct {
 	// The customer has had a trial (a subscription that was ever trialing, cancelled ones included). Filled by GET
 	// /v1/customers/{external_id}; false in lists
 	TrialUsed bool `json:"trial_used"`
+	// The only plans the customer may start or move to, through the API (`plans.subscription.plan_not_allowed`) or
+	// the customer page, which lists only these; empty is every plan. A running subscription on another plan runs
+	// on. Set with `allowed_plans` on PUT /v1/customers/{external_id}/session. To start a customer from your second
+	// package, list it and the ones above it; to offer one package, list one.
+	AllowedPlans []string `json:"allowed_plans"`
 }
 
 // CustomerAccess is an object of the API; see components.schemas.CustomerAccess in api/openapi/v1.yaml.

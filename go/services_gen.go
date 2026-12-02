@@ -1910,7 +1910,8 @@ func (s *CustomersService) AttributeCustomer(ctx context.Context, externalID str
 // member uses the service. The link to the customer page is made for the billing owner only (for anybody else
 // `url` is null and `billing_owner` false); it works for `expires_in_days` (default 1). With `plan_code` and no
 // running subscription, the page opens with that plan chosen. A new organisation without `email` takes its
-// first member's e-mail as its billing contact.
+// first member's e-mail as its billing contact. `allowed_plans` holds the customer to those plans (see
+// Customer).
 func (s *CustomersService) ConnectCustomer(ctx context.Context, externalID string, req *ConnectCustomerRequest, opts ...RequestOption) (*ConnectCustomerResponse, error) {
 	if req == nil {
 		req = &ConnectCustomerRequest{}
