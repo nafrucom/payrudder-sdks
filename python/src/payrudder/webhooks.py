@@ -50,6 +50,7 @@ class EventType:
     PAYMENT_DISPUTED = "payment.disputed"
     CREDITS_PURCHASED = "credits.purchased"
     CREDITS_LOW = "credits.low"
+    CREDITS_OVER_QUOTA = "credits.over_quota"
     CUSTOMER_BLOCKED = "customer.blocked"
     CUSTOMER_UNBLOCKED = "customer.unblocked"
     ENTITLEMENT_UPDATED = "entitlement.updated"
@@ -170,6 +171,21 @@ class _CreditsLowEventDataRequired(TypedDict):
 
 class CreditsLowEventData(_CreditsLowEventDataRequired, total=False):
     """``data`` of ``credits.low``."""
+
+    customer_external_id: str
+
+
+class _CreditsOverQuotaEventDataRequired(TypedDict):
+    customer_id: str
+    meter_code: str
+    window_id: str
+    credits_per_unit: str
+    available: str
+
+
+class CreditsOverQuotaEventData(_CreditsOverQuotaEventDataRequired, total=False):
+    """``data`` of ``credits.over_quota``: the customer used a hard limit of the meter and its credits started
+    paying for the usage over it (once per meter and quota window)."""
 
     customer_external_id: str
 
@@ -370,8 +386,9 @@ class WebhookEvent(TypedDict):
     ``*EventData`` class of the type (``invoice.*`` is ``InvoiceEventData``, ``credit_note.*`` is
     ``CreditNoteEventData``, ``subscription.*`` is ``SubscriptionEventData``, ``payment_link.*`` is
     ``PaymentLinkEventData``, ``payment.disputed`` is ``PaymentDisputedEventData``, ``credits.purchased`` /
-    ``credits.low`` are ``CreditsPurchasedEventData`` /
-    ``CreditsLowEventData``, ``customer.blocked`` / ``customer.unblocked`` are ``CustomerBlockEventData``,
+    ``credits.low`` / ``credits.over_quota`` are ``CreditsPurchasedEventData`` /
+    ``CreditsLowEventData`` / ``CreditsOverQuotaEventData``, ``customer.blocked`` / ``customer.unblocked`` are
+    ``CustomerBlockEventData``,
     ``entitlement.updated`` is ``EntitlementUpdatedEventData``, ``price_change.scheduled`` is
     ``PriceChangeScheduledEventData``, ``campaign.started`` / ``campaign.ended`` are ``CampaignEventData``).
     ``CreditsLowEventData``, ``customer.blocked`` / ``customer.unblocked`` are ``CustomerBlockEventData``;

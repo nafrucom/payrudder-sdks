@@ -12,7 +12,7 @@ use Payrudder\Enum\AccessNoticeSeverity;
 use Payrudder\Internal\Cast;
 
 /**
- * suspended (critical): you suspended the service. payment_required (critical): the first payment is not made, or an invoice became uncollectible. payment_overdue (warning): a renewal is being retried. trial_ending (info): the trial ends within 7 days, `at` says when. subscription_ending (info): it is cancelled at the end of the paid period, `at` says when when known. limit_reached (critical): a hard limit of `meter_code` is reached. limit_exceeded (warning): a soft or notify limit is passed. limit_near (warning): 80 % of the limit is used.
+ * suspended (critical): you suspended the service. payment_required (critical): the first payment is not made, or an invoice became uncollectible. payment_overdue (warning): a renewal is being retried. trial_ending (info): the trial ends within 7 days, `at` says when. subscription_ending (info): it is cancelled at the end of the paid period, `at` says when when known. limit_reached (critical): a hard limit of `meter_code` is reached and no credits pay for more (offer credits, when the meter has credits_per_unit, or a bigger plan). limit_on_credits (warning): a hard limit is used and the customer's credits pay for the usage over it. limit_exceeded (warning): a notify limit is passed. limit_near (warning): 80 % of the limit is used.
  */
 final class AccessNotice implements Model
 {

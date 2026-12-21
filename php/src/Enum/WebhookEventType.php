@@ -32,6 +32,7 @@ enum WebhookEventType: string
     case PaymentDisputed = 'payment.disputed';
     case CreditsPurchased = 'credits.purchased';
     case CreditsLow = 'credits.low';
+    case CreditsOverQuota = 'credits.over_quota';
     case CustomerBlocked = 'customer.blocked';
     case CustomerUnblocked = 'customer.unblocked';
     case EntitlementUpdated = 'entitlement.updated';

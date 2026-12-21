@@ -50,6 +50,7 @@ const (
 	EventPaymentDisputed                 = "payment.disputed"
 	EventCreditsPurchased                = "credits.purchased"
 	EventCreditsLow                      = "credits.low"
+	EventCreditsOverQuota                = "credits.over_quota"
 	EventCustomerBlocked                 = "customer.blocked"
 	EventCustomerUnblocked               = "customer.unblocked"
 	EventEntitlementUpdated              = "entitlement.updated"
@@ -74,7 +75,7 @@ var WebhookEventTypes = []string{
 	EventSubscriptionCancellationSet, EventSubscriptionCancellationDropped, EventSubscriptionPaused,
 	EventSubscriptionResumed, EventSubscriptionMovedToProvider, EventSubscriptionTrialWillEnd, EventSubscriptionUpdated,
 	EventPaymentLinkCreated, EventPaymentLinkPaid, EventPaymentLinkExpired, EventPaymentDisputed,
-	EventCreditsPurchased, EventCreditsLow,
+	EventCreditsPurchased, EventCreditsLow, EventCreditsOverQuota,
 	EventCustomerBlocked, EventCustomerUnblocked,
 	EventEntitlementUpdated,
 	EventPriceChangeScheduled,
@@ -260,13 +261,20 @@ type PaymentLinkEventData struct {
 	ExpiresAt string `json:"expires_at,omitempty"`
 }
 
-// CreditsEventData is the data of credits.purchased and credits.low.
+// CreditsEventData is the data of credits.purchased, credits.low and credits.over_quota.
 type CreditsEventData struct {
 	CustomerID         string `json:"customer_id"`
 	CustomerExternalID string `json:"customer_external_id"`
 	Balance            Int64  `json:"balance"`
+	// Available is the balance less what holds set aside: set on credits.low and credits.over_quota.
+	Available Int64 `json:"available,omitempty"`
 	// Threshold is set on credits.low.
 	Threshold Int64 `json:"threshold,omitempty"`
+	// MeterCode, WindowID and CreditsPerUnit are set on credits.over_quota: the customer used a hard limit of the meter and its credits started paying for
+	// the usage over it, CreditsPerUnit a unit, in the quota window WindowID.
+	MeterCode      string `json:"meter_code,omitempty"`
+	WindowID       string `json:"window_id,omitempty"`
+	CreditsPerUnit Int64  `json:"credits_per_unit,omitempty"`
 	// The rest is set on credits.purchased.
 	Credits       Int64  `json:"credits,omitempty"`
 	BonusCredits  Int64  `json:"bonus_credits,omitempty"`

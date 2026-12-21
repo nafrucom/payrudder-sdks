@@ -14,6 +14,7 @@ enum AccessNoticeCode: string
     case TrialEnding = 'trial_ending';
     case SubscriptionEnding = 'subscription_ending';
     case LimitReached = 'limit_reached';
+    case LimitOnCredits = 'limit_on_credits';
     case LimitExceeded = 'limit_exceeded';
     case LimitNear = 'limit_near';
 }

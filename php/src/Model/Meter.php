@@ -23,6 +23,7 @@ final class Meter implements Model
      * @param int|null $quantityScale
      * @param string|null $unitLabel
      * @param string|null $category
+     * @param int|null $creditsPerUnit
      * @param int|null $version
      * @param string|null $createTime
      */
@@ -34,6 +35,7 @@ final class Meter implements Model
         public readonly ?int $quantityScale = null,
         public readonly ?string $unitLabel = null,
         public readonly ?string $category = null,
+        public readonly ?int $creditsPerUnit = null,
         public readonly ?int $version = null,
         public readonly ?string $createTime = null,
     ) {}
@@ -51,6 +53,7 @@ final class Meter implements Model
             quantityScale: Cast::int($data['quantity_scale'] ?? null),
             unitLabel: Cast::string($data['unit_label'] ?? null),
             category: Cast::string($data['category'] ?? null),
+            creditsPerUnit: Cast::int($data['credits_per_unit'] ?? null),
             version: Cast::int($data['version'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
         );
@@ -69,6 +72,7 @@ final class Meter implements Model
             'quantity_scale' => $this->quantityScale,
             'unit_label' => $this->unitLabel,
             'category' => $this->category,
+            'credits_per_unit' => Cast::int64($this->creditsPerUnit),
             'version' => $this->version,
             'create_time' => $this->createTime,
         ]);

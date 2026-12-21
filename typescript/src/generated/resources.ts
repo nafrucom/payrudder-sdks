@@ -44,7 +44,7 @@ import type {
   CreateCustomerRequest,
   CreateInvoiceLinkRequest,
   CreateInvoiceLinkResponse,
-  CreateMeterRequest,
+  CreateMeterRequestParams,
   CreatePaymentLinkRequestParams,
   CreatePaymentMethodSetupRequest,
   CreatePlanRequest,
@@ -1290,8 +1290,10 @@ export class CustomersResource {
    * A limit counts over its `window`: the billing month, or an hour, a day, an ISO week, a calendar year or the customer's
    * whole lifetime, in the tenant's time zone. `period` picks the month of a monthly limit; every other window always
    * reports its current one (`window_id`, ending at `resets_at`, which a lifetime window does not have). `allowed` follows
-   * the limit's `mode`: a `hard` limit stops allowing at the limit, a `soft` or `notify` one keeps allowing and says
-   * `over_limit`. Every window's counter is reconciled against the aggregator every few minutes, so an event delivered
+   * the limit's `mode`: a `hard` limit stops allowing at the limit, unless the meter has `credits_per_unit` and the customer has
+   * the credits for one more unit (then the usage over the limit is paid from the credits until they run out); a `notify` one
+   * keeps allowing and says `over_limit`. `quota_state` says which: `within`, `credits`, `stopped` or `over`. Usage over a limit
+   * is never billed on an invoice. Every window's counter is reconciled against the aggregator every few minutes, so an event delivered
    * twice stops counting twice within one cycle.
    *
    * `GET /v1/customers/{external_id}/entitlements/{meter}`
@@ -1315,8 +1317,8 @@ export class CustomersResource {
    * Give the customer its own limit on a meter
    *
    * Replaces the entitlement the customer's package gives on the meter, or adds one on a meter the package does not limit, for every
-   * subscription of the customer until the override is deleted. limits-svc applies it within seconds. `QUOTA_MODE_SOFT` needs every
-   * current package of the customer to price the meter (the usage over the limit is billed at that price).
+   * subscription of the customer until the override is deleted. limits-svc applies it within seconds. `QUOTA_MODE_SOFT` is refused:
+   * usage over a limit is never billed.
    *
    * `PUT /v1/customers/{external_id}/entitlement-overrides/{meter}`
    */
@@ -1891,7 +1893,7 @@ export class MetersResource {
    *
    * `POST /v1/meters`
    */
-  createMeter(body: CreateMeterRequest, options?: RequestOptions): Promise<Meter> {
+  createMeter(body: CreateMeterRequestParams, options?: RequestOptions): Promise<Meter> {
     return this.t.request<Meter>({ method: "POST", path: `/v1/meters`, body, bodyKind: "json", response: "json" }, options);
   }
 

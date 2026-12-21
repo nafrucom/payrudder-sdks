@@ -242,8 +242,9 @@ for _, n := range access.Notices {
 | `payment_overdue` | warning | a renewal is being retried |
 | `trial_ending` | info | the trial ends within 7 days (`at`) |
 | `subscription_ending` | info | cancelled at the end of the paid period (`at` when known) |
-| `limit_reached` | critical | a hard limit of `meter_code` is reached |
-| `limit_exceeded` | warning | a soft or notify limit of `meter_code` is passed |
+| `limit_reached` | critical | a hard limit of `meter_code` is reached and no credits pay for more: offer credits (when the meter has `credits_per_unit`) or a bigger plan |
+| `limit_on_credits` | warning | a hard limit of `meter_code` is used and the customer's credits pay for the usage over it |
+| `limit_exceeded` | warning | a notify limit of `meter_code` is passed |
 | `limit_near` | warning | 80 % of the limit of `meter_code` is used |
 
 With `WithCache`, `Access`, `RecordUsage` and `HandleWebhook` on the client go through the cache below (`AccessTTL` defaults to 5 s); `WithMember(userID)` also checks membership.

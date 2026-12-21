@@ -20,11 +20,12 @@ var (
 // is not made, or an invoice became uncollectible. payment_overdue (warning): a renewal is being retried.
 // trial_ending (info): the trial ends within 7 days, `at` says when. subscription_ending (info): it is
 // cancelled at the end of the paid period, `at` says when when known. limit_reached (critical): a hard limit of
-// `meter_code` is reached. limit_exceeded (warning): a soft or notify limit is passed. limit_near (warning): 80
-// % of the limit is used.
+// `meter_code` is reached and no credits pay for more (offer credits, when the meter has credits_per_unit, or a
+// bigger plan). limit_on_credits (warning): a hard limit is used and the customer's credits pay for the usage
+// over it. limit_exceeded (warning): a notify limit is passed. limit_near (warning): 80 % of the limit is used.
 type AccessNotice struct {
 	// One of: suspended, payment_required, payment_overdue, trial_ending, subscription_ending, limit_reached,
-	// limit_exceeded, limit_near.
+	// limit_on_credits, limit_exceeded, limit_near.
 	Code string `json:"code"`
 	// One of: info, warning, critical.
 	Severity string `json:"severity"`
@@ -917,6 +918,10 @@ type CreateMeterRequest struct {
 	// Any group of your choice to file the meter under (compute, storage, AI); changes nothing in metering or
 	// billing
 	Category string `json:"category,omitempty"`
+	// 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the
+	// meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0
+	// (the default) = usage stops at the limit. SUM and COUNT meters only.
+	CreditsPerUnit string `json:"credits_per_unit,omitempty"`
 }
 
 // CreateMeterRequestFilterValue is an object of the API; see components.schemas.CreateMeterRequestFilterValue
@@ -1722,7 +1727,8 @@ type EntitlementStatus struct {
 	// Exact decimal; null when unlimited, examples: ["10.500"]
 	Limit     *string `json:"limit"`
 	Unlimited bool    `json:"unlimited"`
-	// (unlimited, used < limit, or a soft or notify limit) and not suspended
+	// (unlimited, used < limit, a notify limit, or past a hard limit with the credits for one more unit) and not
+	// suspended
 	Allowed bool       `json:"allowed"`
 	AsOf    *time.Time `json:"as_of"`
 	// What the limit counts over; month for a meter without a limit. One of: hour, day, week, month, year, lifetime.
@@ -1732,7 +1738,7 @@ type EntitlementStatus struct {
 	WindowID string `json:"window_id"`
 	// When the window ends and used starts again from zero; null for the lifetime window
 	ResetsAt *time.Time `json:"resets_at"`
-	// One of: hard, soft, notify.
+	// One of: hard, notify.
 	Mode string `json:"mode"`
 	// not unlimited and used >= limit, whatever the mode
 	OverLimit bool `json:"over_limit"`
@@ -1745,6 +1751,13 @@ type EntitlementStatus struct {
 	// past dunning or the grace period (getCustomerAccess says awaiting_payment or unpaid). allowed is false on
 	// every meter until it is paid; usage is still accepted and counted.
 	PaymentRequired bool `json:"payment_required,omitempty"`
+	// within: below the limit, or unlimited. credits: a hard limit is used and the usage over it is paid from the
+	// customer's credits (credits_per_unit each). stopped: a hard limit is used and the credits cannot pay for one
+	// more unit (or the service is suspended): allowed is false. over: a notify limit is passed (allowed, not
+	// billed). One of: within, credits, stopped, over.
+	QuotaState string `json:"quota_state"`
+	// The meter's credits_per_unit: what one unit over a hard limit costs in credits; 0 = usage stops at the limit
+	CreditsPerUnit Int64 `json:"credits_per_unit"`
 }
 
 // EntitlementTerms is an object of the API; see components.schemas.EntitlementTerms in api/openapi/v1.yaml.
@@ -2432,9 +2445,11 @@ type Meter struct {
 	UnitLabel string `json:"unit_label"`
 	// Any group of your choice to file the meter under (compute, storage, AI); changes nothing in metering or
 	// billing
-	Category   string     `json:"category"`
-	Version    int        `json:"version"`
-	CreateTime *time.Time `json:"create_time"`
+	Category string `json:"category"`
+	// Credits one unit over a hard limit costs; "0" = usage stops at the limit
+	CreditsPerUnit string     `json:"credits_per_unit"`
+	Version        int        `json:"version"`
+	CreateTime     *time.Time `json:"create_time"`
 }
 
 // MeterFilterValue is an object of the API; see components.schemas.MeterFilterValue in api/openapi/v1.yaml.

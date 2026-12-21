@@ -1694,8 +1694,7 @@ func (s *CustomersService) DeleteEntitlementOverride(ctx context.Context, extern
 //
 // Replaces the entitlement the customer's package gives on the meter, or adds one on a meter the package does
 // not limit, for every subscription of the customer until the override is deleted. limits-svc applies it within
-// seconds. `QUOTA_MODE_SOFT` needs every current package of the customer to price the meter (the usage over the
-// limit is billed at that price).
+// seconds. `QUOTA_MODE_SOFT` is refused: usage over a limit is never billed.
 func (s *CustomersService) SetEntitlementOverride(ctx context.Context, externalID string, meter string, req *EntitlementTerms, opts ...RequestOption) (*EntitlementOverride, error) {
 	if req == nil {
 		req = &EntitlementTerms{}
@@ -1730,9 +1729,12 @@ func (s *CustomersService) ListEntitlements(ctx context.Context, externalID stri
 // over its `window`: the billing month, or an hour, a day, an ISO week, a calendar year or the customer's whole
 // lifetime, in the tenant's time zone. `period` picks the month of a monthly limit; every other window always
 // reports its current one (`window_id`, ending at `resets_at`, which a lifetime window does not have).
-// `allowed` follows the limit's `mode`: a `hard` limit stops allowing at the limit, a `soft` or `notify` one
-// keeps allowing and says `over_limit`. Every window's counter is reconciled against the aggregator every few
-// minutes, so an event delivered twice stops counting twice within one cycle.
+// `allowed` follows the limit's `mode`: a `hard` limit stops allowing at the limit, unless the meter has
+// `credits_per_unit` and the customer has the credits for one more unit (then the usage over the limit is paid
+// from the credits until they run out); a `notify` one keeps allowing and says `over_limit`. `quota_state` says
+// which: `within`, `credits`, `stopped` or `over`. Usage over a limit is never billed on an invoice. Every
+// window's counter is reconciled against the aggregator every few minutes, so an event delivered twice stops
+// counting twice within one cycle.
 func (s *CustomersService) GetEntitlement(ctx context.Context, externalID string, meter string, params *GetEntitlementParams, opts ...RequestOption) (*EntitlementStatus, error) {
 	var out EntitlementStatus
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/customers/" + url.PathEscape(externalID) + "/entitlements/" + url.PathEscape(meter), query: params.values(), body: nil}, &out, opts); err != nil {

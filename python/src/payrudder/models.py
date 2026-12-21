@@ -573,6 +573,7 @@ class Meter(TypedDict):
     quantity_scale: int
     unit_label: str
     category: str
+    credits_per_unit: int
     version: int
     create_time: str | None
 
@@ -596,6 +597,7 @@ class CreateMeterRequest(_CreateMeterRequestRequired, total=False):
     filter: dict[str, CreateMeterRequestFilterValue]
     quantity_scale: int
     category: str
+    credits_per_unit: int
 
 
 class GetCustomerUsageUsage(TypedDict):
@@ -655,10 +657,12 @@ class _EntitlementStatusRequired(TypedDict):
     window: Literal["hour", "day", "week", "month", "year", "lifetime"]
     window_id: str
     resets_at: str | None
-    mode: Literal["hard", "soft", "notify"]
+    mode: Literal["hard", "notify"]
     over_limit: bool
     overridden: bool
     suspended: bool
+    quota_state: Literal["within", "credits", "stopped", "over"]
+    credits_per_unit: int
 
 
 class EntitlementStatus(_EntitlementStatusRequired, total=False):
@@ -1377,7 +1381,7 @@ class ListWebhookEndpointsResponse(TypedDict):
     endpoints: list[WebhookEndpoint]
 
 
-WebhookEventType = Literal["invoice.finalized", "invoice.paid", "invoice.voided", "invoice.uncollectible", "credit_note.created", "credit_note.refunded", "credit_note.refund_failed", "subscription.created", "subscription.changed", "subscription.change_scheduled", "subscription.cancelled", "subscription.cancellation_scheduled", "subscription.cancellation_withdrawn", "subscription.paused", "subscription.resumed", "subscription.moved_to_provider", "subscription.trial_will_end", "subscription.updated", "payment_link.created", "payment_link.paid", "payment_link.expired", "payment.disputed", "credits.purchased", "credits.low", "customer.blocked", "customer.unblocked", "entitlement.updated", "price_change.scheduled", "campaign.started", "campaign.ended", "contract.accepted", "contract.version_published", "contract.withdrawal_requested", "contract.withdrawal_decided", "plan.created", "plan.version_published"]
+WebhookEventType = Literal["invoice.finalized", "invoice.paid", "invoice.voided", "invoice.uncollectible", "credit_note.created", "credit_note.refunded", "credit_note.refund_failed", "subscription.created", "subscription.changed", "subscription.change_scheduled", "subscription.cancelled", "subscription.cancellation_scheduled", "subscription.cancellation_withdrawn", "subscription.paused", "subscription.resumed", "subscription.moved_to_provider", "subscription.trial_will_end", "subscription.updated", "payment_link.created", "payment_link.paid", "payment_link.expired", "payment.disputed", "credits.purchased", "credits.low", "credits.over_quota", "customer.blocked", "customer.unblocked", "entitlement.updated", "price_change.scheduled", "campaign.started", "campaign.ended", "contract.accepted", "contract.version_published", "contract.withdrawal_requested", "contract.withdrawal_decided", "plan.created", "plan.version_published"]
 
 
 class _CreateWebhookEndpointRequestRequired(TypedDict):
@@ -2291,7 +2295,7 @@ class CustomerAccessSubscription(TypedDict):
 
 class AccessNotice(TypedDict):
     """suspended (critical): you suspended the service. payment_required (critical): the first payment is not made, or an invoice became uncollectible. payment_overdue (warning): a renewal is being retried. trial_ending (info): the trial ends within 7 days, `at` says when. subscription_ending (info): it is cancelled at the end of the paid period, `at` says when when known. limit_reached (critical): a..."""
-    code: Literal["suspended", "payment_required", "payment_overdue", "trial_ending", "subscription_ending", "limit_reached", "limit_exceeded", "limit_near"]
+    code: Literal["suspended", "payment_required", "payment_overdue", "trial_ending", "subscription_ending", "limit_reached", "limit_on_credits", "limit_exceeded", "limit_near"]
     severity: Literal["info", "warning", "critical"]
     meter_code: str
     at: str | None

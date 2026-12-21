@@ -6,12 +6,13 @@ export type { Int64, Int64Input };
 /**
  * suspended (critical): you suspended the service. payment_required (critical): the first payment is not made, or an invoice became uncollectible.
  * payment_overdue (warning): a renewal is being retried. trial_ending (info): the trial ends within 7 days, `at` says when. subscription_ending (info): it is
- * cancelled at the end of the paid period, `at` says when when known. limit_reached (critical): a hard limit of `meter_code` is reached. limit_exceeded (warning):
- * a soft or notify limit is passed. limit_near (warning): 80 % of the limit is used.
+ * cancelled at the end of the paid period, `at` says when when known. limit_reached (critical): a hard limit of `meter_code` is reached and no credits pay
+ * for more (offer credits, when the meter has credits_per_unit, or a bigger plan). limit_on_credits (warning): a hard limit is used and the customer's
+ * credits pay for the usage over it. limit_exceeded (warning): a notify limit is passed. limit_near (warning): 80 % of the limit is used.
  *
  */
 export interface AccessNotice {
-  code: "suspended" | "payment_required" | "payment_overdue" | "trial_ending" | "subscription_ending" | "limit_reached" | "limit_exceeded" | "limit_near";
+  code: "suspended" | "payment_required" | "payment_overdue" | "trial_ending" | "subscription_ending" | "limit_reached" | "limit_on_credits" | "limit_exceeded" | "limit_near";
   severity: "info" | "warning" | "critical";
   /** The meter, for a limit notice; empty otherwise */
   meter_code: string;
@@ -929,6 +930,33 @@ export interface CreateMeterRequest {
   unit_label: string;
   /** Any group of your choice to file the meter under (compute, storage, AI); changes nothing in metering or billing */
   category?: string;
+  /** 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0 (the default) = usage stops at the limit. SUM and COUNT meters only. */
+  credits_per_unit?: Int64;
+}
+
+export interface CreateMeterRequestParams {
+  code: string;
+  /**
+   * How a customer's events of a billing period combine into one quantity. SUM adds the quantities, COUNT counts the events, MAX keeps the
+   * largest quantity. UNIQUE counts the distinct values of the event property named by value_property (an event without the property is not
+   * counted; quantity_scale must be 0). LAST is the quantity of the latest event of the period by event_time, ties broken by event id; an
+   * event that arrives after the period's cutoff never changes it. A code cannot change into or out of UNIQUE or LAST in a later version.
+   *
+   */
+  aggregation: "AGGREGATION_SUM" | "AGGREGATION_COUNT" | "AGGREGATION_MAX" | "AGGREGATION_UNIQUE" | "AGGREGATION_LAST";
+  /** Required for SUM, MAX and LAST (the event property holding the quantity) and for UNIQUE (the property whose distinct values are counted) */
+  value_property?: string;
+  filter?: Record<string, {
+    values?: Array<string>;
+  }>;
+  /** Decimal places, fixed per code */
+  quantity_scale?: number;
+  /** Any unit of your choice: tokens, GB-h, seats, minutes */
+  unit_label: string;
+  /** Any group of your choice to file the meter under (compute, storage, AI); changes nothing in metering or billing */
+  category?: string;
+  /** 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0 (the default) = usage stops at the limit. SUM and COUNT meters only. */
+  credits_per_unit?: Int64Input;
 }
 
 export interface CreatePaymentLinkRequest {
@@ -1663,7 +1691,7 @@ export interface EntitlementStatus {
   /** Exact decimal; null when unlimited, examples: ["10.500"] */
   limit: string | null;
   unlimited: boolean;
-  /** (unlimited, used < limit, or a soft or notify limit) and not suspended */
+  /** (unlimited, used < limit, a notify limit, or past a hard limit with the credits for one more unit) and not suspended */
   allowed: boolean;
   as_of: string | null;
   /** What the limit counts over; month for a meter without a limit */
@@ -1672,7 +1700,7 @@ export interface EntitlementStatus {
   window_id: string;
   /** When the window ends and used starts again from zero; null for the lifetime window */
   resets_at: string | null;
-  mode: "hard" | "soft" | "notify";
+  mode: "hard" | "notify";
   /** not unlimited and used >= limit, whatever the mode */
   over_limit: boolean;
   /** The limit is the customer's own override, not its package's */
@@ -1681,6 +1709,15 @@ export interface EntitlementStatus {
   suspended: boolean;
   /** In getEntitlement and listEntitlements: the customer's first payment is not made, or a renewal stayed unpaid past dunning or the grace period (getCustomerAccess says awaiting_payment or unpaid). allowed is false on every meter until it is paid; usage is still accepted and counted. */
   payment_required?: boolean;
+  /**
+   * within: below the limit, or unlimited. credits: a hard limit is used and the usage over it is paid from the customer's credits (credits_per_unit
+   * each). stopped: a hard limit is used and the credits cannot pay for one more unit (or the service is suspended): allowed is false. over: a notify
+   * limit is passed (allowed, not billed).
+   *
+   */
+  quota_state: "within" | "credits" | "stopped" | "over";
+  /** The meter's credits_per_unit: what one unit over a hard limit costs in credits; 0 = usage stops at the limit */
+  credits_per_unit: Int64;
 }
 
 export interface EntitlementTerms {
@@ -2657,6 +2694,8 @@ export interface Meter {
   unit_label: string;
   /** Any group of your choice to file the meter under (compute, storage, AI); changes nothing in metering or billing */
   category: string;
+  /** Credits one unit over a hard limit costs; "0" = usage stops at the limit */
+  credits_per_unit: Int64;
   version: number;
   create_time: string | null;
 }
@@ -3131,9 +3170,10 @@ export interface PublishPlanVersionRequestParams {
 }
 
 /**
- * What reaching the limit means for `allowed` (Payrudder never refuses usage events). HARD (also unspecified): allowed turns false at the
- * limit. SOFT: allowed stays true and the usage over the limit is billed at the meter's price, which the package must have. NOTIFY: allowed
- * stays true; only the alerts are sent.
+ * What reaching the limit means for `allowed` (Payrudder never refuses usage events, and never bills usage over a limit). HARD (also
+ * unspecified): allowed turns false at the limit, unless the meter has credits_per_unit and the customer has the credits for one more unit:
+ * then the usage over the limit is paid from the credits until they run out. NOTIFY: allowed stays true; only the alerts are sent. SOFT is
+ * removed and refused (limits that had it became HARD).
  *
  */
 export type QuotaMode = "QUOTA_MODE_UNSPECIFIED" | "QUOTA_MODE_HARD" | "QUOTA_MODE_SOFT" | "QUOTA_MODE_NOTIFY";
@@ -3733,7 +3773,7 @@ export interface WebhookEndpointInput {
   active: boolean;
 }
 
-export type WebhookEventType = "invoice.finalized" | "invoice.paid" | "invoice.voided" | "invoice.uncollectible" | "credit_note.created" | "credit_note.refunded" | "credit_note.refund_failed" | "subscription.created" | "subscription.changed" | "subscription.change_scheduled" | "subscription.cancelled" | "subscription.cancellation_scheduled" | "subscription.cancellation_withdrawn" | "subscription.paused" | "subscription.resumed" | "subscription.moved_to_provider" | "subscription.trial_will_end" | "subscription.updated" | "payment_link.created" | "payment_link.paid" | "payment_link.expired" | "payment.disputed" | "credits.purchased" | "credits.low" | "customer.blocked" | "customer.unblocked" | "entitlement.updated" | "price_change.scheduled" | "campaign.started" | "campaign.ended" | "contract.accepted" | "contract.version_published" | "contract.withdrawal_requested" | "contract.withdrawal_decided" | "plan.created" | "plan.version_published";
+export type WebhookEventType = "invoice.finalized" | "invoice.paid" | "invoice.voided" | "invoice.uncollectible" | "credit_note.created" | "credit_note.refunded" | "credit_note.refund_failed" | "subscription.created" | "subscription.changed" | "subscription.change_scheduled" | "subscription.cancelled" | "subscription.cancellation_scheduled" | "subscription.cancellation_withdrawn" | "subscription.paused" | "subscription.resumed" | "subscription.moved_to_provider" | "subscription.trial_will_end" | "subscription.updated" | "payment_link.created" | "payment_link.paid" | "payment_link.expired" | "payment.disputed" | "credits.purchased" | "credits.low" | "credits.over_quota" | "customer.blocked" | "customer.unblocked" | "entitlement.updated" | "price_change.scheduled" | "campaign.started" | "campaign.ended" | "contract.accepted" | "contract.version_published" | "contract.withdrawal_requested" | "contract.withdrawal_decided" | "plan.created" | "plan.version_published";
 
 export interface WithdrawPriceChangeResponse {
   price_change: PriceChange;

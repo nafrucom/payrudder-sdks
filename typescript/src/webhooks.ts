@@ -27,6 +27,7 @@ export const WebhookEventTypes = {
   PaymentDisputed: "payment.disputed",
   CreditsPurchased: "credits.purchased",
   CreditsLow: "credits.low",
+  CreditsOverQuota: "credits.over_quota",
   CustomerBlocked: "customer.blocked",
   CustomerUnblocked: "customer.unblocked",
   EntitlementUpdated: "entitlement.updated",
@@ -120,6 +121,16 @@ export interface CreditsLowEventData {
   customer_external_id?: string;
   balance: string;
   threshold: string;
+}
+
+/** `credits.over_quota`: the customer used a hard limit of the meter and its credits started paying for the usage over it (once per meter and quota window). */
+export interface CreditsOverQuotaEventData {
+  customer_id: string;
+  customer_external_id?: string;
+  meter_code: string;
+  window_id: string;
+  credits_per_unit: Int64;
+  available: Int64;
 }
 
 /** `payment.disputed`: one step of a case a customer opened with their bank about a payment (a case that opens and is later won or lost is two or three events). */
@@ -311,6 +322,7 @@ export type WebhookEvent =
   | Envelope<"payment.disputed", PaymentDisputedEventData>
   | Envelope<"credits.purchased", CreditsPurchasedEventData>
   | Envelope<"credits.low", CreditsLowEventData>
+  | Envelope<"credits.over_quota", CreditsOverQuotaEventData>
   | Distribute<CustomerTypes, CustomerBlockEventData>
   | Envelope<"entitlement.updated", EntitlementUpdatedEventData>
   | Envelope<"price_change.scheduled", PriceChangeScheduledEventData>

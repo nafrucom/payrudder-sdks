@@ -8,6 +8,7 @@ namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
 use Payrudder\Enum\EntitlementStatusMode;
+use Payrudder\Enum\EntitlementStatusQuotaState;
 use Payrudder\Enum\EntitlementStatusWindow;
 use Payrudder\Internal\Cast;
 
@@ -33,6 +34,8 @@ final class EntitlementStatus implements Model
      * @param bool|null $overridden
      * @param bool|null $suspended
      * @param bool|null $paymentRequired
+     * @param EntitlementStatusQuotaState|string|null $quotaState
+     * @param int|null $creditsPerUnit
      */
     public function __construct(
         public readonly ?string $customerExternalId = null,
@@ -51,6 +54,8 @@ final class EntitlementStatus implements Model
         public readonly ?bool $overridden = null,
         public readonly ?bool $suspended = null,
         public readonly ?bool $paymentRequired = null,
+        public readonly EntitlementStatusQuotaState|string|null $quotaState = null,
+        public readonly ?int $creditsPerUnit = null,
     ) {}
 
     /**
@@ -75,6 +80,8 @@ final class EntitlementStatus implements Model
             overridden: Cast::bool($data['overridden'] ?? null),
             suspended: Cast::bool($data['suspended'] ?? null),
             paymentRequired: Cast::bool($data['payment_required'] ?? null),
+            quotaState: Cast::enum(EntitlementStatusQuotaState::class, $data['quota_state'] ?? null),
+            creditsPerUnit: Cast::int($data['credits_per_unit'] ?? null),
         );
     }
 
@@ -100,6 +107,8 @@ final class EntitlementStatus implements Model
             'overridden' => $this->overridden,
             'suspended' => $this->suspended,
             'payment_required' => $this->paymentRequired,
+            'quota_state' => Cast::wire($this->quotaState),
+            'credits_per_unit' => $this->creditsPerUnit,
         ]);
     }
 }

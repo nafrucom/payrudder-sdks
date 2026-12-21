@@ -260,14 +260,14 @@ class CustomersResource:
 
         ``GET /v1/customers/{external_id}/entitlements``
         """
-        return cast("m.ListEntitlementsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements", query={"period": period}, options=options))
+        return cast("m.ListEntitlementsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements", query={"period": period}, response_wire='ListEntitlementsResponse', options=options))
 
     def get_entitlement(self, external_id: str, meter: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.EntitlementStatus:
         """Usage of one meter against the customer's limit.
 
         ``GET /v1/customers/{external_id}/entitlements/{meter}``
         """
-        return cast("m.EntitlementStatus", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements/{_p(meter)}", query={"period": period}, options=options))
+        return cast("m.EntitlementStatus", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements/{_p(meter)}", query={"period": period}, response_wire='EntitlementStatus', options=options))
 
     def list_entitlement_overrides(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListEntitlementOverridesResponse:
         """The customer's own limits, which replace its package's on their meters.
@@ -413,7 +413,7 @@ class CustomersResource:
 
         ``GET /v1/customers/{external_id}/access``
         """
-        return cast("m.CustomerAccess", self._client._request("GET", f"/v1/customers/{_p(external_id)}/access", query={"meters": meters, "member": member}, options=options))
+        return cast("m.CustomerAccess", self._client._request("GET", f"/v1/customers/{_p(external_id)}/access", query={"meters": meters, "member": member}, response_wire='CustomerAccess', options=options))
 
     def create_portal_link(self, external_id: str, body: m.CreatePortalLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreatePortalLinkResponse:
         """Make the link to a customer's payment page.
@@ -612,21 +612,21 @@ class MetersResource:
 
         ``GET /v1/meters``
         """
-        return cast("m.ListMetersResponse", self._client._request("GET", "/v1/meters", options=options))
+        return cast("m.ListMetersResponse", self._client._request("GET", "/v1/meters", response_wire='ListMetersResponse', options=options))
 
     def create_meter(self, body: m.CreateMeterRequest, *, options: RequestOptions | None = None) -> m.Meter:
         """Create a meter, or the next version of an existing code.
 
         ``POST /v1/meters``
         """
-        return cast("m.Meter", self._client._request("POST", "/v1/meters", body=body, options=options))
+        return cast("m.Meter", self._client._request("POST", "/v1/meters", body=body, body_wire='CreateMeterRequest', response_wire='Meter', options=options))
 
     def get_meter(self, code: str, *, options: RequestOptions | None = None) -> m.Meter:
         """Get the latest version of a meter.
 
         ``GET /v1/meters/{code}``
         """
-        return cast("m.Meter", self._client._request("GET", f"/v1/meters/{_p(code)}", options=options))
+        return cast("m.Meter", self._client._request("GET", f"/v1/meters/{_p(code)}", response_wire='Meter', options=options))
 
 
 class PlansResource:
@@ -2372,14 +2372,14 @@ class AsyncCustomersResource:
 
         ``GET /v1/customers/{external_id}/entitlements``
         """
-        return cast("m.ListEntitlementsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements", query={"period": period}, options=options))
+        return cast("m.ListEntitlementsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements", query={"period": period}, response_wire='ListEntitlementsResponse', options=options))
 
     async def get_entitlement(self, external_id: str, meter: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.EntitlementStatus:
         """Usage of one meter against the customer's limit.
 
         ``GET /v1/customers/{external_id}/entitlements/{meter}``
         """
-        return cast("m.EntitlementStatus", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements/{_p(meter)}", query={"period": period}, options=options))
+        return cast("m.EntitlementStatus", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements/{_p(meter)}", query={"period": period}, response_wire='EntitlementStatus', options=options))
 
     async def list_entitlement_overrides(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListEntitlementOverridesResponse:
         """The customer's own limits, which replace its package's on their meters.
@@ -2527,7 +2527,7 @@ class AsyncCustomersResource:
 
         ``GET /v1/customers/{external_id}/access``
         """
-        return cast("m.CustomerAccess", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/access", query={"meters": meters, "member": member}, options=options))
+        return cast("m.CustomerAccess", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/access", query={"meters": meters, "member": member}, response_wire='CustomerAccess', options=options))
 
     async def create_portal_link(self, external_id: str, body: m.CreatePortalLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreatePortalLinkResponse:
         """Make the link to a customer's payment page.
@@ -2727,21 +2727,21 @@ class AsyncMetersResource:
 
         ``GET /v1/meters``
         """
-        return cast("m.ListMetersResponse", await self._client._request("GET", "/v1/meters", options=options))
+        return cast("m.ListMetersResponse", await self._client._request("GET", "/v1/meters", response_wire='ListMetersResponse', options=options))
 
     async def create_meter(self, body: m.CreateMeterRequest, *, options: RequestOptions | None = None) -> m.Meter:
         """Create a meter, or the next version of an existing code.
 
         ``POST /v1/meters``
         """
-        return cast("m.Meter", await self._client._request("POST", "/v1/meters", body=body, options=options))
+        return cast("m.Meter", await self._client._request("POST", "/v1/meters", body=body, body_wire='CreateMeterRequest', response_wire='Meter', options=options))
 
     async def get_meter(self, code: str, *, options: RequestOptions | None = None) -> m.Meter:
         """Get the latest version of a meter.
 
         ``GET /v1/meters/{code}``
         """
-        return cast("m.Meter", await self._client._request("GET", f"/v1/meters/{_p(code)}", options=options))
+        return cast("m.Meter", await self._client._request("GET", f"/v1/meters/{_p(code)}", response_wire='Meter', options=options))
 
 
 class AsyncPlansResource:

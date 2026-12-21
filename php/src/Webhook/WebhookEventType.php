@@ -34,6 +34,7 @@ final class WebhookEventType
     public const PAYMENT_DISPUTED = 'payment.disputed';
     public const CREDITS_PURCHASED = 'credits.purchased';
     public const CREDITS_LOW = 'credits.low';
+    public const CREDITS_OVER_QUOTA = 'credits.over_quota';
     public const CUSTOMER_BLOCKED = 'customer.blocked';
     public const CUSTOMER_UNBLOCKED = 'customer.unblocked';
     public const ENTITLEMENT_UPDATED = 'entitlement.updated';
@@ -79,6 +80,7 @@ final class WebhookEventType
             self::PAYMENT_DISPUTED,
             self::CREDITS_PURCHASED,
             self::CREDITS_LOW,
+            self::CREDITS_OVER_QUOTA,
             self::CUSTOMER_BLOCKED,
             self::CUSTOMER_UNBLOCKED,
             self::ENTITLEMENT_UPDATED,

@@ -29,7 +29,7 @@ final class WebhookEvent
     /**
      * The data as the class of its event family: InvoiceEventData for `invoice.*`, CreditNoteEventData for
      * `credit_note.*`, SubscriptionEventData for `subscription.*`, PaymentLinkEventData for `payment_link.*`, PaymentDisputedEventData for `payment.disputed`,
-     * CreditsPurchasedEventData for `credits.purchased`, CreditsLowEventData for `credits.low`, CustomerBlockEventData for `customer.blocked` and
+     * CreditsPurchasedEventData for `credits.purchased`, CreditsLowEventData for `credits.low`, CreditsOverQuotaEventData for `credits.over_quota`, CustomerBlockEventData for `customer.blocked` and
      * `customer.unblocked`, EntitlementUpdatedEventData for `entitlement.updated`, PriceChangeScheduledEventData for `price_change.scheduled`, CampaignEventData for `campaign.started` and `campaign.ended`, and
      * ContractAcceptedEventData, ContractVersionPublishedEventData and
      * ContractWithdrawalRequestedEventData and ContractWithdrawalDecidedEventData for the `contract.*` events, PlanCreatedEventData for `plan.created` and

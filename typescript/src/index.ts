@@ -41,6 +41,7 @@ export type {
   PaymentLinkEventData,
   CreditsPurchasedEventData,
   CreditsLowEventData,
+  CreditsOverQuotaEventData,
   PaymentDisputedEventData,
   CustomerBlockEventData,
   EntitlementUpdatedEventData,

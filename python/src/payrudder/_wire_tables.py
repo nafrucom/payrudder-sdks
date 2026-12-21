@@ -91,6 +91,9 @@ MODELS: dict[str, dict[str, Any]] = {
     'CreateCreditNoteRequest': {
         'amount_minor': ('int',),
     },
+    'CreateMeterRequest': {
+        'credits_per_unit': ('int',),
+    },
     'CreatePaymentLinkRequest': {
         'amount_minor': ('int',),
         'items': ('list', ('model', 'LinkItem')),
@@ -183,6 +186,9 @@ MODELS: dict[str, dict[str, Any]] = {
     'CurrencyFeeInput': {
         'base_fee_minor': ('int',),
     },
+    'CustomerAccess': {
+        'meters': ('list', ('model', 'EntitlementStatus')),
+    },
     'CustomerPayment': {
         'amount_minor': ('int',),
     },
@@ -193,6 +199,9 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     'EInvoiceList': {
         'total': ('int',),
+    },
+    'EntitlementStatus': {
+        'credits_per_unit': ('int',),
     },
     'GetAffiliateBalancesResponse': {
         'balances': ('list', ('model', 'AffiliateBalance')),
@@ -308,8 +317,14 @@ MODELS: dict[str, dict[str, Any]] = {
     'ListDisputesResponse': {
         'disputes': ('list', ('model', 'Dispute')),
     },
+    'ListEntitlementsResponse': {
+        'items': ('list', ('model', 'EntitlementStatus')),
+    },
     'ListInvoicesResponse': {
         'invoices': ('list', ('model', 'Invoice')),
+    },
+    'ListMetersResponse': {
+        'meters': ('list', ('model', 'Meter')),
     },
     'ListPaymentLinksResponse': {
         'links': ('list', ('model', 'PaymentLink')),
@@ -319,6 +334,9 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     'ListPromotionCodesResponse': {
         'codes': ('list', ('model', 'PromotionCode')),
+    },
+    'Meter': {
+        'credits_per_unit': ('int',),
     },
     'Payment': {
         'amount_minor': ('int',),

@@ -9,6 +9,5 @@ namespace Payrudder\Enum;
 enum EntitlementStatusMode: string
 {
     case Hard = 'hard';
-    case Soft = 'soft';
     case Notify = 'notify';
 }
