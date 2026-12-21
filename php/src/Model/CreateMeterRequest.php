@@ -24,6 +24,7 @@ final class CreateMeterRequest implements RequestBody
      * @param int|null $quantityScale
      * @param string|null $category
      * @param int|null $creditsPerUnit
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly string $code,
@@ -34,6 +35,7 @@ final class CreateMeterRequest implements RequestBody
         public readonly ?int $quantityScale = null,
         public readonly ?string $category = null,
         public readonly ?int $creditsPerUnit = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -50,6 +52,7 @@ final class CreateMeterRequest implements RequestBody
             'quantity_scale' => $this->quantityScale,
             'category' => $this->category,
             'credits_per_unit' => Cast::int64($this->creditsPerUnit),
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

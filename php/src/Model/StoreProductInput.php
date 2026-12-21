@@ -25,6 +25,7 @@ final class StoreProductInput implements RequestBody
      * @param list<string>|null $imageAssetIds
      * @param bool|null $active
      * @param int|null $position
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly string $name,
@@ -37,6 +38,7 @@ final class StoreProductInput implements RequestBody
         public readonly ?array $imageAssetIds = null,
         public readonly ?bool $active = null,
         public readonly ?int $position = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -55,6 +57,7 @@ final class StoreProductInput implements RequestBody
             'image_asset_ids' => Cast::wire($this->imageAssetIds),
             'active' => $this->active,
             'position' => $this->position,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

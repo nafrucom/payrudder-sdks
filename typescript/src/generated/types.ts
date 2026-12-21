@@ -932,6 +932,8 @@ export interface CreateMeterRequest {
   category?: string;
   /** 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0 (the default) = usage stops at the limit. SUM and COUNT meters only. */
   credits_per_unit?: Int64;
+  /** unit_label in other languages (en, tr, de, fr, es, ar), at most 32 characters each; the new version keeps what this request sends */
+  translations?: Record<string, Translation>;
 }
 
 export interface CreateMeterRequestParams {
@@ -957,6 +959,8 @@ export interface CreateMeterRequestParams {
   category?: string;
   /** 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0 (the default) = usage stops at the limit. SUM and COUNT meters only. */
   credits_per_unit?: Int64Input;
+  /** unit_label in other languages (en, tr, de, fr, es, ar), at most 32 characters each; the new version keeps what this request sends */
+  translations?: Record<string, Translation>;
 }
 
 export interface CreatePaymentLinkRequest {
@@ -1045,6 +1049,8 @@ export interface CreatePlanRequest {
   name: string;
   /** Unlisted: subscribed to through the API only, never shown or offered on the customer page. */
   hidden?: boolean;
+  /** The name in other languages (en, tr, de, fr, es, ar), at most 200 characters each */
+  translations?: Record<string, Translation>;
 }
 
 export interface CreatePortalLinkRequest {
@@ -1303,6 +1309,8 @@ export interface CreditPack {
   create_time: string | null;
   /** 0: the credits bought never expire */
   validity_days: number;
+  /** The name in other languages by language; only name is read */
+  translations?: Record<string, Translation>;
 }
 
 export interface CreditPackInput {
@@ -1314,6 +1322,8 @@ export interface CreditPackInput {
   currency: string;
   /** The credits bought expire after this many days; 0 or absent: they never expire */
   validity_days?: number;
+  /** The name in other languages (en, tr, de, fr, es, ar), at most 80 characters each */
+  translations?: Record<string, Translation>;
 }
 
 export interface CreditPackInputParams {
@@ -1325,10 +1335,17 @@ export interface CreditPackInputParams {
   currency: string;
   /** The credits bought expire after this many days; 0 or absent: they never expire */
   validity_days?: number;
+  /** The name in other languages (en, tr, de, fr, es, ar), at most 80 characters each */
+  translations?: Record<string, Translation>;
 }
 
 export interface CreditPackList {
   packs: Array<CreditPack>;
+}
+
+export interface CreditPackUpdate {
+  /** Sets the name in the languages it names; a language sent with an empty name is removed and a language left out is kept */
+  translations?: Record<string, Translation>;
 }
 
 export interface CreditReserveInput {
@@ -2696,6 +2713,8 @@ export interface Meter {
   category: string;
   /** Credits one unit over a hard limit costs; "0" = usage stops at the limit */
   credits_per_unit: Int64;
+  /** The unit label in other languages by language (en, tr, de, fr, es, ar); only unit_label is read */
+  translations?: Record<string, Translation>;
   version: number;
   create_time: string | null;
 }
@@ -2789,6 +2808,8 @@ export interface Plan {
   create_time: string | null;
   /** Unlisted: never shown or offered on the customer page. */
   hidden?: boolean;
+  /** The name in other languages by language (en, tr, de, fr, es, ar); only name is read */
+  translations?: Record<string, Translation>;
 }
 
 export interface PlanVersion {
@@ -3520,6 +3541,8 @@ export interface StoreProductInput {
   active?: boolean;
   /** Lower comes first */
   position?: number;
+  /** The name (at most 120 characters) and description (at most 5000) in other languages (en, tr, de, fr, es, ar); replaced with the rest of the product */
+  translations?: Record<string, Translation>;
 }
 
 export interface StoreProductInputParams {
@@ -3539,6 +3562,8 @@ export interface StoreProductInputParams {
   active?: boolean;
   /** Lower comes first */
   position?: number;
+  /** The name (at most 120 characters) and description (at most 5000) in other languages (en, tr, de, fr, es, ar); replaced with the rest of the product */
+  translations?: Record<string, Translation>;
 }
 
 export interface StoreProductList {
@@ -3660,6 +3685,13 @@ export interface TaxRatesInput {
   }>;
 }
 
+/** A seller's text in one more language. The customer pages, the store and the invoices show it to a customer of that language; an empty field falls back to the text the seller wrote first. */
+export interface Translation {
+  name?: string;
+  description?: string;
+  unit_label?: string;
+}
+
 export interface UpcomingInvoice {
   /** Always true. The preview is never the invoice */
   estimate: boolean;
@@ -3696,6 +3728,8 @@ export interface UpdateAffiliateRequest {
 export interface UpdatePlanRequest {
   /** Unlisted: subscribed to through the API only, never shown or offered on the customer page. */
   hidden?: boolean;
+  /** Sets the name in the languages it names; a language sent with an empty name is removed and a language left out is kept */
+  translations?: Record<string, Translation>;
 }
 
 export interface UploadAssetsResponse {

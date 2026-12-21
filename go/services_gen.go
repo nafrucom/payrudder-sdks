@@ -1178,6 +1178,22 @@ func (s *CreditPacksService) CreateCreditPack(ctx context.Context, req *CreditPa
 	return &out, nil
 }
 
+// UpdateCreditPack: Name a credit pack in other languages (PATCH /v1/credit-packs/{id}).
+//
+// What a pack sells (credits, price, validity) never changes: a pack sold on a link stays what the link said.
+// Only its translations do.
+func (s *CreditPacksService) UpdateCreditPack(ctx context.Context, id string, req *CreditPackUpdate, opts ...RequestOption) (*CreditPack, error) {
+	if req == nil {
+		req = &CreditPackUpdate{}
+	}
+	var body any = req
+	var out CreditPack
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPatch, path: "/v1/credit-packs/" + url.PathEscape(id), query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // ActivateCreditPack: Put a credit pack back on sale (POST /v1/credit-packs/{id}/activate).
 func (s *CreditPacksService) ActivateCreditPack(ctx context.Context, id string, opts ...RequestOption) (map[string]any, error) {
 	var out map[string]any
@@ -2645,11 +2661,11 @@ func (s *PlansService) CreatePlan(ctx context.Context, req *CreatePlanRequest, o
 	return &out, nil
 }
 
-// UpdatePlan: Hide or list a plan (PATCH /v1/plans/{code}).
+// UpdatePlan: Hide or list a plan, or name it in other languages (PATCH /v1/plans/{code}).
 //
 // A hidden (unlisted) plan stays usable through the API (your backend subscribes customers to it), but the
-// customer page never lists it nor lets a customer pick it: an internal or staff plan. A field left out is not
-// changed.
+// customer page never lists it nor lets a customer pick it: an internal or staff plan. translations names the
+// plan in other languages for the customer pages. A field left out is not changed.
 func (s *PlansService) UpdatePlan(ctx context.Context, code string, req *UpdatePlanRequest, opts ...RequestOption) (*Plan, error) {
 	if req == nil {
 		req = &UpdatePlanRequest{}

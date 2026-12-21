@@ -21,6 +21,7 @@ final class Plan implements Model
      * @param int|null $latestVersion
      * @param string|null $createTime
      * @param bool|null $hidden
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -29,6 +30,7 @@ final class Plan implements Model
         public readonly ?int $latestVersion = null,
         public readonly ?string $createTime = null,
         public readonly ?bool $hidden = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ final class Plan implements Model
             latestVersion: Cast::int($data['latest_version'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
             hidden: Cast::bool($data['hidden'] ?? null),
+            translations: Cast::map($data['translations'] ?? null),
         );
     }
 
@@ -58,6 +61,7 @@ final class Plan implements Model
             'latest_version' => $this->latestVersion,
             'create_time' => $this->createTime,
             'hidden' => $this->hidden,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

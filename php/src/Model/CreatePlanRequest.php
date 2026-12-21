@@ -18,11 +18,13 @@ final class CreatePlanRequest implements RequestBody
      * @param string $code
      * @param string $name
      * @param bool|null $hidden
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly string $code,
         public readonly string $name,
         public readonly ?bool $hidden = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final class CreatePlanRequest implements RequestBody
             'code' => $this->code,
             'name' => $this->name,
             'hidden' => $this->hidden,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

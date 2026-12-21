@@ -23,6 +23,7 @@ final class CreditPack implements Model
      * @param bool|null $active
      * @param string|null $createTime
      * @param int|null $validityDays
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -33,6 +34,7 @@ final class CreditPack implements Model
         public readonly ?bool $active = null,
         public readonly ?string $createTime = null,
         public readonly ?int $validityDays = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -49,6 +51,7 @@ final class CreditPack implements Model
             active: Cast::bool($data['active'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
             validityDays: Cast::int($data['validity_days'] ?? null),
+            translations: Cast::map($data['translations'] ?? null),
         );
     }
 
@@ -66,6 +69,7 @@ final class CreditPack implements Model
             'active' => $this->active,
             'create_time' => $this->createTime,
             'validity_days' => $this->validityDays,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

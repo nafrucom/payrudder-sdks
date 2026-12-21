@@ -12,6 +12,7 @@ use Payrudder\Internal\Cast;
 use Payrudder\Model\CreditPack;
 use Payrudder\Model\CreditPackInput;
 use Payrudder\Model\CreditPackList;
+use Payrudder\Model\CreditPackUpdate;
 use Payrudder\RequestOptions;
 
 /**
@@ -43,6 +44,20 @@ final class CreditPacksResource extends AbstractResource
     public function createCreditPack(CreditPackInput|array $body, ?RequestOptions $options = null): CreditPack
     {
         return CreditPack::fromArray($this->call('POST', '/v1/credit-packs', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Name a credit pack in other languages (PATCH /v1/credit-packs/{id}).
+     *
+     * @param string $id
+     * @param CreditPackUpdate|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function updateCreditPack(string $id, CreditPackUpdate|array $body, ?RequestOptions $options = null): CreditPack
+    {
+        return CreditPack::fromArray($this->call('PATCH', '/v1/credit-packs/' . rawurlencode($id), [], Cast::body($body), $options));
     }
 
     /**

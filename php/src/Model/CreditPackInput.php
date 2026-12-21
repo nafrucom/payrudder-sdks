@@ -20,6 +20,7 @@ final class CreditPackInput implements RequestBody
      * @param int $priceMinor
      * @param string $currency
      * @param int|null $validityDays
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly string $name,
@@ -27,6 +28,7 @@ final class CreditPackInput implements RequestBody
         public readonly int $priceMinor,
         public readonly string $currency,
         public readonly ?int $validityDays = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final class CreditPackInput implements RequestBody
             'price_minor' => Cast::int64($this->priceMinor),
             'currency' => $this->currency,
             'validity_days' => $this->validityDays,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

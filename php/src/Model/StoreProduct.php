@@ -25,6 +25,7 @@ final class StoreProduct implements Model
      * @param list<string>|null $imageAssetIds
      * @param bool|null $active
      * @param int|null $position
+     * @param array<string,mixed>|null $translations
      * @param string|null $id
      * @param string|null $currency
      * @param string|null $createTime
@@ -41,6 +42,7 @@ final class StoreProduct implements Model
         public readonly ?array $imageAssetIds = null,
         public readonly ?bool $active = null,
         public readonly ?int $position = null,
+        public readonly ?array $translations = null,
         public readonly ?string $id = null,
         public readonly ?string $currency = null,
         public readonly ?string $createTime = null,
@@ -63,6 +65,7 @@ final class StoreProduct implements Model
             imageAssetIds: Cast::strings($data['image_asset_ids'] ?? null),
             active: Cast::bool($data['active'] ?? null),
             position: Cast::int($data['position'] ?? null),
+            translations: Cast::map($data['translations'] ?? null),
             id: Cast::string($data['id'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
@@ -86,6 +89,7 @@ final class StoreProduct implements Model
             'image_asset_ids' => Cast::wire($this->imageAssetIds),
             'active' => $this->active,
             'position' => $this->position,
+            'translations' => Cast::wireMap($this->translations),
             'id' => $this->id,
             'currency' => $this->currency,
             'create_time' => $this->createTime,

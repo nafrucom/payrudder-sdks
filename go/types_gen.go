@@ -922,6 +922,9 @@ type CreateMeterRequest struct {
 	// meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0
 	// (the default) = usage stops at the limit. SUM and COUNT meters only.
 	CreditsPerUnit string `json:"credits_per_unit,omitempty"`
+	// unit_label in other languages (en, tr, de, fr, es, ar), at most 32 characters each; the new version keeps
+	// what this request sends
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // CreateMeterRequestFilterValue is an object of the API; see components.schemas.CreateMeterRequestFilterValue
@@ -996,6 +999,8 @@ type CreatePlanRequest struct {
 	Name string `json:"name"`
 	// Unlisted: subscribed to through the API only, never shown or offered on the customer page.
 	Hidden *bool `json:"hidden,omitempty"`
+	// The name in other languages (en, tr, de, fr, es, ar), at most 200 characters each
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // CreatePortalLinkRequest is the request body of CreatePortalLink.
@@ -1306,6 +1311,8 @@ type CreditPack struct {
 	CreateTime *time.Time `json:"create_time"`
 	// 0: the credits bought never expire
 	ValidityDays int `json:"validity_days"`
+	// The name in other languages by language; only name is read
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // CreditPackInput is an object of the API; see components.schemas.CreditPackInput in api/openapi/v1.yaml.
@@ -1318,11 +1325,20 @@ type CreditPackInput struct {
 	Currency   string `json:"currency"`
 	// The credits bought expire after this many days; 0 or absent: they never expire
 	ValidityDays *int `json:"validity_days,omitempty"`
+	// The name in other languages (en, tr, de, fr, es, ar), at most 80 characters each
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // CreditPackList is an object of the API; see components.schemas.CreditPackList in api/openapi/v1.yaml.
 type CreditPackList struct {
 	Packs []CreditPack `json:"packs"`
+}
+
+// CreditPackUpdate is an object of the API; see components.schemas.CreditPackUpdate in api/openapi/v1.yaml.
+type CreditPackUpdate struct {
+	// Sets the name in the languages it names; a language sent with an empty name is removed and a language left
+	// out is kept
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // CreditReserveInput is an object of the API; see components.schemas.CreditReserveInput in api/openapi/v1.yaml.
@@ -2447,9 +2463,11 @@ type Meter struct {
 	// billing
 	Category string `json:"category"`
 	// Credits one unit over a hard limit costs; "0" = usage stops at the limit
-	CreditsPerUnit string     `json:"credits_per_unit"`
-	Version        int        `json:"version"`
-	CreateTime     *time.Time `json:"create_time"`
+	CreditsPerUnit string `json:"credits_per_unit"`
+	// The unit label in other languages by language (en, tr, de, fr, es, ar); only unit_label is read
+	Translations map[string]Translation `json:"translations,omitempty"`
+	Version      int                    `json:"version"`
+	CreateTime   *time.Time             `json:"create_time"`
 }
 
 // MeterFilterValue is an object of the API; see components.schemas.MeterFilterValue in api/openapi/v1.yaml.
@@ -2565,6 +2583,8 @@ type Plan struct {
 	CreateTime    *time.Time `json:"create_time"`
 	// Unlisted: never shown or offered on the customer page.
 	Hidden bool `json:"hidden,omitempty"`
+	// The name in other languages by language (en, tr, de, fr, es, ar); only name is read
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // PlanVersion is an object of the API; see components.schemas.PlanVersion in api/openapi/v1.yaml.
@@ -3270,6 +3290,9 @@ type StoreProductInput struct {
 	Active *bool `json:"active,omitempty"`
 	// Lower comes first
 	Position *int `json:"position,omitempty"`
+	// The name (at most 120 characters) and description (at most 5000) in other languages (en, tr, de, fr, es, ar);
+	// replaced with the rest of the product
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // StoreProductList is an object of the API; see components.schemas.StoreProductList in api/openapi/v1.yaml.
@@ -3401,6 +3424,14 @@ type TaxRatesRates struct {
 	RateBps int `json:"rate_bps"`
 }
 
+// Translation: A seller's text in one more language. The customer pages, the store and the invoices show it to
+// a customer of that language; an empty field falls back to the text the seller wrote first.
+type Translation struct {
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
+	UnitLabel   string `json:"unit_label,omitempty"`
+}
+
 // UpcomingInvoice is an object of the API; see components.schemas.UpcomingInvoice in api/openapi/v1.yaml.
 type UpcomingInvoice struct {
 	// Always true. The preview is never the invoice
@@ -3443,6 +3474,9 @@ type UpdateAffiliateRequest struct {
 type UpdatePlanRequest struct {
 	// Unlisted: subscribed to through the API only, never shown or offered on the customer page.
 	Hidden *bool `json:"hidden,omitempty"`
+	// Sets the name in the languages it names; a language sent with an empty name is removed and a language left
+	// out is kept
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // UploadAssetsResponse is the response of UploadAssets.

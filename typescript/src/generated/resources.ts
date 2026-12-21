@@ -69,6 +69,7 @@ import type {
   CreditPack,
   CreditPackInputParams,
   CreditPackList,
+  CreditPackUpdate,
   CreditReserveInputParams,
   CreditResult,
   CreditSettings,
@@ -979,6 +980,17 @@ export class CreditPacksResource {
    */
   createCreditPack(body: CreditPackInputParams, options?: RequestOptions): Promise<CreditPack> {
     return this.t.request<CreditPack>({ method: "POST", path: `/v1/credit-packs`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Name a credit pack in other languages
+   *
+   * What a pack sells (credits, price, validity) never changes: a pack sold on a link stays what the link said. Only its translations do.
+   *
+   * `PATCH /v1/credit-packs/{id}`
+   */
+  updateCreditPack(id: string, body: CreditPackUpdate, options?: RequestOptions): Promise<CreditPack> {
+    return this.t.request<CreditPack>({ method: "PATCH", path: `/v1/credit-packs/${seg(id)}`, body, bodyKind: "json", response: "json" }, options);
   }
 
   /**
@@ -2001,9 +2013,9 @@ export class PlansResource {
   }
 
   /**
-   * Hide or list a plan
+   * Hide or list a plan, or name it in other languages
    *
-   * A hidden (unlisted) plan stays usable through the API (your backend subscribes customers to it), but the customer page never lists it nor lets a customer pick it: an internal or staff plan. A field left out is not changed.
+   * A hidden (unlisted) plan stays usable through the API (your backend subscribes customers to it), but the customer page never lists it nor lets a customer pick it: an internal or staff plan. translations names the plan in other languages for the customer pages. A field left out is not changed.
    *
    * `PATCH /v1/plans/{code}`
    */

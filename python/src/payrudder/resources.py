@@ -650,7 +650,7 @@ class PlansResource:
         return cast("m.Plan", self._client._request("POST", "/v1/plans", body=body, options=options))
 
     def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
-        """Hide or list a plan.
+        """Hide or list a plan, or name it in other languages.
 
         ``PATCH /v1/plans/{code}``
         """
@@ -913,6 +913,13 @@ class CreditPacksResource:
         ``POST /v1/credit-packs``
         """
         return cast("m.CreditPack", self._client._request("POST", "/v1/credit-packs", body=body, body_wire='CreditPackInput', response_wire='CreditPack', options=options))
+
+    def update_credit_pack(self, id: str, body: m.CreditPackUpdate, *, options: RequestOptions | None = None) -> m.CreditPack:
+        """Name a credit pack in other languages.
+
+        ``PATCH /v1/credit-packs/{id}``
+        """
+        return cast("m.CreditPack", self._client._request("PATCH", f"/v1/credit-packs/{_p(id)}", body=body, response_wire='CreditPack', options=options))
 
     def activate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
         """Put a credit pack back on sale.
@@ -2765,7 +2772,7 @@ class AsyncPlansResource:
         return cast("m.Plan", await self._client._request("POST", "/v1/plans", body=body, options=options))
 
     async def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
-        """Hide or list a plan.
+        """Hide or list a plan, or name it in other languages.
 
         ``PATCH /v1/plans/{code}``
         """
@@ -3030,6 +3037,13 @@ class AsyncCreditPacksResource:
         ``POST /v1/credit-packs``
         """
         return cast("m.CreditPack", await self._client._request("POST", "/v1/credit-packs", body=body, body_wire='CreditPackInput', response_wire='CreditPack', options=options))
+
+    async def update_credit_pack(self, id: str, body: m.CreditPackUpdate, *, options: RequestOptions | None = None) -> m.CreditPack:
+        """Name a credit pack in other languages.
+
+        ``PATCH /v1/credit-packs/{id}``
+        """
+        return cast("m.CreditPack", await self._client._request("PATCH", f"/v1/credit-packs/{_p(id)}", body=body, response_wire='CreditPack', options=options))
 
     async def activate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
         """Put a credit pack back on sale.

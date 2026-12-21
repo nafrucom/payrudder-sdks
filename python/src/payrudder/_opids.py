@@ -92,6 +92,7 @@ OPERATIONS: dict[str, tuple[str, str, str]] = {
     "setDunningSettings": ("dunning_settings", "set_dunning_settings", "PUT /v1/dunning-settings"),
     "listCreditPacks": ("credit_packs", "list_credit_packs", "GET /v1/credit-packs"),
     "createCreditPack": ("credit_packs", "create_credit_pack", "POST /v1/credit-packs"),
+    "updateCreditPack": ("credit_packs", "update_credit_pack", "PATCH /v1/credit-packs/{id}"),
     "activateCreditPack": ("credit_packs", "activate_credit_pack", "POST /v1/credit-packs/{id}/activate"),
     "deactivateCreditPack": ("credit_packs", "deactivate_credit_pack", "POST /v1/credit-packs/{id}/deactivate"),
     "getStore": ("store", "get_store", "GET /v1/store"),

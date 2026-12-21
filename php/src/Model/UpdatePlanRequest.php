@@ -16,9 +16,11 @@ final class UpdatePlanRequest implements RequestBody
 {
     /**
      * @param bool|null $hidden
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly ?bool $hidden = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class UpdatePlanRequest implements RequestBody
     {
         return Cast::compact([
             'hidden' => $this->hidden,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

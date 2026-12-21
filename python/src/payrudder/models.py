@@ -565,7 +565,14 @@ class MeterFilterValue(TypedDict):
     values: list[str]
 
 
-class Meter(TypedDict):
+class Translation(TypedDict, total=False):
+    """A seller's text in one more language. The customer pages, the store and the invoices show it to a customer of that language; an empty field falls back to the text the seller wrote first."""
+    name: str
+    description: str
+    unit_label: str
+
+
+class _MeterRequired(TypedDict):
     code: str
     aggregation: Literal["AGGREGATION_SUM", "AGGREGATION_COUNT", "AGGREGATION_MAX", "AGGREGATION_UNIQUE", "AGGREGATION_LAST"]
     value_property: str
@@ -576,6 +583,10 @@ class Meter(TypedDict):
     credits_per_unit: int
     version: int
     create_time: str | None
+
+
+class Meter(_MeterRequired, total=False):
+    translations: dict[str, Translation]
 
 
 class ListMetersResponse(TypedDict):
@@ -598,6 +609,7 @@ class CreateMeterRequest(_CreateMeterRequestRequired, total=False):
     quantity_scale: int
     category: str
     credits_per_unit: int
+    translations: dict[str, Translation]
 
 
 class GetCustomerUsageUsage(TypedDict):
@@ -737,6 +749,7 @@ class _PlanRequired(TypedDict):
 
 class Plan(_PlanRequired, total=False):
     hidden: bool
+    translations: dict[str, Translation]
 
 
 class ListPlansResponse(TypedDict):
@@ -750,10 +763,12 @@ class _CreatePlanRequestRequired(TypedDict):
 
 class CreatePlanRequest(_CreatePlanRequestRequired, total=False):
     hidden: bool
+    translations: dict[str, Translation]
 
 
 class UpdatePlanRequest(TypedDict, total=False):
     hidden: bool
+    translations: dict[str, Translation]
 
 
 class CurrencyFeeInput(TypedDict, total=False):
@@ -1116,7 +1131,7 @@ class DunningSettingsInput(TypedDict, total=False):
     block_on_chargeback: bool
 
 
-class CreditPack(TypedDict):
+class _CreditPackRequired(TypedDict):
     id: str
     name: str
     credits: int
@@ -1125,6 +1140,10 @@ class CreditPack(TypedDict):
     active: bool
     create_time: str | None
     validity_days: int
+
+
+class CreditPack(_CreditPackRequired, total=False):
+    translations: dict[str, Translation]
 
 
 class CreditPackList(TypedDict):
@@ -1140,6 +1159,11 @@ class _CreditPackInputRequired(TypedDict):
 
 class CreditPackInput(_CreditPackInputRequired, total=False):
     validity_days: int
+    translations: dict[str, Translation]
+
+
+class CreditPackUpdate(TypedDict, total=False):
+    translations: dict[str, Translation]
 
 
 EmptyObject = dict[str, Any]
@@ -1179,6 +1203,7 @@ class StoreProduct(_StoreProductRequired, total=False):
     image_asset_ids: list[str]
     active: bool
     position: int
+    translations: dict[str, Translation]
     create_time: str
     update_time: str
 
@@ -1201,6 +1226,7 @@ class StoreProductInput(_StoreProductInputRequired, total=False):
     image_asset_ids: list[str]
     active: bool
     position: int
+    translations: dict[str, Translation]
 
 
 class StoreOrderItem(TypedDict, total=False):
