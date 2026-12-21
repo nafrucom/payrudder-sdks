@@ -377,7 +377,7 @@ class SetContractSettingsRequest(TypedDict, total=False):
     withdrawal_function: bool
 
 
-class ContractRequirement(TypedDict):
+class _ContractRequirementRequired(TypedDict):
     kind: ContractKind
     version_id: str
     version_number: int
@@ -388,6 +388,10 @@ class ContractRequirement(TypedDict):
     accepted: bool
     accept_time: str | None
     has_template_notice: bool
+
+
+class ContractRequirement(_ContractRequirementRequired, total=False):
+    informational: bool
 
 
 class GetContractRequirementsResponse(TypedDict):
@@ -639,7 +643,7 @@ class UpcomingInvoice(TypedDict):
     has_invoice: bool
 
 
-class EntitlementStatus(TypedDict):
+class _EntitlementStatusRequired(TypedDict):
     customer_external_id: str
     meter_code: str
     period_id: str
@@ -655,6 +659,10 @@ class EntitlementStatus(TypedDict):
     over_limit: bool
     overridden: bool
     suspended: bool
+
+
+class EntitlementStatus(_EntitlementStatusRequired, total=False):
+    payment_required: bool
 
 
 class ListEntitlementsResponse(TypedDict):
@@ -874,7 +882,7 @@ class ScheduledChange(TypedDict):
     quantity: int
 
 
-class Subscription(TypedDict):
+class _SubscriptionRequired(TypedDict):
     id: str
     customer_id: str
     customer_external_id: str
@@ -899,6 +907,10 @@ class Subscription(TypedDict):
     quantity: int
     changed_from_id: str
     trial_skipped: str
+
+
+class Subscription(_SubscriptionRequired, total=False):
+    access_state: Literal["", "awaiting_payment", "trialing", "active", "past_due", "suspended", "paused", "cancelled"]
 
 
 class _ListSubscriptionsResponseRequired(TypedDict):

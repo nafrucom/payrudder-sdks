@@ -1288,10 +1288,14 @@ func (s *CustomersService) GetCustomer(ctx context.Context, externalID string, o
 // One answer for a middleware: the customer's subscription, the meters asked for, `allowed` and the `reason`
 // that decided. An unknown customer is 200 with `allowed` false and reason `no_customer`. `notices` lists what
 // to show the customer, ready for a banner. Denied: `suspended` (you suspended the service), `no_subscription`,
-// `cancelled`, `paused`, `unpaid` (an invoice became uncollectible), `awaiting_payment` (the first fee invoice
-// is not paid yet, outside a trial), `limit_reached` (a meter asked for is at a hard limit; limits count in a
-// trial too) and `not_member` (`member` given and not a member of the customer). Allowed: `ok`, `trialing` and
-// `past_due` (a renewal is being retried; show a notice). For an organisation ask with the organisation id:
+// `cancelled`, `paused`, `unpaid` (an invoice became uncollectible after dunning, or a renewal invoice that
+// nothing retries any more, because the customer pays it on its page, is still open past the tenant's
+// `grace_period` from its issue), `awaiting_payment` (the first fee is not paid yet, outside a trial: its
+// invoice is open, or a subscription made a moment ago is not invoiced yet), `limit_reached` (a meter asked for
+// is at a hard limit; limits count in a trial too) and `not_member` (`member` given and not a member of the
+// customer). Allowed: `ok`, `trialing` and `past_due` (a renewal is being retried or is within the grace
+// period; the `payment_overdue` notice's `at` says when access stops unless it is paid, for an invoice that
+// nothing retries). Paying the invoice allows again at once. For an organisation ask with the organisation id:
 // every member gets the same answer.
 func (s *CustomersService) GetCustomerAccess(ctx context.Context, externalID string, params *GetCustomerAccessParams, opts ...RequestOption) (*CustomerAccess, error) {
 	var out CustomerAccess

@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\SubscriptionAccessState;
 use Payrudder\Enum\SubscriptionFeeTiming;
 use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Enum\SubscriptionOwner;
@@ -43,6 +44,7 @@ final class Subscription implements Model
      * @param int|null $quantity
      * @param string|null $changedFromId
      * @param string|null $trialSkipped
+     * @param SubscriptionAccessState|string|null $accessState
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -69,6 +71,7 @@ final class Subscription implements Model
         public readonly ?int $quantity = null,
         public readonly ?string $changedFromId = null,
         public readonly ?string $trialSkipped = null,
+        public readonly SubscriptionAccessState|string|null $accessState = null,
     ) {}
 
     /**
@@ -101,6 +104,7 @@ final class Subscription implements Model
             quantity: Cast::int($data['quantity'] ?? null),
             changedFromId: Cast::string($data['changed_from_id'] ?? null),
             trialSkipped: Cast::string($data['trial_skipped'] ?? null),
+            accessState: Cast::enum(SubscriptionAccessState::class, $data['access_state'] ?? null),
         );
     }
 
@@ -134,6 +138,7 @@ final class Subscription implements Model
             'quantity' => $this->quantity,
             'changed_from_id' => $this->changedFromId,
             'trial_skipped' => $this->trialSkipped,
+            'access_state' => Cast::wire($this->accessState),
         ]);
     }
 }

@@ -27,6 +27,7 @@ final class ContractRequirement implements Model
      * @param bool|null $accepted
      * @param string|null $acceptTime
      * @param bool|null $hasTemplateNotice
+     * @param bool|null $informational
      */
     public function __construct(
         public readonly ContractKind|string|null $kind = null,
@@ -39,6 +40,7 @@ final class ContractRequirement implements Model
         public readonly ?bool $accepted = null,
         public readonly ?string $acceptTime = null,
         public readonly ?bool $hasTemplateNotice = null,
+        public readonly ?bool $informational = null,
     ) {}
 
     /**
@@ -57,6 +59,7 @@ final class ContractRequirement implements Model
             accepted: Cast::bool($data['accepted'] ?? null),
             acceptTime: Cast::string($data['accept_time'] ?? null),
             hasTemplateNotice: Cast::bool($data['has_template_notice'] ?? null),
+            informational: Cast::bool($data['informational'] ?? null),
         );
     }
 
@@ -76,6 +79,7 @@ final class ContractRequirement implements Model
             'accepted' => $this->accepted,
             'accept_time' => $this->acceptTime,
             'has_template_notice' => $this->hasTemplateNotice,
+            'informational' => $this->informational,
         ]);
     }
 }

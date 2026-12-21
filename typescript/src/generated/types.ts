@@ -601,6 +601,8 @@ export interface ContractRequirement {
   accepted: boolean;
   accept_time: string | null;
   has_template_notice: boolean;
+  /** A notice (privacy), not an agreement: shown, optionally acknowledged, never a condition. It never makes satisfied false or enforced true. */
+  informational?: boolean;
 }
 
 export interface ContractSettings {
@@ -1677,6 +1679,8 @@ export interface EntitlementStatus {
   overridden: boolean;
   /** You suspended this customer's service (a block with suspend_service): allowed is false on every meter, with or without a limit. Usage is still accepted and counted. */
   suspended: boolean;
+  /** In getEntitlement and listEntitlements: the customer's first payment is not made, or a renewal stayed unpaid past dunning or the grace period (getCustomerAccess says awaiting_payment or unpaid). allowed is false on every meter until it is paid; usage is still accepted and counted. */
+  payment_required?: boolean;
 }
 
 export interface EntitlementTerms {
@@ -3584,6 +3588,14 @@ export interface Subscription {
   changed_from_id: string;
   /** Only in the answer to POST /v1/subscriptions: why the subscription has no trial although its version offers one. already_used: the version gives one trial per customer and this customer has had one, so it starts active and is billed now. Empty otherwise */
   trial_skipped: string;
+  /**
+   * In GET /v1/subscriptions and GET /v1/subscriptions/{id}: where the subscription stands with its payments, as getCustomerAccess decides it
+   * (a block of the customer aside). awaiting_payment: the first payment is not made, no access. past_due: a renewal is not paid yet and access
+   * goes on (dunning retries it, or the tenant's grace_period has not run out). suspended: a renewal stayed unpaid past dunning or the grace
+   * period, no access until it is paid. Empty when it could not be worked out, and in other answers.
+   *
+   */
+  access_state?: "" | "awaiting_payment" | "trialing" | "active" | "past_due" | "suspended" | "paused" | "cancelled";
 }
 
 export interface TaxRates {

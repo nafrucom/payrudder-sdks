@@ -635,6 +635,9 @@ type ContractRequirement struct {
 	Accepted          bool       `json:"accepted"`
 	AcceptTime        *time.Time `json:"accept_time"`
 	HasTemplateNotice bool       `json:"has_template_notice"`
+	// A notice (privacy), not an agreement: shown, optionally acknowledged, never a condition. It never makes
+	// satisfied false or enforced true.
+	Informational bool `json:"informational,omitempty"`
 }
 
 // ContractSettings is an object of the API; see components.schemas.ContractSettings in api/openapi/v1.yaml.
@@ -1738,6 +1741,10 @@ type EntitlementStatus struct {
 	// You suspended this customer's service (a block with suspend_service): allowed is false on every meter, with
 	// or without a limit. Usage is still accepted and counted.
 	Suspended bool `json:"suspended"`
+	// In getEntitlement and listEntitlements: the customer's first payment is not made, or a renewal stayed unpaid
+	// past dunning or the grace period (getCustomerAccess says awaiting_payment or unpaid). allowed is false on
+	// every meter until it is paid; usage is still accepted and counted.
+	PaymentRequired bool `json:"payment_required,omitempty"`
 }
 
 // EntitlementTerms is an object of the API; see components.schemas.EntitlementTerms in api/openapi/v1.yaml.
@@ -3340,6 +3347,13 @@ type Subscription struct {
 	// one. already_used: the version gives one trial per customer and this customer has had one, so it starts
 	// active and is billed now. Empty otherwise
 	TrialSkipped string `json:"trial_skipped"`
+	// In GET /v1/subscriptions and GET /v1/subscriptions/{id}: where the subscription stands with its payments, as
+	// getCustomerAccess decides it (a block of the customer aside). awaiting_payment: the first payment is not
+	// made, no access. past_due: a renewal is not paid yet and access goes on (dunning retries it, or the tenant's
+	// grace_period has not run out). suspended: a renewal stayed unpaid past dunning or the grace period, no access
+	// until it is paid. Empty when it could not be worked out, and in other answers. One of: , awaiting_payment,
+	// trialing, active, past_due, suspended, paused, cancelled.
+	AccessState string `json:"access_state,omitempty"`
 }
 
 // TaxRates is an object of the API; see components.schemas.TaxRates in api/openapi/v1.yaml.
