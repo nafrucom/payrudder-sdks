@@ -3326,6 +3326,9 @@ type StoreSettings struct {
 	DispatchDays *int `json:"dispatch_days,omitempty"`
 	// The carrier a buyer returns goods with at the seller's cost
 	ReturnCarrier string `json:"return_carrier,omitempty"`
+	// The store lists no products: its address says that orders come by link, and only what a link names
+	// (checkout?items=<product id>:<quantity>,... or a payment link) can be bought (default false)
+	HideProducts *bool `json:"hide_products,omitempty"`
 	// The store's public address, when it has a handle
 	URL string `json:"url,omitempty"`
 }

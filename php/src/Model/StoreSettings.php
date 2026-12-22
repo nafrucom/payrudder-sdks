@@ -29,6 +29,7 @@ final class StoreSettings implements Model
      * @param string|null $kepAddress
      * @param int|null $dispatchDays
      * @param string|null $returnCarrier
+     * @param bool|null $hideProducts
      * @param string|null $url
      */
     public function __construct(
@@ -46,6 +47,7 @@ final class StoreSettings implements Model
         public readonly ?string $kepAddress = null,
         public readonly ?int $dispatchDays = null,
         public readonly ?string $returnCarrier = null,
+        public readonly ?bool $hideProducts = null,
         public readonly ?string $url = null,
     ) {}
 
@@ -69,6 +71,7 @@ final class StoreSettings implements Model
             kepAddress: Cast::string($data['kep_address'] ?? null),
             dispatchDays: Cast::int($data['dispatch_days'] ?? null),
             returnCarrier: Cast::string($data['return_carrier'] ?? null),
+            hideProducts: Cast::bool($data['hide_products'] ?? null),
             url: Cast::string($data['url'] ?? null),
         );
     }
@@ -93,6 +96,7 @@ final class StoreSettings implements Model
             'kep_address' => $this->kepAddress,
             'dispatch_days' => $this->dispatchDays,
             'return_carrier' => $this->returnCarrier,
+            'hide_products' => $this->hideProducts,
             'url' => $this->url,
         ]);
     }

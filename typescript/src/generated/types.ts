@@ -3593,6 +3593,8 @@ export interface StoreSettings {
   dispatch_days?: number;
   /** The carrier a buyer returns goods with at the seller's cost */
   return_carrier?: string;
+  /** The store lists no products: its address says that orders come by link, and only what a link names (checkout?items=<product id>:<quantity>,... or a payment link) can be bought (default false) */
+  hide_products?: boolean;
   /** The store's public address, when it has a handle */
   url?: string;
 }
@@ -3620,6 +3622,8 @@ export interface StoreSettingsParams {
   dispatch_days?: number;
   /** The carrier a buyer returns goods with at the seller's cost */
   return_carrier?: string;
+  /** The store lists no products: its address says that orders come by link, and only what a link names (checkout?items=<product id>:<quantity>,... or a payment link) can be bought (default false) */
+  hide_products?: boolean;
   /** The store's public address, when it has a handle */
   url?: string;
 }

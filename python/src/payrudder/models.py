@@ -1184,6 +1184,7 @@ class StoreSettings(TypedDict, total=False):
     kep_address: str
     dispatch_days: int
     return_carrier: str
+    hide_products: bool
     url: str
 
 
