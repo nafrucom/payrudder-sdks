@@ -10,6 +10,7 @@ import type {
   AffiliatePayout,
   AffiliateProgram,
   AffiliateProgramInputParams,
+  AnswerStoreReturnRequest,
   ApplyCouponRequest,
   Asset,
   AttributeCustomerRequest,
@@ -19,6 +20,7 @@ import type {
   BlocklistEntry,
   Campaign,
   CampaignInputParams,
+  CancelStoreOrderRequest,
   CancelSubscriptionQuery,
   CancelSubscriptionResponse,
   ChangePlanRequest,
@@ -28,6 +30,7 @@ import type {
   ChangeSubscriptionResponse,
   ClearInvoiceLogoResponse,
   CompleteUploadFileRequest,
+  ConfirmInvoiceTransferRequestParams,
   ConnectCustomerRequest,
   ConnectCustomerResponse,
   ContractSettings,
@@ -52,6 +55,7 @@ import type {
   CreatePortalLinkResponse,
   CreatePromotionCodesParams,
   CreatePromotionCodesResponse,
+  CreateStoreReturnRequest,
   CreateSubscriptionCheckoutResponse,
   CreateSubscriptionRequest,
   CreateUploadSessionRequest,
@@ -95,7 +99,6 @@ import type {
   EntitlementTerms,
   ExportAffiliateJournalQuery,
   ExportAuditEventsQuery,
-  FulfilStoreOrderRequest,
   GetAffiliateBalancesQuery,
   GetAffiliateBalancesResponse,
   GetAffiliateFunnelQuery,
@@ -127,6 +130,7 @@ import type {
   IngestEventsResponse,
   Invoice,
   InvoiceSaga,
+  InvoiceTransfer,
   LinkAffiliatePromotionCodeRequest,
   ListAffiliateCommissionsQuery,
   ListAffiliateCommissionsResponse,
@@ -220,8 +224,10 @@ import type {
   PromotionQuoteRequestParams,
   PublishContractVersionRequest,
   PublishPlanVersionRequestParams,
+  ReceiveStoreReturnRequest,
   RecordContractAcceptanceRequest,
   RecordContractAcceptanceResponse,
+  RejectInvoiceTransferRequest,
   RejectedEventSummary,
   RenderedMail,
   RequestContractWithdrawalRefundRequestParams,
@@ -245,8 +251,11 @@ import type {
   SetInvoiceLogoResponse,
   SetPaymentMethodRequest,
   SetPaymentScenarioRequest,
+  ShipStoreOrderRequest,
   SignedUrl,
   StoreOrder,
+  StoreOrderCreated,
+  StoreOrderInput,
   StoreOrderList,
   StoreProduct,
   StoreProductInputParams,
@@ -256,6 +265,7 @@ import type {
   Subscription,
   TaxRates,
   TaxRatesInput,
+  TransferReceiptResult,
   UpcomingInvoice,
   UpdateAffiliateRequest,
   UpdatePlanRequest,
@@ -1796,6 +1806,39 @@ export class InvoicesResource {
   voidHeldInvoice(id: string, options?: RequestOptions): Promise<InvoiceSaga> {
     return this.t.request<InvoiceSaga>({ method: "POST", path: `/v1/invoices/${seg(id)}/void`, response: "json" }, options);
   }
+
+  /**
+   * What an invoice paid by bank transfer waits for and what has arrived
+   *
+   * For an invoice the customer pays to your own bank account: the payment reference and bank details they were given, the receipts recorded so far, and whether the transfer is pending, paid, expired or rejected. `state` is `none` when the invoice was not charged by bank transfer.
+   *
+   * `GET /v1/invoices/{id}/transfer`
+   */
+  getInvoiceBankTransfer(id: string, options?: RequestOptions): Promise<InvoiceTransfer> {
+    return this.t.request<InvoiceTransfer>({ method: "GET", path: `/v1/invoices/${seg(id)}/transfer`, response: "json" }, options);
+  }
+
+  /**
+   * Say that money arrived in your bank account for an invoice
+   *
+   * Records one transfer. It is idempotent per (invoice, bank_reference): the same reference again answers 200 with `duplicate: true` (409 `payments.transfer.reference_reused` when the amount differs). The currency must be the invoice's and the amount positive and at most what is outstanding (`payments.transfer.overpayment` otherwise). A partial amount leaves the invoice unpaid; when the receipts add up to the total the invoice is paid, and an order or a plan that waited for it goes on. The receipt names who recorded it. Needs `invoices:write`.
+   *
+   * `POST /v1/invoices/{id}/transfer/receipts`
+   */
+  confirmInvoiceBankTransfer(id: string, body: ConfirmInvoiceTransferRequestParams, options?: RequestOptions): Promise<TransferReceiptResult> {
+    return this.t.request<TransferReceiptResult>({ method: "POST", path: `/v1/invoices/${seg(id)}/transfer/receipts`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Give up waiting for a customer's bank transfer
+   *
+   * Marks the pending transfer declined, so your dunning schedule applies at once (a new payment window, or uncollectible when no retry is left). Receipts already recorded stay recorded. Needs `invoices:write`.
+   *
+   * `POST /v1/invoices/{id}/transfer/reject`
+   */
+  rejectInvoiceBankTransfer(id: string, body?: RejectInvoiceTransferRequest, options?: RequestOptions): Promise<InvoiceTransfer> {
+    return this.t.request<InvoiceTransfer>({ method: "POST", path: `/v1/invoices/${seg(id)}/transfer/reject`, body, bodyKind: "json", response: "json" }, options);
+  }
 }
 
 export class MailMessagesResource {
@@ -1837,7 +1880,7 @@ export class MailSettingsResource {
   /**
    * Which kinds of e-mail Payrudder sends for the tenant (all on until switched off, except customer_notices, which is off until switched on)
    *
-   * Categories: `invoice_issued`, `payment_receipts`, `payment_failed`, `usage_alerts`, `system`, `customer_notices`. `customer_notices` is the notice to a customer that the seller blocked them or lifted the block (never with the seller's reason); it is **off** until the tenant switches it on, the other categories are on. A mail of a category that is off is dropped by the notifier
+   * Categories: `invoice_issued`, `payment_receipts`, `payment_failed`, `usage_alerts`, `system`, `customer_notices`, and the mails of store orders: `order_received`, `order_shipped`, `order_delivered`, `order_cancelled`, `order_refunded`, `order_returns` (to the buyer; that an order was paid is a payment receipt) and `seller_orders` (to the store's contact e-mail: a new paid order, a return asked for). `customer_notices` is the notice to a customer that the seller blocked them or lifted the block (never with the seller's reason); it is **off** until the tenant switches it on, the other categories are on. A mail of a category that is off is dropped by the notifier
    * (counted in `notifier_mail_dropped_total`), not retried. Whether a provider sends its own receipts is a separate rule (Paddle does, so Payrudder sends none for its payments).
    *
    * `GET /v1/mail-settings`
@@ -2360,9 +2403,9 @@ export class StoreResource {
   }
 
   /**
-   * The orders the store made
+   * The orders of the store
    *
-   * Newest first. An order is `pending` until its invoice is paid, then `paid` (its products' stock goes down), `fulfilled` once the seller marks it shipped, or `cancelled`. Its payment is the payment link `payment_link_id`, whose `order_ref` is the order's number; `payment_link.paid` tells a webhook endpoint.
+   * Newest first. An order is `pending` until its invoice is paid, then `paid`, `preparing`, `shipped` and `delivered`; `cancelled` when it ended before it was sent, `returned` when everything came back. Its products' stock is taken when it is placed and put back when it is cancelled, expires or comes back. Its payment is the payment link `payment_link_id`, whose `order_ref` is the order's number; `payment_link.paid` tells a webhook endpoint.
    *
    * `GET /v1/store/orders`
    */
@@ -2371,7 +2414,18 @@ export class StoreResource {
   }
 
   /**
-   * One order, with its items, buyer and delivery address
+   * Make an order for a customer
+   *
+   * Priced from the catalogue with the store's shipping fee, made out and sent to the customer's address (`412 billing.store.customer_address` without one). It takes its products' stock at once and gives it back when it is not paid in time. The buyer pays at `url`, which is only in the first answer. The same `idempotency_key` (or `Idempotency-Key` header) returns the order it made.
+   *
+   * `POST /v1/store/orders`
+   */
+  createStoreOrder(body: StoreOrderInput, options?: RequestOptions): Promise<StoreOrderCreated> {
+    return this.t.request<StoreOrderCreated>({ method: "POST", path: `/v1/store/orders`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * One order, with its items, buyer, delivery address, returns and history
    *
    * `GET /v1/store/orders/{id}`
    */
@@ -2380,25 +2434,80 @@ export class StoreResource {
   }
 
   /**
-   * Mark a paid order shipped
+   * A paid order is being prepared
    *
-   * With the carrier and tracking number when there are (each up to 80 characters). Only a paid order (`412 billing.store.order_not_paid`).
+   * The steps of an order are safe to repeat: one that was taken already changes nothing.
    *
-   * `POST /v1/store/orders/{id}/fulfil`
+   * `POST /v1/store/orders/{id}/prepare`
    */
-  fulfilStoreOrder(id: string, body?: FulfilStoreOrderRequest, options?: RequestOptions): Promise<StoreOrder> {
-    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/fulfil`, body, bodyKind: "json", response: "json" }, options);
+  prepareStoreOrder(id: string, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/prepare`, response: "json" }, options);
   }
 
   /**
-   * Cancel an order
+   * A paid order was sent
    *
-   * A pending or paid order. Cancelling does not move money or stock back; refund a paid order's invoice (`POST /v1/invoices/{id}/refund`) and correct the stock by hand.
+   * With the carrier, the tracking number and an https address to follow the parcel when there are. Sending it again with others corrects them. An order with no physical item is not sent but delivered (`412 billing.store.nothing_to_ship`).
+   *
+   * `POST /v1/store/orders/{id}/ship`
+   */
+  shipStoreOrder(id: string, body?: ShipStoreOrderRequest, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/ship`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * A sent order arrived
+   *
+   * Or a paid one with no physical item was handed over.
+   *
+   * `POST /v1/store/orders/{id}/deliver`
+   */
+  deliverStoreOrder(id: string, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/deliver`, response: "json" }, options);
+  }
+
+  /**
+   * Cancel an order that was not sent
+   *
+   * Its stock is put back. An unpaid order can no longer be paid; a paid one is refunded in full to the card. Money that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true` (`412 billing.store.refund_by_hand` without it). While a payment is on its way: `412 billing.store.payment_in_progress`.
    *
    * `POST /v1/store/orders/{id}/cancel`
    */
-  cancelStoreOrder(id: string, options?: RequestOptions): Promise<StoreOrder> {
-    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/cancel`, response: "json" }, options);
+  cancelStoreOrder(id: string, body?: CancelStoreOrderRequest, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/cancel`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Record a return agreed with the buyer
+   *
+   * Of an order that was sent. `lines` names what comes back; without it everything that has not come back yet. An order has one open return at a time (`412 billing.store.return_open`).
+   *
+   * `POST /v1/store/orders/{id}/return`
+   */
+  createStoreReturn(id: string, body?: CreateStoreReturnRequest, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/return`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Accept or refuse the return a buyer asked for
+   *
+   * A return asked for before the order was sent is not accepted; cancel the order instead.
+   *
+   * `POST /v1/store/orders/{id}/return/answer`
+   */
+  answerStoreReturn(id: string, body?: AnswerStoreReturnRequest, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/return/answer`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * The goods of the accepted return are back
+   *
+   * Their stock goes up and their price is refunded, less their share of a promotion code; with the last item the shipping too. `refund_minor` refunds another amount.
+   *
+   * `POST /v1/store/orders/{id}/return/receive`
+   */
+  receiveStoreReturn(id: string, body?: ReceiveStoreReturnRequest, options?: RequestOptions): Promise<StoreOrder> {
+    return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/return/receive`, body, bodyKind: "json", response: "json" }, options);
   }
 }
 

@@ -10,16 +10,20 @@ use Generator;
 use Payrudder\Exception\PayrudderException;
 use Payrudder\Internal\AbstractResource;
 use Payrudder\Internal\Cast;
+use Payrudder\Model\ConfirmInvoiceTransferRequest;
 use Payrudder\Model\CreateCreditNoteRequest;
 use Payrudder\Model\CreateInvoiceLinkRequest;
 use Payrudder\Model\CreateInvoiceLinkResponse;
 use Payrudder\Model\CreditNote;
 use Payrudder\Model\Invoice;
 use Payrudder\Model\InvoiceSaga;
+use Payrudder\Model\InvoiceTransfer;
 use Payrudder\Model\ListInvoicesResponse;
 use Payrudder\Model\PaymentWait;
+use Payrudder\Model\RejectInvoiceTransferRequest;
 use Payrudder\Model\RevokeInvoiceLinksResponse;
 use Payrudder\Model\SignedUrl;
+use Payrudder\Model\TransferReceiptResult;
 use Payrudder\RequestOptions;
 
 /**
@@ -205,5 +209,46 @@ final class InvoicesResource extends AbstractResource
     public function voidHeldInvoice(string $id, ?RequestOptions $options = null): InvoiceSaga
     {
         return InvoiceSaga::fromArray($this->call('POST', '/v1/invoices/' . rawurlencode($id) . '/void', [], null, $options));
+    }
+
+    /**
+     * What an invoice paid by bank transfer waits for and what has arrived (GET /v1/invoices/{id}/transfer).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getInvoiceBankTransfer(string $id, ?RequestOptions $options = null): InvoiceTransfer
+    {
+        return InvoiceTransfer::fromArray($this->call('GET', '/v1/invoices/' . rawurlencode($id) . '/transfer', [], null, $options));
+    }
+
+    /**
+     * Say that money arrived in your bank account for an invoice (POST /v1/invoices/{id}/transfer/receipts).
+     *
+     * @param string $id
+     * @param ConfirmInvoiceTransferRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function confirmInvoiceBankTransfer(string $id, ConfirmInvoiceTransferRequest|array $body, ?RequestOptions $options = null): TransferReceiptResult
+    {
+        return TransferReceiptResult::fromArray($this->call('POST', '/v1/invoices/' . rawurlencode($id) . '/transfer/receipts', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Give up waiting for a customer's bank transfer (POST /v1/invoices/{id}/transfer/reject).
+     *
+     * @param string $id
+     * @param RejectInvoiceTransferRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function rejectInvoiceBankTransfer(string $id, RejectInvoiceTransferRequest|array|null $body = null, ?RequestOptions $options = null): InvoiceTransfer
+    {
+        return InvoiceTransfer::fromArray($this->call('POST', '/v1/invoices/' . rawurlencode($id) . '/transfer/reject', [], $body === null ? null : Cast::body($body), $options));
     }
 }

@@ -1188,6 +1188,26 @@ class StoreSettings(TypedDict, total=False):
     url: str
 
 
+class _StoreProductFileRequired(TypedDict):
+    asset_id: str
+
+
+class StoreProductFile(_StoreProductFileRequired, total=False):
+    name: str
+
+
+class _StoreVariantRequired(TypedDict):
+    values: list[str]
+
+
+class StoreVariant(_StoreVariantRequired, total=False):
+    id: str
+    price_minor: int | None
+    stock: int | None
+    stock_was: int
+    sku: str
+
+
 class _StoreProductRequired(TypedDict):
     name: str
     price_minor: int
@@ -1201,10 +1221,15 @@ class StoreProduct(_StoreProductRequired, total=False):
     physical: bool
     sku: str
     stock: int | None
+    stock_was: int
     image_asset_ids: list[str]
     active: bool
     position: int
     translations: dict[str, Translation]
+    files: list[StoreProductFile]
+    delivery_text: str
+    options: list[str]
+    variants: list[StoreVariant]
     create_time: str
     update_time: str
 
@@ -1224,14 +1249,20 @@ class StoreProductInput(_StoreProductInputRequired, total=False):
     physical: bool
     sku: str
     stock: int | None
+    stock_was: int
     image_asset_ids: list[str]
     active: bool
     position: int
     translations: dict[str, Translation]
+    files: list[StoreProductFile]
+    delivery_text: str
+    options: list[str]
+    variants: list[StoreVariant]
 
 
 class StoreOrderItem(TypedDict, total=False):
     product_id: str
+    variant_id: str
     name: str
     quantity: int
     unit_amount_minor: int
@@ -1239,10 +1270,45 @@ class StoreOrderItem(TypedDict, total=False):
     physical: bool
 
 
+class StoreReturnLine(TypedDict):
+    line: int
+    quantity: int
+
+
+class _StoreReturnRequired(TypedDict):
+    id: str
+    status: Literal["asked", "accepted", "refused", "received"]
+
+
+class StoreReturn(_StoreReturnRequired, total=False):
+    lines: list[StoreReturnLine]
+    reason: str
+    note: str
+    refund_minor: int
+    credit_note_id: str
+    create_time: str
+    update_time: str
+
+
+class _StoreOrderEventRequired(TypedDict):
+    step: Literal["received", "paid", "preparing", "shipped", "tracking_changed", "delivered", "cancelled", "expired", "return_asked", "return_accepted", "return_refused", "returned", "refund_requested", "refunded", "refund_failed", "paid_late", "invoice_voided", "credited"]
+    at: str
+    actor_type: Literal["user", "api_key", "operator", "system", "buyer"]
+
+
+class StoreOrderEvent(_StoreOrderEventRequired, total=False):
+    actor: str
+    carrier: str
+    tracking: str
+    tracking_url: str
+    note: str
+    amount_minor: int
+
+
 class _StoreOrderRequired(TypedDict):
     id: str
     number: str
-    status: Literal["pending", "paid", "fulfilled", "cancelled"]
+    status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned"]
 
 
 class StoreOrder(_StoreOrderRequired, total=False):
@@ -1259,18 +1325,117 @@ class StoreOrder(_StoreOrderRequired, total=False):
     tracking: str
     create_time: str
     paid_time: str
-    fulfil_time: str
+    ship_time: str
+    deliver_time: str
     cancel_time: str
+    expire_time: str
+    tracking_url: str
+    customer_external_id: str
+    invoice_id: str
+    invoice_number: str
+    refunded_minor: int
+    refund_state: Literal["", "requested", "refunded", "failed"]
+    returns: list[StoreReturn]
+    events: list[StoreOrderEvent]
+
+
+class StoreOrderListTodo(TypedDict, total=False):
+    """On the first page: how many orders wait for you, whatever status you asked for"""
+    prepare: int
+    send: int
+    returns: int
 
 
 class StoreOrderList(TypedDict, total=False):
     orders: list[StoreOrder]
     next_page_token: str
+    todo: StoreOrderListTodo
 
 
-class FulfilStoreOrderRequest(TypedDict, total=False):
+class _StoreOrderInputLinesItemRequired(TypedDict):
+    product_id: str
+    quantity: int
+
+
+class StoreOrderInputLinesItem(_StoreOrderInputLinesItemRequired, total=False):
+    variant_id: str
+
+
+class _StoreOrderInputRequired(TypedDict):
+    customer_external_id: str
+    lines: list[StoreOrderInputLinesItem]
+
+
+class StoreOrderInput(_StoreOrderInputRequired, total=False):
+    shipping_label: str
+    language: Literal["en", "tr", "de", "fr", "es", "ar"]
+    expires_in_days: int
+    idempotency_key: str
+
+
+class _StoreOrderCreatedRequired(TypedDict):
+    id: str
+    number: str
+    status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned"]
+    url: str
+    replayed: bool
+
+
+class StoreOrderCreated(_StoreOrderCreatedRequired, total=False):
+    email: str
+    name: str
+    phone: str
+    address: Address
+    items: list[StoreOrderItem]
+    shipping_minor: int
+    total_minor: int
+    currency: str
+    payment_link_id: str
     carrier: str
     tracking: str
+    create_time: str
+    paid_time: str
+    ship_time: str
+    deliver_time: str
+    cancel_time: str
+    expire_time: str
+    tracking_url: str
+    customer_external_id: str
+    invoice_id: str
+    invoice_number: str
+    refunded_minor: int
+    refund_state: Literal["", "requested", "refunded", "failed"]
+    returns: list[StoreReturn]
+    events: list[StoreOrderEvent]
+
+
+class ShipStoreOrderRequest(TypedDict, total=False):
+    carrier: str
+    tracking: str
+    tracking_url: str
+
+
+class CancelStoreOrderRequest(TypedDict, total=False):
+    reason: str
+    refunded_by_hand: bool
+
+
+class CreateStoreReturnRequest(TypedDict, total=False):
+    lines: list[StoreReturnLine]
+    reason: str
+
+
+class _AnswerStoreReturnRequestRequired(TypedDict):
+    accept: bool
+
+
+class AnswerStoreReturnRequest(_AnswerStoreReturnRequestRequired, total=False):
+    note: str
+
+
+class ReceiveStoreReturnRequest(TypedDict, total=False):
+    refund_minor: int
+    refunded_by_hand: bool
 
 
 class CreditLot(TypedDict):
@@ -2011,7 +2176,7 @@ class RoutingRulesInput(TypedDict, total=False):
 
 
 class MailSettingsCategoriesItem(TypedDict):
-    category: Literal["invoice_issued", "payment_receipts", "payment_failed", "usage_alerts", "system", "customer_notices"]
+    category: Literal["invoice_issued", "payment_receipts", "payment_failed", "usage_alerts", "system", "customer_notices", "order_received", "order_shipped", "order_delivered", "order_cancelled", "order_refunded", "order_returns", "seller_orders"]
     enabled: bool
 
 
@@ -2020,7 +2185,7 @@ class MailSettings(TypedDict):
 
 
 class MailSettingsInputCategoriesItem(TypedDict, total=False):
-    category: Literal["invoice_issued", "payment_receipts", "payment_failed", "usage_alerts", "system", "customer_notices"]
+    category: Literal["invoice_issued", "payment_receipts", "payment_failed", "usage_alerts", "system", "customer_notices", "order_received", "order_shipped", "order_delivered", "order_cancelled", "order_refunded", "order_returns", "seller_orders"]
     enabled: bool
 
 
@@ -2395,6 +2560,73 @@ class CreateCreditNoteRequest(TypedDict, total=False):
     amount_minor: int
     reason: str
     refund_to_card: bool
+
+
+class _BankTransferInstructionsRequired(TypedDict):
+    bank_name: str
+    account_holder: str
+    iban: str
+    reference: str
+
+
+class BankTransferInstructions(_BankTransferInstructionsRequired, total=False):
+    bic: str
+
+
+class _TransferReceiptRequired(TypedDict):
+    id: int
+    amount_minor: int
+    currency: str
+    received_at: str
+    bank_reference: str
+    recorded_by: str
+    recorded_at: str
+
+
+class TransferReceipt(_TransferReceiptRequired, total=False):
+    note: str
+
+
+class _InvoiceTransferRequired(TypedDict):
+    invoice_id: str
+    state: Literal["none", "pending", "paid", "expired", "rejected"]
+    received_minor: int
+    receipts: list[TransferReceipt]
+
+
+class InvoiceTransfer(_InvoiceTransferRequired, total=False):
+    reference: str
+    instructions: BankTransferInstructions
+    currency: str
+    total_minor: int
+    outstanding_minor: int
+    pending_since: str
+    expires_at: str
+    closed_reason: str
+
+
+class _ConfirmInvoiceTransferRequestRequired(TypedDict):
+    amount_minor: int
+    currency: str
+    bank_reference: str
+
+
+class ConfirmInvoiceTransferRequest(_ConfirmInvoiceTransferRequestRequired, total=False):
+    received_at: str | datetime
+    note: str
+
+
+class TransferReceiptResult(TypedDict):
+    receipt: TransferReceipt
+    duplicate: bool
+    paid: bool
+    saga_notified: bool
+    transfer: InvoiceTransfer
+
+
+class RejectInvoiceTransferRequest(TypedDict, total=False):
+    outcome: Literal["rejected", "expired"]
+    reason: str
 
 
 class AuditEvent(TypedDict):

@@ -2326,6 +2326,58 @@ func (s *InvoicesService) ReleaseHeldInvoice(ctx context.Context, id string, opt
 	return &out, nil
 }
 
+// GetInvoiceBankTransfer: What an invoice paid by bank transfer waits for and what has arrived (GET
+// /v1/invoices/{id}/transfer).
+//
+// For an invoice the customer pays to your own bank account: the payment reference and bank details they were
+// given, the receipts recorded so far, and whether the transfer is pending, paid, expired or rejected. `state`
+// is `none` when the invoice was not charged by bank transfer.
+func (s *InvoicesService) GetInvoiceBankTransfer(ctx context.Context, id string, opts ...RequestOption) (*InvoiceTransfer, error) {
+	var out InvoiceTransfer
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/invoices/" + url.PathEscape(id) + "/transfer", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ConfirmInvoiceBankTransfer: Say that money arrived in your bank account for an invoice (POST
+// /v1/invoices/{id}/transfer/receipts).
+//
+// Records one transfer. It is idempotent per (invoice, bank_reference): the same reference again answers 200
+// with `duplicate: true` (409 `payments.transfer.reference_reused` when the amount differs). The currency must
+// be the invoice's and the amount positive and at most what is outstanding (`payments.transfer.overpayment`
+// otherwise). A partial amount leaves the invoice unpaid; when the receipts add up to the total the invoice is
+// paid, and an order or a plan that waited for it goes on. The receipt names who recorded it. Needs
+// `invoices:write`.
+func (s *InvoicesService) ConfirmInvoiceBankTransfer(ctx context.Context, id string, req *ConfirmInvoiceTransferRequest, opts ...RequestOption) (*TransferReceiptResult, error) {
+	if req == nil {
+		req = &ConfirmInvoiceTransferRequest{}
+	}
+	var body any = req
+	var out TransferReceiptResult
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/invoices/" + url.PathEscape(id) + "/transfer/receipts", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RejectInvoiceBankTransfer: Give up waiting for a customer's bank transfer (POST
+// /v1/invoices/{id}/transfer/reject).
+//
+// Marks the pending transfer declined, so your dunning schedule applies at once (a new payment window, or
+// uncollectible when no retry is left). Receipts already recorded stay recorded. Needs `invoices:write`.
+func (s *InvoicesService) RejectInvoiceBankTransfer(ctx context.Context, id string, req *RejectInvoiceTransferRequest, opts ...RequestOption) (*InvoiceTransfer, error) {
+	var body any
+	if req != nil {
+		body = req
+	}
+	var out InvoiceTransfer
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/invoices/" + url.PathEscape(id) + "/transfer/reject", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // VoidHeldInvoice: Void an invoice whose first charge is held (POST /v1/invoices/{id}/void).
 //
 // Nothing was charged, so nothing is refunded; the invoice becomes `void` (answer `VOIDED`) and the
@@ -2402,11 +2454,14 @@ type MailSettingsService service
 // customer_notices, which is off until switched on) (GET /v1/mail-settings).
 //
 // Categories: `invoice_issued`, `payment_receipts`, `payment_failed`, `usage_alerts`, `system`,
-// `customer_notices`. `customer_notices` is the notice to a customer that the seller blocked them or lifted the
-// block (never with the seller's reason); it is **off** until the tenant switches it on, the other categories
-// are on. A mail of a category that is off is dropped by the notifier (counted in
-// `notifier_mail_dropped_total`), not retried. Whether a provider sends its own receipts is a separate rule
-// (Paddle does, so Payrudder sends none for its payments).
+// `customer_notices`, and the mails of store orders: `order_received`, `order_shipped`, `order_delivered`,
+// `order_cancelled`, `order_refunded`, `order_returns` (to the buyer; that an order was paid is a payment
+// receipt) and `seller_orders` (to the store's contact e-mail: a new paid order, a return asked for).
+// `customer_notices` is the notice to a customer that the seller blocked them or lifted the block (never with
+// the seller's reason); it is **off** until the tenant switches it on, the other categories are on. A mail of a
+// category that is off is dropped by the notifier (counted in `notifier_mail_dropped_total`), not retried.
+// Whether a provider sends its own receipts is a separate rule (Paddle does, so Payrudder sends none for its
+// payments).
 func (s *MailSettingsService) GetMailSettings(ctx context.Context, opts ...RequestOption) (*MailSettings, error) {
 	var out MailSettings
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/mail-settings", query: nil, body: nil}, &out, opts); err != nil {
@@ -3089,11 +3144,13 @@ func (s *StoreService) UpdateStore(ctx context.Context, req *StoreSettings, opts
 	return &out, nil
 }
 
-// ListStoreOrders: The orders the store made (GET /v1/store/orders).
+// ListStoreOrders: The orders of the store (GET /v1/store/orders).
 //
-// Newest first. An order is `pending` until its invoice is paid, then `paid` (its products' stock goes down),
-// `fulfilled` once the seller marks it shipped, or `cancelled`. Its payment is the payment link
-// `payment_link_id`, whose `order_ref` is the order's number; `payment_link.paid` tells a webhook endpoint.
+// Newest first. An order is `pending` until its invoice is paid, then `paid`, `preparing`, `shipped` and
+// `delivered`; `cancelled` when it ended before it was sent, `returned` when everything came back. Its
+// products' stock is taken when it is placed and put back when it is cancelled, expires or comes back. Its
+// payment is the payment link `payment_link_id`, whose `order_ref` is the order's number; `payment_link.paid`
+// tells a webhook endpoint.
 func (s *StoreService) ListStoreOrders(ctx context.Context, params *ListStoreOrdersParams, opts ...RequestOption) (*StoreOrderList, error) {
 	var out StoreOrderList
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store/orders", query: params.values(), body: nil}, &out, opts); err != nil {
@@ -3119,7 +3176,26 @@ func (s *StoreService) ListStoreOrdersAll(ctx context.Context, params *ListStore
 	})
 }
 
-// GetStoreOrder: One order, with its items, buyer and delivery address (GET /v1/store/orders/{id}).
+// CreateStoreOrder: Make an order for a customer (POST /v1/store/orders).
+//
+// Priced from the catalogue with the store's shipping fee, made out and sent to the customer's address (`412
+// billing.store.customer_address` without one). It takes its products' stock at once and gives it back when it
+// is not paid in time. The buyer pays at `url`, which is only in the first answer. The same `idempotency_key`
+// (or `Idempotency-Key` header) returns the order it made.
+func (s *StoreService) CreateStoreOrder(ctx context.Context, req *StoreOrderInput, opts ...RequestOption) (any, error) {
+	if req == nil {
+		req = &StoreOrderInput{}
+	}
+	var body any = req
+	var out any
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders", query: nil, body: body}, &out, opts); err != nil {
+		return out, err
+	}
+	return out, nil
+}
+
+// GetStoreOrder: One order, with its items, buyer, delivery address, returns and history (GET
+// /v1/store/orders/{id}).
 func (s *StoreService) GetStoreOrder(ctx context.Context, id string, opts ...RequestOption) (*StoreOrder, error) {
 	var out StoreOrder
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store/orders/" + url.PathEscape(id), query: nil, body: nil}, &out, opts); err != nil {
@@ -3128,29 +3204,105 @@ func (s *StoreService) GetStoreOrder(ctx context.Context, id string, opts ...Req
 	return &out, nil
 }
 
-// CancelStoreOrder: Cancel an order (POST /v1/store/orders/{id}/cancel).
+// CancelStoreOrder: Cancel an order that was not sent (POST /v1/store/orders/{id}/cancel).
 //
-// A pending or paid order. Cancelling does not move money or stock back; refund a paid order's invoice (`POST
-// /v1/invoices/{id}/refund`) and correct the stock by hand.
-func (s *StoreService) CancelStoreOrder(ctx context.Context, id string, opts ...RequestOption) (*StoreOrder, error) {
-	var out StoreOrder
-	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/cancel", query: nil, body: nil}, &out, opts); err != nil {
-		return nil, err
-	}
-	return &out, nil
-}
-
-// FulfilStoreOrder: Mark a paid order shipped (POST /v1/store/orders/{id}/fulfil).
-//
-// With the carrier and tracking number when there are (each up to 80 characters). Only a paid order (`412
-// billing.store.order_not_paid`).
-func (s *StoreService) FulfilStoreOrder(ctx context.Context, id string, req *FulfilStoreOrderRequest, opts ...RequestOption) (*StoreOrder, error) {
+// Its stock is put back. An unpaid order can no longer be paid; a paid one is refunded in full to the card.
+// Money that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true`
+// (`412 billing.store.refund_by_hand` without it). While a payment is on its way: `412
+// billing.store.payment_in_progress`.
+func (s *StoreService) CancelStoreOrder(ctx context.Context, id string, req *CancelStoreOrderRequest, opts ...RequestOption) (*StoreOrder, error) {
 	var body any
 	if req != nil {
 		body = req
 	}
 	var out StoreOrder
-	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/fulfil", query: nil, body: body}, &out, opts); err != nil {
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/cancel", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DeliverStoreOrder: A sent order arrived (POST /v1/store/orders/{id}/deliver).
+//
+// Or a paid one with no physical item was handed over.
+func (s *StoreService) DeliverStoreOrder(ctx context.Context, id string, opts ...RequestOption) (*StoreOrder, error) {
+	var out StoreOrder
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/deliver", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PrepareStoreOrder: A paid order is being prepared (POST /v1/store/orders/{id}/prepare).
+//
+// The steps of an order are safe to repeat: one that was taken already changes nothing.
+func (s *StoreService) PrepareStoreOrder(ctx context.Context, id string, opts ...RequestOption) (*StoreOrder, error) {
+	var out StoreOrder
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/prepare", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CreateStoreReturn: Record a return agreed with the buyer (POST /v1/store/orders/{id}/return).
+//
+// Of an order that was sent. `lines` names what comes back; without it everything that has not come back yet.
+// An order has one open return at a time (`412 billing.store.return_open`).
+func (s *StoreService) CreateStoreReturn(ctx context.Context, id string, req *CreateStoreReturnRequest, opts ...RequestOption) (*StoreOrder, error) {
+	var body any
+	if req != nil {
+		body = req
+	}
+	var out StoreOrder
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/return", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// AnswerStoreReturn: Accept or refuse the return a buyer asked for (POST /v1/store/orders/{id}/return/answer).
+//
+// A return asked for before the order was sent is not accepted; cancel the order instead.
+func (s *StoreService) AnswerStoreReturn(ctx context.Context, id string, req *AnswerStoreReturnRequest, opts ...RequestOption) (*StoreOrder, error) {
+	var body any
+	if req != nil {
+		body = req
+	}
+	var out StoreOrder
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/return/answer", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ReceiveStoreReturn: The goods of the accepted return are back (POST /v1/store/orders/{id}/return/receive).
+//
+// Their stock goes up and their price is refunded, less their share of a promotion code; with the last item the
+// shipping too. `refund_minor` refunds another amount.
+func (s *StoreService) ReceiveStoreReturn(ctx context.Context, id string, req *ReceiveStoreReturnRequest, opts ...RequestOption) (*StoreOrder, error) {
+	var body any
+	if req != nil {
+		body = req
+	}
+	var out StoreOrder
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/return/receive", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ShipStoreOrder: A paid order was sent (POST /v1/store/orders/{id}/ship).
+//
+// With the carrier, the tracking number and an https address to follow the parcel when there are. Sending it
+// again with others corrects them. An order with no physical item is not sent but delivered (`412
+// billing.store.nothing_to_ship`).
+func (s *StoreService) ShipStoreOrder(ctx context.Context, id string, req *ShipStoreOrderRequest, opts ...RequestOption) (*StoreOrder, error) {
+	var body any
+	if req != nil {
+		body = req
+	}
+	var out StoreOrder
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/ship", query: nil, body: body}, &out, opts); err != nil {
 		return nil, err
 	}
 	return &out, nil

@@ -22,10 +22,15 @@ final class StoreProduct implements Model
      * @param bool|null $physical
      * @param string|null $sku
      * @param int|null $stock
+     * @param int|null $stockWas
      * @param list<string>|null $imageAssetIds
      * @param bool|null $active
      * @param int|null $position
      * @param array<string,mixed>|null $translations
+     * @param list<StoreProductFile>|null $files
+     * @param string|null $deliveryText
+     * @param list<string>|null $options
+     * @param list<StoreVariant>|null $variants
      * @param string|null $id
      * @param string|null $currency
      * @param string|null $createTime
@@ -39,10 +44,15 @@ final class StoreProduct implements Model
         public readonly ?bool $physical = null,
         public readonly ?string $sku = null,
         public readonly ?int $stock = null,
+        public readonly ?int $stockWas = null,
         public readonly ?array $imageAssetIds = null,
         public readonly ?bool $active = null,
         public readonly ?int $position = null,
         public readonly ?array $translations = null,
+        public readonly ?array $files = null,
+        public readonly ?string $deliveryText = null,
+        public readonly ?array $options = null,
+        public readonly ?array $variants = null,
         public readonly ?string $id = null,
         public readonly ?string $currency = null,
         public readonly ?string $createTime = null,
@@ -62,10 +72,15 @@ final class StoreProduct implements Model
             physical: Cast::bool($data['physical'] ?? null),
             sku: Cast::string($data['sku'] ?? null),
             stock: Cast::int($data['stock'] ?? null),
+            stockWas: Cast::int($data['stock_was'] ?? null),
             imageAssetIds: Cast::strings($data['image_asset_ids'] ?? null),
             active: Cast::bool($data['active'] ?? null),
             position: Cast::int($data['position'] ?? null),
             translations: Cast::map($data['translations'] ?? null),
+            files: Cast::models(StoreProductFile::class, $data['files'] ?? null),
+            deliveryText: Cast::string($data['delivery_text'] ?? null),
+            options: Cast::strings($data['options'] ?? null),
+            variants: Cast::models(StoreVariant::class, $data['variants'] ?? null),
             id: Cast::string($data['id'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
@@ -86,10 +101,15 @@ final class StoreProduct implements Model
             'physical' => $this->physical,
             'sku' => $this->sku,
             'stock' => Cast::int64($this->stock),
+            'stock_was' => Cast::int64($this->stockWas),
             'image_asset_ids' => Cast::wire($this->imageAssetIds),
             'active' => $this->active,
             'position' => $this->position,
             'translations' => Cast::wireMap($this->translations),
+            'files' => Cast::wire($this->files),
+            'delivery_text' => $this->deliveryText,
+            'options' => Cast::wire($this->options),
+            'variants' => Cast::wire($this->variants),
             'id' => $this->id,
             'currency' => $this->currency,
             'create_time' => $this->createTime,

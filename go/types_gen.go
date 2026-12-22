@@ -263,6 +263,13 @@ type AffiliateReferral struct {
 	AttributeTime *time.Time `json:"attribute_time"`
 }
 
+// AnswerStoreReturnRequest is the request body of AnswerStoreReturn.
+type AnswerStoreReturnRequest struct {
+	Accept bool `json:"accept"`
+	// Told to the buyer
+	Note string `json:"note,omitempty"`
+}
+
 // ApplyCouponRequest is the request body of ApplyCoupon.
 type ApplyCouponRequest struct {
 	Code string `json:"code"`
@@ -325,6 +332,18 @@ type AuditEvent struct {
 	SourceIP   string     `json:"source_ip"`
 	RequestID  string     `json:"request_id"`
 	CreateTime *time.Time `json:"create_time"`
+}
+
+// BankTransferInstructions is an object of the API; see components.schemas.BankTransferInstructions in
+// api/openapi/v1.yaml.
+type BankTransferInstructions struct {
+	BankName      string `json:"bank_name"`
+	AccountHolder string `json:"account_holder"`
+	// Normalised: capitals, no spaces
+	Iban string `json:"iban"`
+	Bic  string `json:"bic,omitempty"`
+	// What the customer writes on the transfer
+	Reference string `json:"reference"`
 }
 
 // BillingRun is an object of the API; see components.schemas.BillingRun in api/openapi/v1.yaml.
@@ -430,6 +449,12 @@ type CampaignInput struct {
 	OnePerCustomer    *bool `json:"one_per_customer,omitempty"`
 }
 
+// CancelStoreOrderRequest is the request body of CancelStoreOrder.
+type CancelStoreOrderRequest struct {
+	Reason         string `json:"reason,omitempty"`
+	RefundedByHand *bool  `json:"refunded_by_hand,omitempty"`
+}
+
 // CancelSubscriptionResponse is the response of CancelSubscription.
 type CancelSubscriptionResponse struct {
 	Subscription Subscription `json:"subscription"`
@@ -527,6 +552,18 @@ type CompleteUploadFilePart struct {
 // CompleteUploadFileRequest is the request body of CompleteUploadFile.
 type CompleteUploadFileRequest struct {
 	Parts []CompleteUploadFilePart `json:"parts"`
+}
+
+// ConfirmInvoiceTransferRequest is the request body of ConfirmInvoiceTransfer.
+type ConfirmInvoiceTransferRequest struct {
+	// A JSON number like every amount of this operator route (a string of digits is accepted too)
+	AmountMinor Int64  `json:"amount_minor"`
+	Currency    string `json:"currency"`
+	// When the bank booked it. Default now; not in the future.
+	ReceivedAt *time.Time `json:"received_at,omitempty"`
+	// The bank's transaction or statement reference; it makes the call idempotent.
+	BankReference string `json:"bank_reference"`
+	Note          string `json:"note,omitempty"`
 }
 
 // ConnectCustomerMember is an object of the API; see components.schemas.ConnectCustomerMember in
@@ -1036,6 +1073,12 @@ type CreatePromotionCodes struct {
 // CreatePromotionCodesResponse is the response of CreatePromotionCodes.
 type CreatePromotionCodesResponse struct {
 	Codes []PromotionCode `json:"codes"`
+}
+
+// CreateStoreReturnRequest is the request body of CreateStoreReturn.
+type CreateStoreReturnRequest struct {
+	Lines  []StoreReturnLine `json:"lines,omitempty"`
+	Reason string            `json:"reason,omitempty"`
 }
 
 // CreateSubscriptionCheckoutResponse is the response of CreateSubscriptionCheckout.
@@ -1819,12 +1862,6 @@ type EventResult struct {
 	ErrorMessage string `json:"error_message,omitempty"`
 }
 
-// FulfilStoreOrderRequest is the request body of FulfilStoreOrder.
-type FulfilStoreOrderRequest struct {
-	Carrier  string `json:"carrier,omitempty"`
-	Tracking string `json:"tracking,omitempty"`
-}
-
 // GetAffiliateBalancesResponse is the response of GetAffiliateBalances.
 type GetAffiliateBalancesResponse struct {
 	Balances []AffiliateBalance `json:"balances"`
@@ -2115,6 +2152,26 @@ type InvoiceSaga struct {
 	DunningAttempt int    `json:"dunning_attempt"`
 	LastError      string `json:"last_error"`
 	Version        int    `json:"version"`
+}
+
+// InvoiceTransfer is an object of the API; see components.schemas.InvoiceTransfer in api/openapi/v1.yaml.
+type InvoiceTransfer struct {
+	InvoiceID string `json:"invoice_id"`
+	// none: not charged by bank transfer. pending: waiting for the money (partial receipts included). paid: the
+	// receipts reach the total. expired and rejected: given up, dunning applies. One of: none, pending, paid,
+	// expired, rejected.
+	State            string                   `json:"state"`
+	Reference        string                   `json:"reference,omitempty"`
+	Instructions     BankTransferInstructions `json:"instructions,omitempty"`
+	Currency         string                   `json:"currency,omitempty"`
+	TotalMinor       Int64                    `json:"total_minor,omitempty"`
+	ReceivedMinor    Int64                    `json:"received_minor"`
+	OutstandingMinor Int64                    `json:"outstanding_minor,omitempty"`
+	PendingSince     time.Time                `json:"pending_since,omitempty"`
+	// When the payment window ends
+	ExpiresAt    time.Time         `json:"expires_at,omitempty"`
+	ClosedReason string            `json:"closed_reason,omitempty"`
+	Receipts     []TransferReceipt `json:"receipts"`
 }
 
 // LinkAffiliatePromotionCodeRequest is the request body of LinkAffiliatePromotionCode.
@@ -2415,7 +2472,8 @@ type MailSettings struct {
 // MailSettingsCategories is an object of the API; see components.schemas.MailSettingsCategories in
 // api/openapi/v1.yaml.
 type MailSettingsCategories struct {
-	// One of: invoice_issued, payment_receipts, payment_failed, usage_alerts, system, customer_notices.
+	// One of: invoice_issued, payment_receipts, payment_failed, usage_alerts, system, customer_notices,
+	// order_received, order_shipped, order_delivered, order_cancelled, order_refunded, order_returns, seller_orders.
 	Category string `json:"category"`
 	Enabled  bool   `json:"enabled"`
 }
@@ -2428,7 +2486,8 @@ type MailSettingsInput struct {
 // MailSettingsInputCategories is an object of the API; see components.schemas.MailSettingsInputCategories in
 // api/openapi/v1.yaml.
 type MailSettingsInputCategories struct {
-	// One of: invoice_issued, payment_receipts, payment_failed, usage_alerts, system, customer_notices.
+	// One of: invoice_issued, payment_receipts, payment_failed, usage_alerts, system, customer_notices,
+	// order_received, order_shipped, order_delivered, order_cancelled, order_refunded, order_returns, seller_orders.
 	Category string `json:"category,omitempty"`
 	Enabled  *bool  `json:"enabled,omitempty"`
 }
@@ -2930,6 +2989,13 @@ type PublishPlanVersionRequest struct {
 	CreditRolloverCap string `json:"credit_rollover_cap,omitempty"`
 }
 
+// ReceiveStoreReturnRequest is the request body of ReceiveStoreReturn.
+type ReceiveStoreReturnRequest struct {
+	// Zero or more, at most what is left of the payment
+	RefundMinor    *Int64 `json:"refund_minor,omitempty"`
+	RefundedByHand *bool  `json:"refunded_by_hand,omitempty"`
+}
+
 // RecordContractAcceptanceRequest is the request body of RecordContractAcceptance.
 type RecordContractAcceptanceRequest struct {
 	// The language the page was shown in.
@@ -2956,6 +3022,13 @@ type RecordContractAcceptanceRequest struct {
 type RecordContractAcceptanceResponse struct {
 	GroupID     string               `json:"group_id"`
 	Acceptances []ContractAcceptance `json:"acceptances"`
+}
+
+// RejectInvoiceTransferRequest is the request body of RejectInvoiceTransfer.
+type RejectInvoiceTransferRequest struct {
+	// One of: rejected, expired.
+	Outcome string `json:"outcome,omitempty"`
+	Reason  string `json:"reason,omitempty"`
 }
 
 // RejectedEvent is an object of the API; see components.schemas.RejectedEvent in api/openapi/v1.yaml.
@@ -3225,6 +3298,13 @@ type SetPaymentScenarioRequest struct {
 	Scenario string `json:"scenario"`
 }
 
+// ShipStoreOrderRequest is the request body of ShipStoreOrder.
+type ShipStoreOrderRequest struct {
+	Carrier     string `json:"carrier,omitempty"`
+	Tracking    string `json:"tracking,omitempty"`
+	TrackingURL string `json:"tracking_url,omitempty"`
+}
+
 // SignedUrl: A time-limited link to a stored file (invoice PDF, uploaded asset, e-invoice document). GET it
 // without credentials until expires_at.
 type SignedUrl struct {
@@ -3238,7 +3318,7 @@ type StoreOrder struct {
 	ID string `json:"id"`
 	// S1001, S1002...: the order_ref of its payment link and invoice
 	Number string `json:"number"`
-	// One of: pending, paid, fulfilled, cancelled.
+	// One of: pending, paid, preparing, shipped, delivered, cancelled, returned.
 	Status        string           `json:"status"`
 	Email         string           `json:"email,omitempty"`
 	Name          string           `json:"name,omitempty"`
@@ -3253,14 +3333,73 @@ type StoreOrder struct {
 	Tracking      string           `json:"tracking,omitempty"`
 	CreateTime    time.Time        `json:"create_time,omitempty"`
 	PaidTime      time.Time        `json:"paid_time,omitempty"`
-	FulfilTime    time.Time        `json:"fulfil_time,omitempty"`
+	ShipTime      time.Time        `json:"ship_time,omitempty"`
+	DeliverTime   time.Time        `json:"deliver_time,omitempty"`
 	CancelTime    time.Time        `json:"cancel_time,omitempty"`
+	// Until when an unpaid order holds its stock; it is cancelled then
+	ExpireTime         time.Time `json:"expire_time,omitempty"`
+	TrackingURL        string    `json:"tracking_url,omitempty"`
+	CustomerExternalID string    `json:"customer_external_id,omitempty"`
+	// Empty until the buyer opens the link of an order the seller made
+	InvoiceID     string `json:"invoice_id,omitempty"`
+	InvoiceNumber string `json:"invoice_number,omitempty"`
+	// What was refunded or is on its way back
+	RefundedMinor Int64 `json:"refunded_minor,omitempty"`
+	// One of: , requested, refunded, failed.
+	RefundState string        `json:"refund_state,omitempty"`
+	Returns     []StoreReturn `json:"returns,omitempty"`
+	// The history, oldest first; empty in a list
+	Events []StoreOrderEvent `json:"events,omitempty"`
+}
+
+// StoreOrderEvent is an object of the API; see components.schemas.StoreOrderEvent in api/openapi/v1.yaml.
+type StoreOrderEvent struct {
+	// paid_late: the buyer paid at the provider after the order had ended, and the money goes back. invoice_voided
+	// and credited: the invoice was voided, or credited to the customer's balance, outside the order's steps. One
+	// of: received, paid, preparing, shipped, tracking_changed, delivered, cancelled, expired, return_asked,
+	// return_accepted, return_refused, returned, refund_requested, refunded, refund_failed, paid_late,
+	// invoice_voided, credited.
+	Step string    `json:"step"`
+	At   time.Time `json:"at"`
+	// One of: user, api_key, operator, system, buyer.
+	ActorType string `json:"actor_type"`
+	// The e-mail address of the signed-in person who did it
+	Actor       string `json:"actor,omitempty"`
+	Carrier     string `json:"carrier,omitempty"`
+	Tracking    string `json:"tracking,omitempty"`
+	TrackingURL string `json:"tracking_url,omitempty"`
+	Note        string `json:"note,omitempty"`
+	AmountMinor Int64  `json:"amount_minor,omitempty"`
+}
+
+// StoreOrderInput is an object of the API; see components.schemas.StoreOrderInput in api/openapi/v1.yaml.
+type StoreOrderInput struct {
+	CustomerExternalID string                 `json:"customer_external_id"`
+	Lines              []StoreOrderInputLines `json:"lines"`
+	// The name of the shipping line on the invoice
+	ShippingLabel string `json:"shipping_label,omitempty"`
+	// The language the invoice names the products in. One of: en, tr, de, fr, es, ar.
+	Language string `json:"language,omitempty"`
+	// How long the order waits for its payment and holds its stock; 3 when left out
+	ExpiresInDays  *int   `json:"expires_in_days,omitempty"`
+	IdempotencyKey string `json:"idempotency_key,omitempty"`
+}
+
+// StoreOrderInputLines is an object of the API; see components.schemas.StoreOrderInputLines in
+// api/openapi/v1.yaml.
+type StoreOrderInputLines struct {
+	ProductID string `json:"product_id"`
+	// Needed for a product with options
+	VariantID string `json:"variant_id,omitempty"`
+	Quantity  int    `json:"quantity"`
 }
 
 // StoreOrderItem is an object of the API; see components.schemas.StoreOrderItem in api/openapi/v1.yaml.
 type StoreOrderItem struct {
 	// Empty for the shipping line
-	ProductID       string `json:"product_id,omitempty"`
+	ProductID string `json:"product_id,omitempty"`
+	// The choice, of a product with options; the name says it too
+	VariantID       string `json:"variant_id,omitempty"`
 	Name            string `json:"name,omitempty"`
 	Quantity        string `json:"quantity,omitempty"`
 	UnitAmountMinor Int64  `json:"unit_amount_minor,omitempty"`
@@ -3272,6 +3411,26 @@ type StoreOrderItem struct {
 type StoreOrderList struct {
 	Orders        []StoreOrder `json:"orders,omitempty"`
 	NextPageToken string       `json:"next_page_token,omitempty"`
+	// On the first page: how many orders wait for you, whatever status you asked for
+	Todo StoreOrderListTodo `json:"todo,omitempty"`
+}
+
+// StoreOrderListTodo: On the first page: how many orders wait for you, whatever status you asked for
+type StoreOrderListTodo struct {
+	// Paid and not begun (status paid)
+	Prepare int `json:"prepare,omitempty"`
+	// Being prepared (status preparing)
+	Send int `json:"send,omitempty"`
+	// With a return to answer or to receive (status returns)
+	Returns int `json:"returns,omitempty"`
+}
+
+// StoreProductFile is an object of the API; see components.schemas.StoreProductFile in api/openapi/v1.yaml.
+type StoreProductFile struct {
+	// A `general` asset that is READY (POST /v1/assets, or a direct upload for a large file)
+	AssetID string `json:"asset_id"`
+	// What the buyer saves it as; the asset's file name when it is left out
+	Name string `json:"name,omitempty"`
 }
 
 // StoreProductInput is an object of the API; see components.schemas.StoreProductInput in api/openapi/v1.yaml.
@@ -3286,7 +3445,10 @@ type StoreProductInput struct {
 	Physical *bool  `json:"physical,omitempty"`
 	Sku      string `json:"sku,omitempty"`
 	// Units left; absent: not counted
-	Stock         *string  `json:"stock,omitempty"`
+	Stock *string `json:"stock,omitempty"`
+	// On an update: the stock your edit started from. Orders move the stock meanwhile, so the difference between
+	// `stock` and `stock_was` is applied; without it `stock` is set as it is
+	StockWas      string   `json:"stock_was,omitempty"`
 	ImageAssetIds []string `json:"image_asset_ids,omitempty"`
 	// On sale in the store
 	Active *bool `json:"active,omitempty"`
@@ -3295,11 +3457,44 @@ type StoreProductInput struct {
 	// The name (at most 120 characters) and description (at most 5000) in other languages (en, tr, de, fr, es, ar);
 	// replaced with the rest of the product
 	Translations map[string]Translation `json:"translations,omitempty"`
+	// What the buyer downloads once it is paid, on the order's page and through the mail. Kept private; only you
+	// and who paid see it
+	Files []StoreProductFile `json:"files,omitempty"`
+	// Plain text the buyer gets once it is paid: a link, a licence, how to start
+	DeliveryText string `json:"delivery_text,omitempty"`
+	// What the buyer chooses, such as Size and Colour. Leave it out for a product that is bought as it is; with
+	// options the product has variants and no stock of its own
+	Options []string `json:"options,omitempty"`
+	// The choices on sale; replaced with the rest of the product, so one that is left out is no longer sold
+	Variants []StoreVariant `json:"variants,omitempty"`
 }
 
 // StoreProductList is an object of the API; see components.schemas.StoreProductList in api/openapi/v1.yaml.
 type StoreProductList struct {
 	Products []any `json:"products,omitempty"`
+}
+
+// StoreReturn is an object of the API; see components.schemas.StoreReturn in api/openapi/v1.yaml.
+type StoreReturn struct {
+	ID string `json:"id"`
+	// One of: asked, accepted, refused, received.
+	Status string            `json:"status"`
+	Lines  []StoreReturnLine `json:"lines,omitempty"`
+	Reason string            `json:"reason,omitempty"`
+	// The seller's answer to the buyer
+	Note         string    `json:"note,omitempty"`
+	RefundMinor  Int64     `json:"refund_minor,omitempty"`
+	CreditNoteID string    `json:"credit_note_id,omitempty"`
+	CreateTime   time.Time `json:"create_time,omitempty"`
+	UpdateTime   time.Time `json:"update_time,omitempty"`
+}
+
+// StoreReturnLine is an object of the API; see components.schemas.StoreReturnLine in api/openapi/v1.yaml.
+type StoreReturnLine struct {
+	// The position of the item in the order's items, from 0
+	Line int `json:"line"`
+	// 1 or more
+	Quantity string `json:"quantity"`
 }
 
 // StoreSettings is an object of the API; see components.schemas.StoreSettings in api/openapi/v1.yaml.
@@ -3331,6 +3526,21 @@ type StoreSettings struct {
 	HideProducts *bool `json:"hide_products,omitempty"`
 	// The store's public address, when it has a handle
 	URL string `json:"url,omitempty"`
+}
+
+// StoreVariant is an object of the API; see components.schemas.StoreVariant in api/openapi/v1.yaml.
+type StoreVariant struct {
+	// Send it back on an update to keep the variant, and the order links that name it; a new variant has none
+	ID string `json:"id,omitempty"`
+	// One for each option of the product, in the same order
+	Values []string `json:"values"`
+	// Absent: the product's price
+	PriceMinor *Int64 `json:"price_minor,omitempty"`
+	// Units left; absent: not counted
+	Stock *string `json:"stock,omitempty"`
+	// On an update: see the product's stock_was
+	StockWas string `json:"stock_was,omitempty"`
+	Sku      string `json:"sku,omitempty"`
 }
 
 // StoredCard is an object of the API; see components.schemas.StoredCard in api/openapi/v1.yaml.
@@ -3427,6 +3637,31 @@ type TaxRatesRates struct {
 	Name string `json:"name"`
 	// 2000 is 20 %
 	RateBps int `json:"rate_bps"`
+}
+
+// TransferReceipt is an object of the API; see components.schemas.TransferReceipt in api/openapi/v1.yaml.
+type TransferReceipt struct {
+	// The ledger row, format: int64
+	ID            int       `json:"id"`
+	AmountMinor   Int64     `json:"amount_minor"`
+	Currency      string    `json:"currency"`
+	ReceivedAt    time.Time `json:"received_at"`
+	BankReference string    `json:"bank_reference"`
+	Note          string    `json:"note,omitempty"`
+	RecordedBy    string    `json:"recorded_by"`
+	RecordedAt    time.Time `json:"recorded_at"`
+}
+
+// TransferReceiptResult is an object of the API; see components.schemas.TransferReceiptResult in
+// api/openapi/v1.yaml.
+type TransferReceiptResult struct {
+	Receipt   TransferReceipt `json:"receipt"`
+	Duplicate bool            `json:"duplicate"`
+	// The receipts reach the total
+	Paid bool `json:"paid"`
+	// False when billing-svc could not be told now; the saga notices at its next poll.
+	SagaNotified bool            `json:"saga_notified"`
+	Transfer     InvoiceTransfer `json:"transfer"`
 }
 
 // Translation: A seller's text in one more language. The customer pages, the store and the invoices show it to
@@ -4898,7 +5133,8 @@ func (p *GetSubscriptionReportParams) values() url.Values {
 
 // ListStoreOrdersParams are the query parameters of ListStoreOrders.
 type ListStoreOrdersParams struct {
-	// One of: pending, paid, fulfilled, cancelled.
+	// `returns`: the orders with a return to answer or to receive. One of: pending, paid, preparing, shipped,
+	// delivered, cancelled, returned, returns.
 	Status    string
 	PageSize  *int
 	PageToken string

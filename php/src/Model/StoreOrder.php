@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\StoreOrderRefundState;
 use Payrudder\Enum\StoreOrderStatus;
 use Payrudder\Internal\Cast;
 
@@ -32,8 +33,18 @@ final class StoreOrder implements Model
      * @param string|null $tracking
      * @param string|null $createTime
      * @param string|null $paidTime
-     * @param string|null $fulfilTime
+     * @param string|null $shipTime
+     * @param string|null $deliverTime
      * @param string|null $cancelTime
+     * @param string|null $expireTime
+     * @param string|null $trackingUrl
+     * @param string|null $customerExternalId
+     * @param string|null $invoiceId
+     * @param string|null $invoiceNumber
+     * @param int|null $refundedMinor
+     * @param StoreOrderRefundState|string|null $refundState
+     * @param list<StoreReturn>|null $returns
+     * @param list<StoreOrderEvent>|null $events
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -52,8 +63,18 @@ final class StoreOrder implements Model
         public readonly ?string $tracking = null,
         public readonly ?string $createTime = null,
         public readonly ?string $paidTime = null,
-        public readonly ?string $fulfilTime = null,
+        public readonly ?string $shipTime = null,
+        public readonly ?string $deliverTime = null,
         public readonly ?string $cancelTime = null,
+        public readonly ?string $expireTime = null,
+        public readonly ?string $trackingUrl = null,
+        public readonly ?string $customerExternalId = null,
+        public readonly ?string $invoiceId = null,
+        public readonly ?string $invoiceNumber = null,
+        public readonly ?int $refundedMinor = null,
+        public readonly StoreOrderRefundState|string|null $refundState = null,
+        public readonly ?array $returns = null,
+        public readonly ?array $events = null,
     ) {}
 
     /**
@@ -78,8 +99,18 @@ final class StoreOrder implements Model
             tracking: Cast::string($data['tracking'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
             paidTime: Cast::string($data['paid_time'] ?? null),
-            fulfilTime: Cast::string($data['fulfil_time'] ?? null),
+            shipTime: Cast::string($data['ship_time'] ?? null),
+            deliverTime: Cast::string($data['deliver_time'] ?? null),
             cancelTime: Cast::string($data['cancel_time'] ?? null),
+            expireTime: Cast::string($data['expire_time'] ?? null),
+            trackingUrl: Cast::string($data['tracking_url'] ?? null),
+            customerExternalId: Cast::string($data['customer_external_id'] ?? null),
+            invoiceId: Cast::string($data['invoice_id'] ?? null),
+            invoiceNumber: Cast::string($data['invoice_number'] ?? null),
+            refundedMinor: Cast::int($data['refunded_minor'] ?? null),
+            refundState: Cast::enum(StoreOrderRefundState::class, $data['refund_state'] ?? null),
+            returns: Cast::models(StoreReturn::class, $data['returns'] ?? null),
+            events: Cast::models(StoreOrderEvent::class, $data['events'] ?? null),
         );
     }
 
@@ -105,8 +136,18 @@ final class StoreOrder implements Model
             'tracking' => $this->tracking,
             'create_time' => $this->createTime,
             'paid_time' => $this->paidTime,
-            'fulfil_time' => $this->fulfilTime,
+            'ship_time' => $this->shipTime,
+            'deliver_time' => $this->deliverTime,
             'cancel_time' => $this->cancelTime,
+            'expire_time' => $this->expireTime,
+            'tracking_url' => $this->trackingUrl,
+            'customer_external_id' => $this->customerExternalId,
+            'invoice_id' => $this->invoiceId,
+            'invoice_number' => $this->invoiceNumber,
+            'refunded_minor' => Cast::int64($this->refundedMinor),
+            'refund_state' => Cast::wire($this->refundState),
+            'returns' => Cast::wire($this->returns),
+            'events' => Cast::wire($this->events),
         ]);
     }
 }

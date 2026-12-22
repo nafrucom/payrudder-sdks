@@ -71,6 +71,9 @@ MODELS: dict[str, dict[str, Any]] = {
     'ChangeSubscriptionResponse': {
         'quote': ('model', 'ChangeQuote'),
     },
+    'ConfirmInvoiceTransferRequest': {
+        'amount_minor': ('int',),
+    },
     'Coupon': {
         'amount_minor': ('int',),
     },
@@ -103,6 +106,9 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     'CreatePromotionCodesResponse': {
         'codes': ('list', ('model', 'PromotionCode')),
+    },
+    'CreateStoreReturnRequest': {
+        'lines': ('list', ('model', 'StoreReturnLine')),
     },
     'CreatedPaymentLink': {
         'credits': ('int',),
@@ -274,6 +280,12 @@ MODELS: dict[str, dict[str, Any]] = {
     'InvoicePayment': {
         'amount_minor': ('int',),
     },
+    'InvoiceTransfer': {
+        'total_minor': ('int',),
+        'received_minor': ('int',),
+        'outstanding_minor': ('int',),
+        'receipts': ('list', ('model', 'TransferReceipt')),
+    },
     'LinkItem': {
         'quantity': ('int',),
         'unit_amount_minor': ('int',),
@@ -403,6 +415,9 @@ MODELS: dict[str, dict[str, Any]] = {
         'included_credits': ('int',),
         'credit_rollover_cap': ('int',),
     },
+    'ReceiveStoreReturnRequest': {
+        'refund_minor': ('int',),
+    },
     'RequestContractWithdrawalRefundRequest': {
         'amount_minor': ('int',),
     },
@@ -420,6 +435,20 @@ MODELS: dict[str, dict[str, Any]] = {
         'items': ('list', ('model', 'StoreOrderItem')),
         'shipping_minor': ('int',),
         'total_minor': ('int',),
+        'refunded_minor': ('int',),
+        'returns': ('list', ('model', 'StoreReturn')),
+        'events': ('list', ('model', 'StoreOrderEvent')),
+    },
+    'StoreOrderCreated': {
+        'items': ('list', ('model', 'StoreOrderItem')),
+        'shipping_minor': ('int',),
+        'total_minor': ('int',),
+        'refunded_minor': ('int',),
+        'returns': ('list', ('model', 'StoreReturn')),
+        'events': ('list', ('model', 'StoreOrderEvent')),
+    },
+    'StoreOrderEvent': {
+        'amount_minor': ('int',),
     },
     'StoreOrderItem': {
         'quantity': ('int',),
@@ -431,17 +460,40 @@ MODELS: dict[str, dict[str, Any]] = {
     'StoreProduct': {
         'price_minor': ('int',),
         'stock': ('int',),
+        'stock_was': ('int',),
+        'variants': ('list', ('model', 'StoreVariant')),
     },
     'StoreProductInput': {
         'price_minor': ('int',),
         'stock': ('int',),
+        'stock_was': ('int',),
+        'variants': ('list', ('model', 'StoreVariant')),
     },
     'StoreProductList': {
         'products': ('list', ('model', 'StoreProduct')),
     },
+    'StoreReturn': {
+        'lines': ('list', ('model', 'StoreReturnLine')),
+        'refund_minor': ('int',),
+    },
+    'StoreReturnLine': {
+        'quantity': ('int',),
+    },
     'StoreSettings': {
         'shipping_fee_minor': ('int',),
         'free_shipping_over_minor': ('int',),
+    },
+    'StoreVariant': {
+        'price_minor': ('int',),
+        'stock': ('int',),
+        'stock_was': ('int',),
+    },
+    'TransferReceipt': {
+        'amount_minor': ('int',),
+    },
+    'TransferReceiptResult': {
+        'receipt': ('model', 'TransferReceipt'),
+        'transfer': ('model', 'InvoiceTransfer'),
     },
     'UpcomingInvoice': {
         'lines': ('list', ('model', 'InvoiceLine')),

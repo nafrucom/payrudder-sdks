@@ -17,10 +17,12 @@ final class StoreOrderList implements Model
     /**
      * @param list<StoreOrder>|null $orders
      * @param string|null $nextPageToken
+     * @param StoreOrderListTodo|null $todo
      */
     public function __construct(
         public readonly ?array $orders = null,
         public readonly ?string $nextPageToken = null,
+        public readonly ?StoreOrderListTodo $todo = null,
     ) {}
 
     /**
@@ -31,6 +33,7 @@ final class StoreOrderList implements Model
         return new static(
             orders: Cast::models(StoreOrder::class, $data['orders'] ?? null),
             nextPageToken: Cast::string($data['next_page_token'] ?? null),
+            todo: Cast::model(StoreOrderListTodo::class, $data['todo'] ?? null),
         );
     }
 
@@ -42,6 +45,7 @@ final class StoreOrderList implements Model
         return Cast::compact([
             'orders' => Cast::wire($this->orders),
             'next_page_token' => $this->nextPageToken,
+            'todo' => Cast::wire($this->todo),
         ]);
     }
 }

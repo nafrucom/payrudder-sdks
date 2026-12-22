@@ -16,6 +16,7 @@ final class StoreOrderItem implements Model
 {
     /**
      * @param string|null $productId
+     * @param string|null $variantId
      * @param string|null $name
      * @param int|null $quantity
      * @param int|null $unitAmountMinor
@@ -24,6 +25,7 @@ final class StoreOrderItem implements Model
      */
     public function __construct(
         public readonly ?string $productId = null,
+        public readonly ?string $variantId = null,
         public readonly ?string $name = null,
         public readonly ?int $quantity = null,
         public readonly ?int $unitAmountMinor = null,
@@ -38,6 +40,7 @@ final class StoreOrderItem implements Model
     {
         return new static(
             productId: Cast::string($data['product_id'] ?? null),
+            variantId: Cast::string($data['variant_id'] ?? null),
             name: Cast::string($data['name'] ?? null),
             quantity: Cast::int($data['quantity'] ?? null),
             unitAmountMinor: Cast::int($data['unit_amount_minor'] ?? null),
@@ -53,6 +56,7 @@ final class StoreOrderItem implements Model
     {
         return Cast::compact([
             'product_id' => $this->productId,
+            'variant_id' => $this->variantId,
             'name' => $this->name,
             'quantity' => Cast::int64($this->quantity),
             'unit_amount_minor' => Cast::int64($this->unitAmountMinor),

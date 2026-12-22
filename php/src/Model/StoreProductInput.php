@@ -22,10 +22,15 @@ final class StoreProductInput implements RequestBody
      * @param bool|null $physical
      * @param string|null $sku
      * @param int|null $stock
+     * @param int|null $stockWas
      * @param list<string>|null $imageAssetIds
      * @param bool|null $active
      * @param int|null $position
      * @param array<string,mixed>|null $translations
+     * @param list<StoreProductFile>|null $files
+     * @param string|null $deliveryText
+     * @param list<string>|null $options
+     * @param list<StoreVariant>|null $variants
      */
     public function __construct(
         public readonly string $name,
@@ -35,10 +40,15 @@ final class StoreProductInput implements RequestBody
         public readonly ?bool $physical = null,
         public readonly ?string $sku = null,
         public readonly ?int $stock = null,
+        public readonly ?int $stockWas = null,
         public readonly ?array $imageAssetIds = null,
         public readonly ?bool $active = null,
         public readonly ?int $position = null,
         public readonly ?array $translations = null,
+        public readonly ?array $files = null,
+        public readonly ?string $deliveryText = null,
+        public readonly ?array $options = null,
+        public readonly ?array $variants = null,
     ) {}
 
     /**
@@ -54,10 +64,15 @@ final class StoreProductInput implements RequestBody
             'physical' => $this->physical,
             'sku' => $this->sku,
             'stock' => Cast::int64($this->stock),
+            'stock_was' => Cast::int64($this->stockWas),
             'image_asset_ids' => Cast::wire($this->imageAssetIds),
             'active' => $this->active,
             'position' => $this->position,
             'translations' => Cast::wireMap($this->translations),
+            'files' => Cast::wire($this->files),
+            'delivery_text' => $this->deliveryText,
+            'options' => Cast::wire($this->options),
+            'variants' => Cast::wire($this->variants),
         ]);
     }
 }

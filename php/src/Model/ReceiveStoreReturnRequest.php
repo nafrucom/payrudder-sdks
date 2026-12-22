@@ -10,17 +10,17 @@ use Payrudder\Contract\RequestBody;
 use Payrudder\Internal\Cast;
 
 /**
- * FulfilStoreOrderRequest
+ * ReceiveStoreReturnRequest
  */
-final class FulfilStoreOrderRequest implements RequestBody
+final class ReceiveStoreReturnRequest implements RequestBody
 {
     /**
-     * @param string|null $carrier
-     * @param string|null $tracking
+     * @param int|null $refundMinor
+     * @param bool|null $refundedByHand
      */
     public function __construct(
-        public readonly ?string $carrier = null,
-        public readonly ?string $tracking = null,
+        public readonly ?int $refundMinor = null,
+        public readonly ?bool $refundedByHand = null,
     ) {}
 
     /**
@@ -29,8 +29,8 @@ final class FulfilStoreOrderRequest implements RequestBody
     public function toArray(): array
     {
         return Cast::compact([
-            'carrier' => $this->carrier,
-            'tracking' => $this->tracking,
+            'refund_minor' => Cast::int64($this->refundMinor),
+            'refunded_by_hand' => $this->refundedByHand,
         ]);
     }
 }

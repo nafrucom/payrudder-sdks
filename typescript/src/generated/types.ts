@@ -244,6 +244,12 @@ export interface AffiliateReferral {
   attribute_time: string | null;
 }
 
+export interface AnswerStoreReturnRequest {
+  accept: boolean;
+  /** Told to the buyer */
+  note?: string;
+}
+
 export interface ApplyCouponRequest {
   code: string;
 }
@@ -296,6 +302,16 @@ export interface AuditEvent {
   source_ip: string;
   request_id: string;
   create_time: string | null;
+}
+
+export interface BankTransferInstructions {
+  bank_name: string;
+  account_holder: string;
+  /** Normalised: capitals, no spaces */
+  iban: string;
+  bic?: string;
+  /** What the customer writes on the transfer */
+  reference: string;
 }
 
 export interface BillingRun {
@@ -417,6 +433,11 @@ export interface CampaignInputParams {
   one_per_customer?: boolean;
 }
 
+export interface CancelStoreOrderRequest {
+  reason?: string;
+  refunded_by_hand?: boolean;
+}
+
 export interface CancelSubscriptionQuery {
   end_time?: string;
   credit_unused?: boolean;
@@ -501,6 +522,28 @@ export interface CompleteUploadFilePart {
 
 export interface CompleteUploadFileRequest {
   parts: Array<CompleteUploadFilePart>;
+}
+
+export interface ConfirmInvoiceTransferRequest {
+  /** A JSON number like every amount of this operator route (a string of digits is accepted too) */
+  amount_minor: Int64;
+  currency: string;
+  /** When the bank booked it. Default now; not in the future. */
+  received_at?: string;
+  /** The bank's transaction or statement reference; it makes the call idempotent. */
+  bank_reference: string;
+  note?: string;
+}
+
+export interface ConfirmInvoiceTransferRequestParams {
+  /** A JSON number like every amount of this operator route (a string of digits is accepted too) */
+  amount_minor: Int64Input;
+  currency: string;
+  /** When the bank booked it. Default now; not in the future. */
+  received_at?: string;
+  /** The bank's transaction or statement reference; it makes the call idempotent. */
+  bank_reference: string;
+  note?: string;
 }
 
 export interface ConnectCustomerMember {
@@ -1086,6 +1129,11 @@ export interface CreatePromotionCodesParams {
 
 export interface CreatePromotionCodesResponse {
   codes: Array<PromotionCode>;
+}
+
+export interface CreateStoreReturnRequest {
+  lines?: Array<StoreReturnLineParams>;
+  reason?: string;
 }
 
 export interface CreateSubscriptionCheckoutResponse {
@@ -1789,11 +1837,6 @@ export interface ExportAuditEventsQuery {
   to?: string;
 }
 
-export interface FulfilStoreOrderRequest {
-  carrier?: string;
-  tracking?: string;
-}
-
 export interface GetAffiliateBalancesQuery {
   affiliate_id?: string;
 }
@@ -2125,6 +2168,23 @@ export interface InvoiceSaga {
   dunning_attempt: number;
   last_error: string;
   version: number;
+}
+
+export interface InvoiceTransfer {
+  invoice_id: string;
+  /** none: not charged by bank transfer. pending: waiting for the money (partial receipts included). paid: the receipts reach the total. expired and rejected: given up, dunning applies. */
+  state: "none" | "pending" | "paid" | "expired" | "rejected";
+  reference?: string;
+  instructions?: BankTransferInstructions;
+  currency?: string;
+  total_minor?: Int64;
+  received_minor: Int64;
+  outstanding_minor?: Int64;
+  pending_since?: string;
+  /** When the payment window ends */
+  expires_at?: string;
+  closed_reason?: string;
+  receipts: Array<TransferReceipt>;
 }
 
 export interface LinkAffiliatePromotionCodeRequest {
@@ -2606,7 +2666,8 @@ export interface ListRejectedEventsResponse {
 }
 
 export interface ListStoreOrdersQuery {
-  status?: "pending" | "paid" | "fulfilled" | "cancelled";
+  /** `returns`: the orders with a return to answer or to receive */
+  status?: "pending" | "paid" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned" | "returns";
   page_size?: number;
   page_token?: string;
 }
@@ -2672,14 +2733,14 @@ export interface MailMessage {
 
 export interface MailSettings {
   categories: Array<{
-    category: "invoice_issued" | "payment_receipts" | "payment_failed" | "usage_alerts" | "system" | "customer_notices";
+    category: "invoice_issued" | "payment_receipts" | "payment_failed" | "usage_alerts" | "system" | "customer_notices" | "order_received" | "order_shipped" | "order_delivered" | "order_cancelled" | "order_refunded" | "order_returns" | "seller_orders";
     enabled: boolean;
   }>;
 }
 
 export interface MailSettingsInput {
   categories?: Array<{
-    category?: "invoice_issued" | "payment_receipts" | "payment_failed" | "usage_alerts" | "system" | "customer_notices";
+    category?: "invoice_issued" | "payment_receipts" | "payment_failed" | "usage_alerts" | "system" | "customer_notices" | "order_received" | "order_shipped" | "order_delivered" | "order_cancelled" | "order_refunded" | "order_returns" | "seller_orders";
     enabled?: boolean;
   }>;
 }
@@ -3202,6 +3263,12 @@ export type QuotaMode = "QUOTA_MODE_UNSPECIFIED" | "QUOTA_MODE_HARD" | "QUOTA_MO
 /** What a limit counts over, in the tenant's time zone. Unspecified is the month (the billing period). A year is the calendar year (twelve billing periods); a lifetime limit never starts again. */
 export type QuotaWindow = "QUOTA_WINDOW_UNSPECIFIED" | "QUOTA_WINDOW_MONTH" | "QUOTA_WINDOW_HOUR" | "QUOTA_WINDOW_DAY" | "QUOTA_WINDOW_WEEK" | "QUOTA_WINDOW_YEAR" | "QUOTA_WINDOW_LIFETIME";
 
+export interface ReceiveStoreReturnRequest {
+  /** Zero or more, at most what is left of the payment */
+  refund_minor?: Int64Input;
+  refunded_by_hand?: boolean;
+}
+
 export interface RecordContractAcceptanceRequest {
   /** The language the page was shown in. */
   locale?: string;
@@ -3258,6 +3325,11 @@ export interface RejectedEventSummary {
     hour: string;
     rejected: number;
   }>;
+}
+
+export interface RejectInvoiceTransferRequest {
+  outcome?: "rejected" | "expired";
+  reason?: string;
 }
 
 export interface RenderedMail {
@@ -3454,6 +3526,12 @@ export interface SetPaymentScenarioRequest {
   scenario: "success" | "declined" | "insufficient_funds_once" | "error_then_success" | "timeout_committed" | "timeout_not_committed";
 }
 
+export interface ShipStoreOrderRequest {
+  carrier?: string;
+  tracking?: string;
+  tracking_url?: string;
+}
+
 /** A time-limited link to a stored file (invoice PDF, uploaded asset, e-invoice document). GET it without credentials until expires_at. */
 export interface SignedUrl {
   url: string;
@@ -3484,7 +3562,7 @@ export interface StoreOrder {
   id: string;
   /** S1001, S1002...: the order_ref of its payment link and invoice */
   number: string;
-  status: "pending" | "paid" | "fulfilled" | "cancelled";
+  status: "pending" | "paid" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
   email?: string;
   name?: string;
   phone?: string;
@@ -3498,13 +3576,66 @@ export interface StoreOrder {
   tracking?: string;
   create_time?: string;
   paid_time?: string;
-  fulfil_time?: string;
+  ship_time?: string;
+  deliver_time?: string;
   cancel_time?: string;
+  /** Until when an unpaid order holds its stock; it is cancelled then */
+  expire_time?: string;
+  tracking_url?: string;
+  customer_external_id?: string;
+  /** Empty until the buyer opens the link of an order the seller made */
+  invoice_id?: string;
+  invoice_number?: string;
+  /** What was refunded or is on its way back */
+  refunded_minor?: Int64;
+  refund_state?: "" | "requested" | "refunded" | "failed";
+  returns?: Array<StoreReturn>;
+  /** The history, oldest first; empty in a list */
+  events?: Array<StoreOrderEvent>;
+}
+
+export type StoreOrderCreated = StoreOrder & {
+  /** Where the order is paid; empty for a repeated key */
+  url: string;
+  replayed: boolean;
+};
+
+export interface StoreOrderEvent {
+  /** paid_late: the buyer paid at the provider after the order had ended, and the money goes back. invoice_voided and credited: the invoice was voided, or credited to the customer's balance, outside the order's steps */
+  step: "received" | "paid" | "preparing" | "shipped" | "tracking_changed" | "delivered" | "cancelled" | "expired" | "return_asked" | "return_accepted" | "return_refused" | "returned" | "refund_requested" | "refunded" | "refund_failed" | "paid_late" | "invoice_voided" | "credited";
+  at: string;
+  actor_type: "user" | "api_key" | "operator" | "system" | "buyer";
+  /** The e-mail address of the signed-in person who did it */
+  actor?: string;
+  carrier?: string;
+  tracking?: string;
+  tracking_url?: string;
+  note?: string;
+  amount_minor?: Int64;
+}
+
+export interface StoreOrderInput {
+  customer_external_id: string;
+  lines: Array<{
+    product_id: string;
+    /** Needed for a product with options */
+    variant_id?: string;
+    quantity: number;
+  }>;
+  /** The name of the shipping line on the invoice */
+  shipping_label?: string;
+  /** The language the invoice names the products in */
+  language?: "en" | "tr" | "de" | "fr" | "es" | "ar";
+  /** How long the order waits for its payment and holds its stock; 3 when left out */
+  expires_in_days?: number;
+  idempotency_key?: string;
 }
 
 export interface StoreOrderItem {
   /** Empty for the shipping line */
   product_id?: string;
+  /** The choice, of a product with options; the name says it too */
+  variant_id?: string;
   name?: string;
   quantity?: Int64;
   unit_amount_minor?: Int64;
@@ -3515,6 +3646,15 @@ export interface StoreOrderItem {
 export interface StoreOrderList {
   orders?: Array<StoreOrder>;
   next_page_token?: string;
+  /** On the first page: how many orders wait for you, whatever status you asked for */
+  todo?: {
+    /** Paid and not begun (status paid) */
+    prepare?: number;
+    /** Being prepared (status preparing) */
+    send?: number;
+    /** With a return to answer or to receive (status returns) */
+    returns?: number;
+  };
 }
 
 export type StoreProduct = StoreProductInput & {
@@ -3523,6 +3663,13 @@ export type StoreProduct = StoreProductInput & {
   create_time?: string;
   update_time?: string;
 };
+
+export interface StoreProductFile {
+  /** A `general` asset that is READY (POST /v1/assets, or a direct upload for a large file) */
+  asset_id: string;
+  /** What the buyer saves it as; the asset's file name when it is left out */
+  name?: string;
+}
 
 export interface StoreProductInput {
   name: string;
@@ -3536,6 +3683,8 @@ export interface StoreProductInput {
   sku?: string;
   /** Units left; absent: not counted */
   stock?: Int64 | null;
+  /** On an update: the stock your edit started from. Orders move the stock meanwhile, so the difference between `stock` and `stock_was` is applied; without it `stock` is set as it is */
+  stock_was?: Int64;
   image_asset_ids?: Array<string>;
   /** On sale in the store */
   active?: boolean;
@@ -3543,6 +3692,14 @@ export interface StoreProductInput {
   position?: number;
   /** The name (at most 120 characters) and description (at most 5000) in other languages (en, tr, de, fr, es, ar); replaced with the rest of the product */
   translations?: Record<string, Translation>;
+  /** What the buyer downloads once it is paid, on the order's page and through the mail. Kept private; only you and who paid see it */
+  files?: Array<StoreProductFile>;
+  /** Plain text the buyer gets once it is paid: a link, a licence, how to start */
+  delivery_text?: string;
+  /** What the buyer chooses, such as Size and Colour. Leave it out for a product that is bought as it is; with options the product has variants and no stock of its own */
+  options?: Array<string>;
+  /** The choices on sale; replaced with the rest of the product, so one that is left out is no longer sold */
+  variants?: Array<StoreVariant>;
 }
 
 export interface StoreProductInputParams {
@@ -3557,6 +3714,8 @@ export interface StoreProductInputParams {
   sku?: string;
   /** Units left; absent: not counted */
   stock?: Int64Input | null;
+  /** On an update: the stock your edit started from. Orders move the stock meanwhile, so the difference between `stock` and `stock_was` is applied; without it `stock` is set as it is */
+  stock_was?: Int64Input;
   image_asset_ids?: Array<string>;
   /** On sale in the store */
   active?: boolean;
@@ -3564,10 +3723,45 @@ export interface StoreProductInputParams {
   position?: number;
   /** The name (at most 120 characters) and description (at most 5000) in other languages (en, tr, de, fr, es, ar); replaced with the rest of the product */
   translations?: Record<string, Translation>;
+  /** What the buyer downloads once it is paid, on the order's page and through the mail. Kept private; only you and who paid see it */
+  files?: Array<StoreProductFile>;
+  /** Plain text the buyer gets once it is paid: a link, a licence, how to start */
+  delivery_text?: string;
+  /** What the buyer chooses, such as Size and Colour. Leave it out for a product that is bought as it is; with options the product has variants and no stock of its own */
+  options?: Array<string>;
+  /** The choices on sale; replaced with the rest of the product, so one that is left out is no longer sold */
+  variants?: Array<StoreVariantParams>;
 }
 
 export interface StoreProductList {
   products?: Array<StoreProduct>;
+}
+
+export interface StoreReturn {
+  id: string;
+  status: "asked" | "accepted" | "refused" | "received";
+  lines?: Array<StoreReturnLine>;
+  reason?: string;
+  /** The seller's answer to the buyer */
+  note?: string;
+  refund_minor?: Int64;
+  credit_note_id?: string;
+  create_time?: string;
+  update_time?: string;
+}
+
+export interface StoreReturnLine {
+  /** The position of the item in the order's items, from 0 */
+  line: number;
+  /** 1 or more */
+  quantity: Int64;
+}
+
+export interface StoreReturnLineParams {
+  /** The position of the item in the order's items, from 0 */
+  line: number;
+  /** 1 or more */
+  quantity: Int64Input;
 }
 
 export interface StoreSettings {
@@ -3626,6 +3820,34 @@ export interface StoreSettingsParams {
   hide_products?: boolean;
   /** The store's public address, when it has a handle */
   url?: string;
+}
+
+export interface StoreVariant {
+  /** Send it back on an update to keep the variant, and the order links that name it; a new variant has none */
+  id?: string;
+  /** One for each option of the product, in the same order */
+  values: Array<string>;
+  /** Absent: the product's price */
+  price_minor?: Int64 | null;
+  /** Units left; absent: not counted */
+  stock?: Int64 | null;
+  /** On an update: see the product's stock_was */
+  stock_was?: Int64;
+  sku?: string;
+}
+
+export interface StoreVariantParams {
+  /** Send it back on an update to keep the variant, and the order links that name it; a new variant has none */
+  id?: string;
+  /** One for each option of the product, in the same order */
+  values: Array<string>;
+  /** Absent: the product's price */
+  price_minor?: Int64Input | null;
+  /** Units left; absent: not counted */
+  stock?: Int64Input | null;
+  /** On an update: see the product's stock_was */
+  stock_was?: Int64Input;
+  sku?: string;
 }
 
 export interface Subscription {
@@ -3687,6 +3909,28 @@ export interface TaxRatesInput {
     /** 2000 is 20 % */
     rate_bps?: number;
   }>;
+}
+
+export interface TransferReceipt {
+  /** The ledger row, format: int64 */
+  id: Int64;
+  amount_minor: Int64;
+  currency: string;
+  received_at: string;
+  bank_reference: string;
+  note?: string;
+  recorded_by: string;
+  recorded_at: string;
+}
+
+export interface TransferReceiptResult {
+  receipt: TransferReceipt;
+  duplicate: boolean;
+  /** The receipts reach the total */
+  paid: boolean;
+  /** False when billing-svc could not be told now; the saga notices at its next poll. */
+  saga_notified: boolean;
+  transfer: InvoiceTransfer;
 }
 
 /** A seller's text in one more language. The customer pages, the store and the invoices show it to a customer of that language; an empty field falls back to the text the seller wrote first. */

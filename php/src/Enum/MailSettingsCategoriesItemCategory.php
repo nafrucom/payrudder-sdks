@@ -14,4 +14,11 @@ enum MailSettingsCategoriesItemCategory: string
     case UsageAlerts = 'usage_alerts';
     case System = 'system';
     case CustomerNotices = 'customer_notices';
+    case OrderReceived = 'order_received';
+    case OrderShipped = 'order_shipped';
+    case OrderDelivered = 'order_delivered';
+    case OrderCancelled = 'order_cancelled';
+    case OrderRefunded = 'order_refunded';
+    case OrderReturns = 'order_returns';
+    case SellerOrders = 'seller_orders';
 }

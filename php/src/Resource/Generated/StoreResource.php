@@ -10,8 +10,14 @@ use Generator;
 use Payrudder\Exception\PayrudderException;
 use Payrudder\Internal\AbstractResource;
 use Payrudder\Internal\Cast;
-use Payrudder\Model\FulfilStoreOrderRequest;
+use Payrudder\Model\AnswerStoreReturnRequest;
+use Payrudder\Model\CancelStoreOrderRequest;
+use Payrudder\Model\CreateStoreReturnRequest;
+use Payrudder\Model\ReceiveStoreReturnRequest;
+use Payrudder\Model\ShipStoreOrderRequest;
 use Payrudder\Model\StoreOrder;
+use Payrudder\Model\StoreOrderCreated;
+use Payrudder\Model\StoreOrderInput;
 use Payrudder\Model\StoreOrderList;
 use Payrudder\Model\StoreProduct;
 use Payrudder\Model\StoreProductInput;
@@ -103,7 +109,7 @@ final class StoreResource extends AbstractResource
     }
 
     /**
-     * The orders the store made (GET /v1/store/orders).
+     * The orders of the store (GET /v1/store/orders).
      *
      * @param string|null $status
      * @param int|null $pageSize
@@ -156,7 +162,20 @@ final class StoreResource extends AbstractResource
     }
 
     /**
-     * One order, with its items, buyer and delivery address (GET /v1/store/orders/{id}).
+     * Make an order for a customer (POST /v1/store/orders).
+     *
+     * @param StoreOrderInput|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function createStoreOrder(StoreOrderInput|array $body, ?RequestOptions $options = null): StoreOrderCreated
+    {
+        return StoreOrderCreated::fromArray($this->call('POST', '/v1/store/orders', [], Cast::body($body), $options));
+    }
+
+    /**
+     * One order, with its items, buyer, delivery address, returns and history (GET /v1/store/orders/{id}).
      *
      * @param string $id
      * @param RequestOptions|null $options
@@ -169,29 +188,98 @@ final class StoreResource extends AbstractResource
     }
 
     /**
-     * Mark a paid order shipped (POST /v1/store/orders/{id}/fulfil).
+     * A paid order is being prepared (POST /v1/store/orders/{id}/prepare).
      *
      * @param string $id
-     * @param FulfilStoreOrderRequest|array<string,mixed>|null $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function fulfilStoreOrder(string $id, FulfilStoreOrderRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
+    public function prepareStoreOrder(string $id, ?RequestOptions $options = null): StoreOrder
     {
-        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/fulfil', [], $body === null ? null : Cast::body($body), $options));
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/prepare', [], null, $options));
     }
 
     /**
-     * Cancel an order (POST /v1/store/orders/{id}/cancel).
+     * A paid order was sent (POST /v1/store/orders/{id}/ship).
+     *
+     * @param string $id
+     * @param ShipStoreOrderRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function shipStoreOrder(string $id, ShipStoreOrderRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
+    {
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/ship', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * A sent order arrived (POST /v1/store/orders/{id}/deliver).
      *
      * @param string $id
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function cancelStoreOrder(string $id, ?RequestOptions $options = null): StoreOrder
+    public function deliverStoreOrder(string $id, ?RequestOptions $options = null): StoreOrder
     {
-        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/cancel', [], null, $options));
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/deliver', [], null, $options));
+    }
+
+    /**
+     * Cancel an order that was not sent (POST /v1/store/orders/{id}/cancel).
+     *
+     * @param string $id
+     * @param CancelStoreOrderRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function cancelStoreOrder(string $id, CancelStoreOrderRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
+    {
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/cancel', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * Record a return agreed with the buyer (POST /v1/store/orders/{id}/return).
+     *
+     * @param string $id
+     * @param CreateStoreReturnRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function createStoreReturn(string $id, CreateStoreReturnRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
+    {
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/return', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * Accept or refuse the return a buyer asked for (POST /v1/store/orders/{id}/return/answer).
+     *
+     * @param string $id
+     * @param AnswerStoreReturnRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function answerStoreReturn(string $id, AnswerStoreReturnRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
+    {
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/return/answer', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * The goods of the accepted return are back (POST /v1/store/orders/{id}/return/receive).
+     *
+     * @param string $id
+     * @param ReceiveStoreReturnRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function receiveStoreReturn(string $id, ReceiveStoreReturnRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
+    {
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/return/receive', [], $body === null ? null : Cast::body($body), $options));
     }
 }

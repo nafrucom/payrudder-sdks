@@ -984,14 +984,14 @@ class StoreResource:
         """
         return cast("m.StoreProduct", self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
 
-    def list_store_orders(self, *, status: Literal["pending", "paid", "fulfilled", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
-        """The orders the store made.
+    def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+        """The orders of the store.
 
         ``GET /v1/store/orders``
         """
         return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='StoreOrderList', options=options))
 
-    def iter_store_orders(self, *, status: Literal["pending", "paid", "fulfilled", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
+    def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
         """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
@@ -1001,26 +1001,68 @@ class StoreResource:
             if token is None:
                 return
 
+    def create_store_order(self, body: m.StoreOrderInput, *, options: RequestOptions | None = None) -> m.StoreOrderCreated:
+        """Make an order for a customer.
+
+        ``POST /v1/store/orders``
+        """
+        return cast("m.StoreOrderCreated", self._client._request("POST", "/v1/store/orders", body=body, response_wire='StoreOrderCreated', options=options))
+
     def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """One order, with its items, buyer and delivery address.
+        """One order, with its items, buyer, delivery address, returns and history.
 
         ``GET /v1/store/orders/{id}``
         """
         return cast("m.StoreOrder", self._client._request("GET", f"/v1/store/orders/{_p(id)}", response_wire='StoreOrder', options=options))
 
-    def fulfil_store_order(self, id: str, body: m.FulfilStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Mark a paid order shipped.
+    def prepare_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A paid order is being prepared.
 
-        ``POST /v1/store/orders/{id}/fulfil``
+        ``POST /v1/store/orders/{id}/prepare``
         """
-        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/fulfil", body=body, response_wire='StoreOrder', options=options))
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/prepare", response_wire='StoreOrder', options=options))
 
-    def cancel_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Cancel an order.
+    def ship_store_order(self, id: str, body: m.ShipStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A paid order was sent.
+
+        ``POST /v1/store/orders/{id}/ship``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/ship", body=body, response_wire='StoreOrder', options=options))
+
+    def deliver_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A sent order arrived.
+
+        ``POST /v1/store/orders/{id}/deliver``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/deliver", response_wire='StoreOrder', options=options))
+
+    def cancel_store_order(self, id: str, body: m.CancelStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Cancel an order that was not sent.
 
         ``POST /v1/store/orders/{id}/cancel``
         """
-        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", response_wire='StoreOrder', options=options))
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", body=body, response_wire='StoreOrder', options=options))
+
+    def create_store_return(self, id: str, body: m.CreateStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Record a return agreed with the buyer.
+
+        ``POST /v1/store/orders/{id}/return``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return", body=body, body_wire='CreateStoreReturnRequest', response_wire='StoreOrder', options=options))
+
+    def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Accept or refuse the return a buyer asked for.
+
+        ``POST /v1/store/orders/{id}/return/answer``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/answer", body=body, response_wire='StoreOrder', options=options))
+
+    def receive_store_return(self, id: str, body: m.ReceiveStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """The goods of the accepted return are back.
+
+        ``POST /v1/store/orders/{id}/return/receive``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/receive", body=body, body_wire='ReceiveStoreReturnRequest', response_wire='StoreOrder', options=options))
 
 
 class CreditHoldsResource:
@@ -1691,6 +1733,27 @@ class InvoicesResource:
         ``POST /v1/invoices/{id}/void``
         """
         return cast("m.InvoiceSaga", self._client._request("POST", f"/v1/invoices/{_p(id)}/void", options=options))
+
+    def get_invoice_bank_transfer(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
+        """What an invoice paid by bank transfer waits for and what has arrived.
+
+        ``GET /v1/invoices/{id}/transfer``
+        """
+        return cast("m.InvoiceTransfer", self._client._request("GET", f"/v1/invoices/{_p(id)}/transfer", response_wire='InvoiceTransfer', options=options))
+
+    def confirm_invoice_bank_transfer(self, id: str, body: m.ConfirmInvoiceTransferRequest, *, options: RequestOptions | None = None) -> m.TransferReceiptResult:
+        """Say that money arrived in your bank account for an invoice.
+
+        ``POST /v1/invoices/{id}/transfer/receipts``
+        """
+        return cast("m.TransferReceiptResult", self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/receipts", body=body, body_wire='ConfirmInvoiceTransferRequest', response_wire='TransferReceiptResult', options=options))
+
+    def reject_invoice_bank_transfer(self, id: str, body: m.RejectInvoiceTransferRequest | None = None, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
+        """Give up waiting for a customer's bank transfer.
+
+        ``POST /v1/invoices/{id}/transfer/reject``
+        """
+        return cast("m.InvoiceTransfer", self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/reject", body=body, response_wire='InvoiceTransfer', options=options))
 
 
 class CreditNotesResource:
@@ -3108,14 +3171,14 @@ class AsyncStoreResource:
         """
         return cast("m.StoreProduct", await self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
 
-    async def list_store_orders(self, *, status: Literal["pending", "paid", "fulfilled", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
-        """The orders the store made.
+    async def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+        """The orders of the store.
 
         ``GET /v1/store/orders``
         """
         return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='StoreOrderList', options=options))
 
-    async def iter_store_orders(self, *, status: Literal["pending", "paid", "fulfilled", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
+    async def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
         """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
@@ -3126,26 +3189,68 @@ class AsyncStoreResource:
             if token is None:
                 return
 
+    async def create_store_order(self, body: m.StoreOrderInput, *, options: RequestOptions | None = None) -> m.StoreOrderCreated:
+        """Make an order for a customer.
+
+        ``POST /v1/store/orders``
+        """
+        return cast("m.StoreOrderCreated", await self._client._request("POST", "/v1/store/orders", body=body, response_wire='StoreOrderCreated', options=options))
+
     async def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """One order, with its items, buyer and delivery address.
+        """One order, with its items, buyer, delivery address, returns and history.
 
         ``GET /v1/store/orders/{id}``
         """
         return cast("m.StoreOrder", await self._client._request("GET", f"/v1/store/orders/{_p(id)}", response_wire='StoreOrder', options=options))
 
-    async def fulfil_store_order(self, id: str, body: m.FulfilStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Mark a paid order shipped.
+    async def prepare_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A paid order is being prepared.
 
-        ``POST /v1/store/orders/{id}/fulfil``
+        ``POST /v1/store/orders/{id}/prepare``
         """
-        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/fulfil", body=body, response_wire='StoreOrder', options=options))
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/prepare", response_wire='StoreOrder', options=options))
 
-    async def cancel_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Cancel an order.
+    async def ship_store_order(self, id: str, body: m.ShipStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A paid order was sent.
+
+        ``POST /v1/store/orders/{id}/ship``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/ship", body=body, response_wire='StoreOrder', options=options))
+
+    async def deliver_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A sent order arrived.
+
+        ``POST /v1/store/orders/{id}/deliver``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/deliver", response_wire='StoreOrder', options=options))
+
+    async def cancel_store_order(self, id: str, body: m.CancelStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Cancel an order that was not sent.
 
         ``POST /v1/store/orders/{id}/cancel``
         """
-        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", response_wire='StoreOrder', options=options))
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", body=body, response_wire='StoreOrder', options=options))
+
+    async def create_store_return(self, id: str, body: m.CreateStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Record a return agreed with the buyer.
+
+        ``POST /v1/store/orders/{id}/return``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return", body=body, body_wire='CreateStoreReturnRequest', response_wire='StoreOrder', options=options))
+
+    async def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Accept or refuse the return a buyer asked for.
+
+        ``POST /v1/store/orders/{id}/return/answer``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/answer", body=body, response_wire='StoreOrder', options=options))
+
+    async def receive_store_return(self, id: str, body: m.ReceiveStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """The goods of the accepted return are back.
+
+        ``POST /v1/store/orders/{id}/return/receive``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/receive", body=body, body_wire='ReceiveStoreReturnRequest', response_wire='StoreOrder', options=options))
 
 
 class AsyncCreditHoldsResource:
@@ -3827,6 +3932,27 @@ class AsyncInvoicesResource:
         ``POST /v1/invoices/{id}/void``
         """
         return cast("m.InvoiceSaga", await self._client._request("POST", f"/v1/invoices/{_p(id)}/void", options=options))
+
+    async def get_invoice_bank_transfer(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
+        """What an invoice paid by bank transfer waits for and what has arrived.
+
+        ``GET /v1/invoices/{id}/transfer``
+        """
+        return cast("m.InvoiceTransfer", await self._client._request("GET", f"/v1/invoices/{_p(id)}/transfer", response_wire='InvoiceTransfer', options=options))
+
+    async def confirm_invoice_bank_transfer(self, id: str, body: m.ConfirmInvoiceTransferRequest, *, options: RequestOptions | None = None) -> m.TransferReceiptResult:
+        """Say that money arrived in your bank account for an invoice.
+
+        ``POST /v1/invoices/{id}/transfer/receipts``
+        """
+        return cast("m.TransferReceiptResult", await self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/receipts", body=body, body_wire='ConfirmInvoiceTransferRequest', response_wire='TransferReceiptResult', options=options))
+
+    async def reject_invoice_bank_transfer(self, id: str, body: m.RejectInvoiceTransferRequest | None = None, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
+        """Give up waiting for a customer's bank transfer.
+
+        ``POST /v1/invoices/{id}/transfer/reject``
+        """
+        return cast("m.InvoiceTransfer", await self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/reject", body=body, response_wire='InvoiceTransfer', options=options))
 
 
 class AsyncCreditNotesResource:
