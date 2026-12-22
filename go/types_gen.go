@@ -920,7 +920,9 @@ type CreateMeterRequest struct {
 	Category string `json:"category,omitempty"`
 	// 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the
 	// meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0
-	// (the default) = usage stops at the limit. SUM and COUNT meters only.
+	// (the default) = usage stops at the limit. On a SUM or COUNT meter each unit used is paid once; on a MAX,
+	// UNIQUE or LAST meter (a level, such as seats) each unit over the limit is paid once per quota window, at the
+	// window's highest value, and again in the next one.
 	CreditsPerUnit string `json:"credits_per_unit,omitempty"`
 	// unit_label in other languages (en, tr, de, fr, es, ar), at most 32 characters each; the new version keeps
 	// what this request sends
