@@ -2456,12 +2456,12 @@ type MailSettingsService service
 // Categories: `invoice_issued`, `payment_receipts`, `payment_failed`, `usage_alerts`, `system`,
 // `customer_notices`, and the mails of store orders: `order_received`, `order_shipped`, `order_delivered`,
 // `order_cancelled`, `order_refunded`, `order_returns` (to the buyer; that an order was paid is a payment
-// receipt) and `seller_orders` (to the store's contact e-mail: a new paid order, a return asked for).
-// `customer_notices` is the notice to a customer that the seller blocked them or lifted the block (never with
-// the seller's reason); it is **off** until the tenant switches it on, the other categories are on. A mail of a
-// category that is off is dropped by the notifier (counted in `notifier_mail_dropped_total`), not retried.
-// Whether a provider sends its own receipts is a separate rule (Paddle does, so Payrudder sends none for its
-// payments).
+// receipt) and `seller_orders` (to the seller, at the store's contact e-mail or else the account owner's: a new
+// paid order, a return asked for, a payment through a link, a new subscriber or trial). `customer_notices` is
+// the notice to a customer that the seller blocked them or lifted the block (never with the seller's reason);
+// it is **off** until the tenant switches it on, the other categories are on. A mail of a category that is off
+// is dropped by the notifier (counted in `notifier_mail_dropped_total`), not retried. Whether a provider sends
+// its own receipts is a separate rule (Paddle does, so Payrudder sends none for its payments).
 func (s *MailSettingsService) GetMailSettings(ctx context.Context, opts ...RequestOption) (*MailSettings, error) {
 	var out MailSettings
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/mail-settings", query: nil, body: nil}, &out, opts); err != nil {
