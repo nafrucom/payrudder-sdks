@@ -10,4 +10,6 @@ enum BankEntrySource: string
 {
     case Camt053 = 'camt053';
     case Mt940 = 'mt940';
+    case Csv = 'csv';
+    case Api = 'api';
 }

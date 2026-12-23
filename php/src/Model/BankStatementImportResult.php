@@ -21,6 +21,7 @@ final class BankStatementImportResult implements Model
      * @param int|null $matched
      * @param int|null $unmatched
      * @param int|null $duplicates
+     * @param int|null $reversed
      */
     public function __construct(
         public readonly BankStatementImportResultFormat|string|null $format = null,
@@ -28,6 +29,7 @@ final class BankStatementImportResult implements Model
         public readonly ?int $matched = null,
         public readonly ?int $unmatched = null,
         public readonly ?int $duplicates = null,
+        public readonly ?int $reversed = null,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ final class BankStatementImportResult implements Model
             matched: Cast::int($data['matched'] ?? null),
             unmatched: Cast::int($data['unmatched'] ?? null),
             duplicates: Cast::int($data['duplicates'] ?? null),
+            reversed: Cast::int($data['reversed'] ?? null),
         );
     }
 
@@ -55,6 +58,7 @@ final class BankStatementImportResult implements Model
             'matched' => $this->matched,
             'unmatched' => $this->unmatched,
             'duplicates' => $this->duplicates,
+            'reversed' => $this->reversed,
         ]);
     }
 }

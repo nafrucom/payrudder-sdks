@@ -402,6 +402,7 @@ MODELS: dict[str, dict[str, Any]] = {
         'received_minor': ('int',),
         'outstanding_minor': ('int',),
         'receipts': ('list', ('model', 'TransferReceipt')),
+        'also_paid': ('list', ('model', 'OtherInvoicePayment')),
     },
     'LinkItem': {
         'quantity': ('int',),
@@ -533,6 +534,9 @@ MODELS: dict[str, dict[str, Any]] = {
     'OpenDebt': {
         'total_minor': ('int',),
         'open_minor': ('int',),
+    },
+    'OtherInvoicePayment': {
+        'amount_minor': ('int',),
     },
     'PaidDebt': {
         'amount_minor': ('int',),

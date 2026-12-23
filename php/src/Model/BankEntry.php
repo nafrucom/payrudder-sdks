@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\BankEntryDirection;
 use Payrudder\Enum\BankEntrySource;
 use Payrudder\Enum\BankEntryStatus;
 use Payrudder\Internal\Cast;
@@ -18,6 +19,7 @@ final class BankEntry implements Model
 {
     /**
      * @param int|null $id
+     * @param BankEntryDirection|string|null $direction
      * @param BankEntrySource|string|null $source
      * @param string|null $entryRef
      * @param string|null $bookedAt
@@ -30,10 +32,12 @@ final class BankEntry implements Model
      * @param string|null $invoiceId
      * @param string|null $customerExternalId
      * @param string|null $actor
+     * @param string|null $reversedAt
      * @param string|null $updatedAt
      */
     public function __construct(
         public readonly ?int $id = null,
+        public readonly BankEntryDirection|string|null $direction = null,
         public readonly BankEntrySource|string|null $source = null,
         public readonly ?string $entryRef = null,
         public readonly ?string $bookedAt = null,
@@ -46,6 +50,7 @@ final class BankEntry implements Model
         public readonly ?string $invoiceId = null,
         public readonly ?string $customerExternalId = null,
         public readonly ?string $actor = null,
+        public readonly ?string $reversedAt = null,
         public readonly ?string $updatedAt = null,
     ) {}
 
@@ -56,6 +61,7 @@ final class BankEntry implements Model
     {
         return new static(
             id: Cast::int($data['id'] ?? null),
+            direction: Cast::enum(BankEntryDirection::class, $data['direction'] ?? null),
             source: Cast::enum(BankEntrySource::class, $data['source'] ?? null),
             entryRef: Cast::string($data['entry_ref'] ?? null),
             bookedAt: Cast::string($data['booked_at'] ?? null),
@@ -68,6 +74,7 @@ final class BankEntry implements Model
             invoiceId: Cast::string($data['invoice_id'] ?? null),
             customerExternalId: Cast::string($data['customer_external_id'] ?? null),
             actor: Cast::string($data['actor'] ?? null),
+            reversedAt: Cast::string($data['reversed_at'] ?? null),
             updatedAt: Cast::string($data['updated_at'] ?? null),
         );
     }
@@ -79,6 +86,7 @@ final class BankEntry implements Model
     {
         return Cast::compact([
             'id' => $this->id,
+            'direction' => Cast::wire($this->direction),
             'source' => Cast::wire($this->source),
             'entry_ref' => $this->entryRef,
             'booked_at' => $this->bookedAt,
@@ -91,6 +99,7 @@ final class BankEntry implements Model
             'invoice_id' => $this->invoiceId,
             'customer_external_id' => $this->customerExternalId,
             'actor' => $this->actor,
+            'reversed_at' => $this->reversedAt,
             'updated_at' => $this->updatedAt,
         ]);
     }

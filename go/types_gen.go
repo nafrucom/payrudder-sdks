@@ -578,7 +578,9 @@ type AuditEvent struct {
 // BankEntry is an object of the API; see components.schemas.BankEntry in api/openapi/v1.yaml.
 type BankEntry struct {
 	ID Int64 `json:"id"`
-	// One of: camt053, mt940.
+	// in for a credit; out for a credit the bank took back. One of: in, out.
+	Direction string `json:"direction"`
+	// One of: camt053, mt940, csv, api.
 	Source string `json:"source"`
 	// The bank's reference of the credit, or one made of what the statement says about it; the bank_reference of
 	// its receipt
@@ -592,15 +594,17 @@ type BankEntry struct {
 	Counterparty string `json:"counterparty,omitempty"`
 	// One of: matched, unmatched, ignored.
 	Status string `json:"status"`
-	// Why it is unmatched: no_reference, ambiguous, currency_mismatch, group_amount or the key of the refused
-	// receipt
+	// Why it is unmatched: no_reference, unknown_code, ambiguous, currency_mismatch, other_account, expired,
+	// partial, overpaid, no_unique_id, possible_duplicate, reversed or the key of the refused receipt
 	Reason string `json:"reason,omitempty"`
 	// The invoice it paid, or the one it pointed at when the receipt was refused
 	InvoiceID string `json:"invoice_id,omitempty"`
 	// The customer whose account it was recorded on
-	CustomerExternalID string    `json:"customer_external_id,omitempty"`
-	Actor              string    `json:"actor,omitempty"`
-	UpdatedAt          time.Time `json:"updated_at"`
+	CustomerExternalID string `json:"customer_external_id,omitempty"`
+	Actor              string `json:"actor,omitempty"`
+	// When the bank took the credit back
+	ReversedAt time.Time `json:"reversed_at,omitempty"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 // BankStatementImportResult is an object of the API; see components.schemas.BankStatementImportResult in
@@ -611,8 +615,10 @@ type BankStatementImportResult struct {
 	Credits   int    `json:"credits"`
 	Matched   int    `json:"matched"`
 	Unmatched int    `json:"unmatched"`
-	// Credits kept by an earlier import
+	// Movements kept by an earlier import
 	Duplicates int `json:"duplicates"`
+	// Credits the bank took back; each waits for you
+	Reversed int `json:"reversed"`
 }
 
 // BankTransferInstructions is an object of the API; see components.schemas.BankTransferInstructions in
@@ -2670,7 +2676,7 @@ type InvoiceSaga struct {
 // InvoiceTransfer is an object of the API; see components.schemas.InvoiceTransfer in api/openapi/v1.yaml.
 type InvoiceTransfer struct {
 	InvoiceID string `json:"invoice_id"`
-	// none: not charged by bank transfer. pending: waiting for the money (partial receipts included). paid: the
+	// none: no bank transfer was started. pending: waiting for the money (partial receipts included). paid: the
 	// receipts reach the total. expired and rejected: given up, dunning applies. One of: none, pending, paid,
 	// expired, rejected.
 	State            string                   `json:"state"`
@@ -2685,6 +2691,9 @@ type InvoiceTransfer struct {
 	ExpiresAt    time.Time         `json:"expires_at,omitempty"`
 	ClosedReason string            `json:"closed_reason,omitempty"`
 	Receipts     []TransferReceipt `json:"receipts"`
+	// Payments of the same invoice another way (a card), beside money that came by transfer: the customer paid
+	// twice. Nothing is refunded by itself.
+	AlsoPaid []OtherInvoicePayment `json:"also_paid,omitempty"`
 }
 
 // LinkAffiliatePromotionCodeRequest is the request body of LinkAffiliatePromotionCode.
@@ -3221,6 +3230,17 @@ type OpenDebt struct {
 	DueOn       string    `json:"due_on,omitempty"`
 	DaysOverdue int       `json:"days_overdue,omitempty"`
 	IssueTime   time.Time `json:"issue_time,omitempty"`
+}
+
+// OtherInvoicePayment is an object of the API; see components.schemas.OtherInvoicePayment in
+// api/openapi/v1.yaml.
+type OtherInvoicePayment struct {
+	Provider string `json:"provider"`
+	// The provider's reference of the payment
+	ProviderRef string    `json:"provider_ref,omitempty"`
+	AmountMinor Int64     `json:"amount_minor"`
+	Currency    string    `json:"currency"`
+	PaidAt      time.Time `json:"paid_at"`
 }
 
 // PaidDebt is an object of the API; see components.schemas.PaidDebt in api/openapi/v1.yaml.
@@ -4492,8 +4512,11 @@ type SubscriptionAddon struct {
 	Translations map[string]Translation `json:"translations,omitempty"`
 	Quantity     int                    `json:"quantity"`
 	// The quantity from the next period on, when it differs; 0 ends the add-on
-	NextQuantity   int   `json:"next_quantity,omitempty"`
-	UnitPriceMinor Int64 `json:"unit_price_minor"`
+	NextQuantity int `json:"next_quantity,omitempty"`
+	// How many more were bought and wait for their invoice to be paid. They, and the limits they add, count from
+	// then on; quantity can be 0 until then
+	WaitingQuantity int   `json:"waiting_quantity,omitempty"`
+	UnitPriceMinor  Int64 `json:"unit_price_minor"`
 	// inclusive: the prices have the tax in them. exclusive (or empty): it is added. One of: , inclusive, exclusive.
 	TaxBehavior string       `json:"tax_behavior,omitempty"`
 	Limits      []AddonLimit `json:"limits,omitempty"`

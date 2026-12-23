@@ -546,7 +546,9 @@ export interface AuditEvent {
 
 export interface BankEntry {
   id: Int64;
-  source: "camt053" | "mt940";
+  /** in for a credit; out for a credit the bank took back */
+  direction: "in" | "out";
+  source: "camt053" | "mt940" | "csv" | "api";
   /** The bank's reference of the credit, or one made of what the statement says about it; the bank_reference of its receipt */
   entry_ref: string;
   booked_at: string;
@@ -557,13 +559,15 @@ export interface BankEntry {
   /** The sender's name, when the statement has it */
   counterparty?: string;
   status: "matched" | "unmatched" | "ignored";
-  /** Why it is unmatched: no_reference, ambiguous, currency_mismatch, group_amount or the key of the refused receipt */
+  /** Why it is unmatched: no_reference, unknown_code, ambiguous, currency_mismatch, other_account, expired, partial, overpaid, no_unique_id, possible_duplicate, reversed or the key of the refused receipt */
   reason?: string;
   /** The invoice it paid, or the one it pointed at when the receipt was refused */
   invoice_id?: string;
   /** The customer whose account it was recorded on */
   customer_external_id?: string;
   actor?: string;
+  /** When the bank took the credit back */
+  reversed_at?: string;
   updated_at: string;
 }
 
@@ -572,8 +576,10 @@ export interface BankStatementImportResult {
   credits: number;
   matched: number;
   unmatched: number;
-  /** Credits kept by an earlier import */
+  /** Movements kept by an earlier import */
   duplicates: number;
+  /** Credits the bank took back; each waits for you */
+  reversed: number;
 }
 
 export interface BankTransferInstructions {
@@ -2682,7 +2688,7 @@ export interface InvoiceSaga {
 
 export interface InvoiceTransfer {
   invoice_id: string;
-  /** none: not charged by bank transfer. pending: waiting for the money (partial receipts included). paid: the receipts reach the total. expired and rejected: given up, dunning applies. */
+  /** none: no bank transfer was started. pending: waiting for the money (partial receipts included). paid: the receipts reach the total. expired and rejected: given up, dunning applies. */
   state: "none" | "pending" | "paid" | "expired" | "rejected";
   reference?: string;
   instructions?: BankTransferInstructions;
@@ -2695,6 +2701,8 @@ export interface InvoiceTransfer {
   expires_at?: string;
   closed_reason?: string;
   receipts: Array<TransferReceipt>;
+  /** Payments of the same invoice another way (a card), beside money that came by transfer: the customer paid twice. Nothing is refunded by itself. */
+  also_paid?: Array<OtherInvoicePayment>;
 }
 
 export interface LinkAffiliatePromotionCodeRequest {
@@ -3531,6 +3539,15 @@ export interface OpenDebt {
   due_on?: string;
   days_overdue?: number;
   issue_time?: string;
+}
+
+export interface OtherInvoicePayment {
+  provider: string;
+  /** The provider's reference of the payment */
+  provider_ref?: string;
+  amount_minor: Int64;
+  currency: string;
+  paid_at: string;
 }
 
 export interface PaidDebt {
@@ -4821,6 +4838,8 @@ export interface SubscriptionAddon {
   quantity: number;
   /** The quantity from the next period on, when it differs; 0 ends the add-on */
   next_quantity?: number;
+  /** How many more were bought and wait for their invoice to be paid. They, and the limits they add, count from then on; quantity can be 0 until then */
+  waiting_quantity?: number;
   unit_price_minor: Int64;
   /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
   tax_behavior?: "" | "inclusive" | "exclusive";

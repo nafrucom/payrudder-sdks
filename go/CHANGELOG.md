@@ -10,6 +10,8 @@ The four SDKs and the command line share one version number and are released tog
 - Webhook events `invoice.payment_failed` (with `next_attempt_at`) and `e_invoice.issued`, `e_invoice.failed` and `e_invoice.cancelled` (`EInvoiceEventData`).
 - A `customer` filter on the lists of store orders and of offers.
 - `order_ref` on the data of `invoice.*` and `payment_link.*` events, and `link_id` on that of `invoice.*`.
+- `direction` and `reversed_at` on bank entries and `reversed` on the result of a statement import: credits the bank took back.
+- `also_paid` on the bank transfer of an invoice: payments of the same invoice another way.
 
 ## [0.2.2] - 2026-11-24
 

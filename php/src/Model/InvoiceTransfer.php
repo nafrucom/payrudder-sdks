@@ -28,6 +28,7 @@ final class InvoiceTransfer implements Model
      * @param string|null $expiresAt
      * @param string|null $closedReason
      * @param list<TransferReceipt>|null $receipts
+     * @param list<OtherInvoicePayment>|null $alsoPaid
      */
     public function __construct(
         public readonly ?string $invoiceId = null,
@@ -42,6 +43,7 @@ final class InvoiceTransfer implements Model
         public readonly ?string $expiresAt = null,
         public readonly ?string $closedReason = null,
         public readonly ?array $receipts = null,
+        public readonly ?array $alsoPaid = null,
     ) {}
 
     /**
@@ -62,6 +64,7 @@ final class InvoiceTransfer implements Model
             expiresAt: Cast::string($data['expires_at'] ?? null),
             closedReason: Cast::string($data['closed_reason'] ?? null),
             receipts: Cast::models(TransferReceipt::class, $data['receipts'] ?? null),
+            alsoPaid: Cast::models(OtherInvoicePayment::class, $data['also_paid'] ?? null),
         );
     }
 
@@ -83,6 +86,7 @@ final class InvoiceTransfer implements Model
             'expires_at' => $this->expiresAt,
             'closed_reason' => $this->closedReason,
             'receipts' => Cast::wire($this->receipts),
+            'also_paid' => Cast::wire($this->alsoPaid),
         ]);
     }
 }

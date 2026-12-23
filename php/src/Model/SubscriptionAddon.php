@@ -21,6 +21,7 @@ final class SubscriptionAddon implements Model
      * @param array<string,mixed>|null $translations
      * @param int|null $quantity
      * @param int|null $nextQuantity
+     * @param int|null $waitingQuantity
      * @param int|null $unitPriceMinor
      * @param SubscriptionAddonTaxBehavior|string|null $taxBehavior
      * @param list<AddonLimit>|null $limits
@@ -31,6 +32,7 @@ final class SubscriptionAddon implements Model
         public readonly ?array $translations = null,
         public readonly ?int $quantity = null,
         public readonly ?int $nextQuantity = null,
+        public readonly ?int $waitingQuantity = null,
         public readonly ?int $unitPriceMinor = null,
         public readonly SubscriptionAddonTaxBehavior|string|null $taxBehavior = null,
         public readonly ?array $limits = null,
@@ -47,6 +49,7 @@ final class SubscriptionAddon implements Model
             translations: Cast::map($data['translations'] ?? null),
             quantity: Cast::int($data['quantity'] ?? null),
             nextQuantity: Cast::int($data['next_quantity'] ?? null),
+            waitingQuantity: Cast::int($data['waiting_quantity'] ?? null),
             unitPriceMinor: Cast::int($data['unit_price_minor'] ?? null),
             taxBehavior: Cast::enum(SubscriptionAddonTaxBehavior::class, $data['tax_behavior'] ?? null),
             limits: Cast::models(AddonLimit::class, $data['limits'] ?? null),
@@ -64,6 +67,7 @@ final class SubscriptionAddon implements Model
             'translations' => Cast::wireMap($this->translations),
             'quantity' => $this->quantity,
             'next_quantity' => $this->nextQuantity,
+            'waiting_quantity' => $this->waitingQuantity,
             'unit_price_minor' => Cast::int64($this->unitPriceMinor),
             'tax_behavior' => Cast::wire($this->taxBehavior),
             'limits' => Cast::wire($this->limits),

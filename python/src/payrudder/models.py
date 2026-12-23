@@ -995,6 +995,7 @@ class SubscriptionAddon(_SubscriptionAddonRequired, total=False):
     """An add-on a subscription has, at the price and with the limits it was bought at"""
     translations: dict[str, Translation]
     next_quantity: int
+    waiting_quantity: int
     tax_behavior: Literal["", "inclusive", "exclusive"]
     limits: list[AddonLimit]
 
@@ -1537,7 +1538,8 @@ class RemindDebtorsResponse(TypedDict, total=False):
 
 class _BankEntryRequired(TypedDict):
     id: int
-    source: Literal["camt053", "mt940"]
+    direction: Literal["in", "out"]
+    source: Literal["camt053", "mt940", "csv", "api"]
     entry_ref: str
     booked_at: str
     amount_minor: int
@@ -1553,6 +1555,7 @@ class BankEntry(_BankEntryRequired, total=False):
     invoice_id: str
     customer_external_id: str
     actor: str
+    reversed_at: str
 
 
 class ListBankEntriesResponse(TypedDict):
@@ -1569,6 +1572,7 @@ class BankStatementImportResult(TypedDict):
     matched: int
     unmatched: int
     duplicates: int
+    reversed: int
 
 
 class AssignBankEntryRequest(TypedDict, total=False):
@@ -3321,6 +3325,17 @@ class TransferReceipt(_TransferReceiptRequired, total=False):
     note: str
 
 
+class _OtherInvoicePaymentRequired(TypedDict):
+    provider: str
+    amount_minor: int
+    currency: str
+    paid_at: str
+
+
+class OtherInvoicePayment(_OtherInvoicePaymentRequired, total=False):
+    provider_ref: str
+
+
 class _InvoiceTransferRequired(TypedDict):
     invoice_id: str
     state: Literal["none", "pending", "paid", "expired", "rejected"]
@@ -3337,6 +3352,7 @@ class InvoiceTransfer(_InvoiceTransferRequired, total=False):
     pending_since: str
     expires_at: str
     closed_reason: str
+    also_paid: list[OtherInvoicePayment]
 
 
 class _ConfirmInvoiceTransferRequestRequired(TypedDict):

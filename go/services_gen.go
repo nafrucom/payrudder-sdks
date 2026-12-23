@@ -4123,10 +4123,14 @@ func (s *SubscriptionsService) GetSubscription(ctx context.Context, id string, o
 // SetSubscriptionAddon: Buy an add-on for a subscription, change how many it has, or remove it (POST
 // /v1/subscriptions/{id}/addons).
 //
-// `quantity` is how many the subscription is to have; 0 removes the add-on. More takes effect at once and the
-// days left of the paid period are invoiced; fewer, or none, takes effect when that period ends and moves no
-// money. In a trial both are at once and free. `preview` only works out what it does. Sends
-// `subscription.updated`. 409 for a subscription that takes no add-ons (`plans.addon.needs_advance`: Payrudder
+// `quantity` is how many the subscription is to have; 0 removes the add-on. More is invoiced for the days left
+// of the paid period and counts, with the limits it adds, once that invoice is paid: until then it is the
+// add-on's `waiting_quantity`, and a purchase nobody pays for within 24 hours is dropped and its invoice voided
+// (by bank transfer: within the transfer time the customer was told). With nothing to pay it counts at once.
+// Fewer, or none, takes effect when the period ends and moves no money. In a trial both are at once and free.
+// `preview` only works out what it does. Sends `subscription.updated` when what the subscription has changes,
+// so for a purchase with its payment. 409 while an earlier purchase of the add-on waits for its payment
+// (`plans.addon.waiting`), for a subscription that takes no add-ons (`plans.addon.needs_advance`: Payrudder
 // does not invoice it in advance), an add-on that is not sold with its plan (`plans.addon.not_offered`) or has
 // no price in its currency and interval (`plans.addon.no_price`), and an internal plan.
 func (s *SubscriptionsService) SetSubscriptionAddon(ctx context.Context, id string, req *SetSubscriptionAddonRequest, opts ...RequestOption) (*SetSubscriptionAddonResponse, error) {
