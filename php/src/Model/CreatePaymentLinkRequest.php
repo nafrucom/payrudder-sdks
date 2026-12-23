@@ -9,6 +9,7 @@ namespace Payrudder\Model;
 use Payrudder\Contract\RequestBody;
 use Payrudder\Enum\CreatePaymentLinkRequestKind;
 use Payrudder\Enum\CreatePaymentLinkRequestRequiredContractsItem;
+use Payrudder\Enum\CreatePaymentLinkRequestTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -34,6 +35,7 @@ final class CreatePaymentLinkRequest implements RequestBody
      * @param list<LinkItem>|null $items
      * @param string|null $customerEmail
      * @param string|null $orderRef
+     * @param CreatePaymentLinkRequestTaxBehavior|string|null $taxBehavior
      * @param LinkBuyer|null $buyer
      * @param AddressInput|null $shippingAddress
      */
@@ -55,6 +57,7 @@ final class CreatePaymentLinkRequest implements RequestBody
         public readonly ?array $items = null,
         public readonly ?string $customerEmail = null,
         public readonly ?string $orderRef = null,
+        public readonly CreatePaymentLinkRequestTaxBehavior|string|null $taxBehavior = null,
         public readonly ?LinkBuyer $buyer = null,
         public readonly ?AddressInput $shippingAddress = null,
     ) {}
@@ -82,6 +85,7 @@ final class CreatePaymentLinkRequest implements RequestBody
             'items' => Cast::wire($this->items),
             'customer_email' => $this->customerEmail,
             'order_ref' => $this->orderRef,
+            'tax_behavior' => Cast::wire($this->taxBehavior),
             'buyer' => Cast::wire($this->buyer),
             'shipping_address' => Cast::wire($this->shippingAddress),
         ]);

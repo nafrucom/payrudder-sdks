@@ -67,7 +67,7 @@ describe("SDK stays in sync with api/openapi/v1.yaml", () => {
     for (const [rel, content] of Object.entries(files)) {
       expect(readFileSync(resolve(root, rel), "utf8"), rel).toBe(content);
     }
-  });
+  }, 30_000); // formats every generated file, which takes several seconds on a slow machine
 
   it("webhook event types equal the spec enum and docs/16-webhooks.md", () => {
     const sdk = Object.values(WebhookEventTypes).filter((t) => t !== "ping");

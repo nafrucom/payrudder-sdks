@@ -3,6 +3,7 @@ import { paginate } from "../pagination";
 import type { RequestOptions, Transport } from "../transport";
 import { EventsResource } from "../events";
 import {
+  AddonsResource,
   AffiliatesResource,
   AnalyticsResource,
   AssetsResource,
@@ -19,6 +20,7 @@ import {
   CreditPacksResource,
   CreditsResource,
   CustomersResource,
+  DebtsResource,
   DisputesResource,
   DunningSettingsResource,
   EInvoicesResource,
@@ -28,8 +30,10 @@ import {
   MailSettingsResource,
   MailSuppressionsResource,
   MetersResource,
+  OffersResource,
   PaymentLinksResource,
   PaymentsResource,
+  PlanCategoriesResource,
   PlansResource,
   PriceChangesResource,
   PromotionCodesResource,
@@ -46,11 +50,15 @@ import {
   WebhookEndpointsResource,
 } from "./resources";
 import type {
+  AccountLineList,
   CreditHoldPage,
   CreditLedgerPage,
+  DebtImportList,
+  DebtImportRowList,
   EInvoiceList,
   GetPriceChangeQuery,
   GetPriceChangeResponse,
+  ListAccountLinesQuery,
   ListAffiliateCommissionsQuery,
   ListAffiliateCommissionsResponse,
   ListAffiliateJournalQuery,
@@ -75,6 +83,10 @@ import type {
   ListCreditNotesResponse,
   ListCustomersQuery,
   ListCustomersResponse,
+  ListDebtImportRowsQuery,
+  ListDebtImportsQuery,
+  ListDebtorsQuery,
+  ListDebtorsResponse,
   ListEInvoicesQuery,
   ListInvoicesQuery,
   ListInvoicesResponse,
@@ -82,6 +94,7 @@ import type {
   ListMailMessagesResponse,
   ListMailSuppressionsQuery,
   ListMailSuppressionsResponse,
+  ListOffersQuery,
   ListPaymentLinksQuery,
   ListPaymentLinksResponse,
   ListPaymentsQuery,
@@ -95,6 +108,7 @@ import type {
   ListSubscriptionsResponse,
   ListWebhookDeliveriesQuery,
   ListWebhookDeliveriesResponse,
+  OfferList,
   StoreOrderList,
 } from "./types";
 
@@ -150,10 +164,50 @@ export class Paginators {
     );
   }
 
+  listAccountLines(externalId: string, query?: ListAccountLinesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<AccountLineList["lines"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.customers.listAccountLines(externalId, q, options),
+      (page) => page.lines,
+      query,
+    );
+  }
+
+  listDebtors(query?: ListDebtorsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListDebtorsResponse["debtors"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.debts.listDebtors(q, options),
+      (page) => page.debtors,
+      query,
+    );
+  }
+
+  listDebtImports(query?: ListDebtImportsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<DebtImportList["imports"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.debts.listDebtImports(q, options),
+      (page) => page.imports,
+      query,
+    );
+  }
+
+  listDebtImportRows(id: string, query?: ListDebtImportRowsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<DebtImportRowList["rows"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.debts.listDebtImportRows(id, q, options),
+      (page) => page.rows,
+      query,
+    );
+  }
+
   listStoreOrders(query?: ListStoreOrdersQuery, options?: RequestOptions): AsyncGenerator<NonNullable<StoreOrderList["orders"]>[number], void, undefined> {
     return paginate(
       (q) => this.r.store.listStoreOrders(q, options),
       (page) => page.orders,
+      query,
+    );
+  }
+
+  listOffers(query?: ListOffersQuery, options?: RequestOptions): AsyncGenerator<NonNullable<OfferList["offers"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.offers.listOffers(q, options),
+      (page) => page.offers,
       query,
     );
   }
@@ -305,6 +359,7 @@ export class Paginators {
 
 /** The resource namespaces of the client; `Payrudder` extends it. */
 export abstract class PayrudderResources {
+  readonly addons: AddonsResource;
   readonly affiliates: AffiliatesResource;
   readonly analytics: AnalyticsResource;
   readonly assets: AssetsResource;
@@ -321,6 +376,7 @@ export abstract class PayrudderResources {
   readonly creditPacks: CreditPacksResource;
   readonly credits: CreditsResource;
   readonly customers: CustomersResource;
+  readonly debts: DebtsResource;
   readonly disputes: DisputesResource;
   readonly dunningSettings: DunningSettingsResource;
   readonly eInvoices: EInvoicesResource;
@@ -331,8 +387,10 @@ export abstract class PayrudderResources {
   readonly mailSettings: MailSettingsResource;
   readonly mailSuppressions: MailSuppressionsResource;
   readonly meters: MetersResource;
+  readonly offers: OffersResource;
   readonly paymentLinks: PaymentLinksResource;
   readonly payments: PaymentsResource;
+  readonly planCategories: PlanCategoriesResource;
   readonly plans: PlansResource;
   readonly priceChanges: PriceChangesResource;
   readonly promotionCodes: PromotionCodesResource;
@@ -351,6 +409,7 @@ export abstract class PayrudderResources {
   readonly paginate: Paginators;
 
   constructor(t: Transport) {
+    this.addons = new AddonsResource(t);
     this.affiliates = new AffiliatesResource(t);
     this.analytics = new AnalyticsResource(t);
     this.assets = new AssetsResource(t);
@@ -367,6 +426,7 @@ export abstract class PayrudderResources {
     this.creditPacks = new CreditPacksResource(t);
     this.credits = new CreditsResource(t);
     this.customers = new CustomersResource(t);
+    this.debts = new DebtsResource(t);
     this.disputes = new DisputesResource(t);
     this.dunningSettings = new DunningSettingsResource(t);
     this.eInvoices = new EInvoicesResource(t);
@@ -377,8 +437,10 @@ export abstract class PayrudderResources {
     this.mailSettings = new MailSettingsResource(t);
     this.mailSuppressions = new MailSuppressionsResource(t);
     this.meters = new MetersResource(t);
+    this.offers = new OffersResource(t);
     this.paymentLinks = new PaymentLinksResource(t);
     this.payments = new PaymentsResource(t);
+    this.planCategories = new PlanCategoriesResource(t);
     this.plans = new PlansResource(t);
     this.priceChanges = new PriceChangesResource(t);
     this.promotionCodes = new PromotionCodesResource(t);

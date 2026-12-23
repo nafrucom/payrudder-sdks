@@ -10,6 +10,14 @@ use Generator;
 use Payrudder\Exception\PayrudderException;
 use Payrudder\Internal\AbstractResource;
 use Payrudder\Internal\Cast;
+use Payrudder\Model\AccountEntry;
+use Payrudder\Model\AccountLine;
+use Payrudder\Model\AccountLineList;
+use Payrudder\Model\AccountPayment;
+use Payrudder\Model\AccountPaymentLink;
+use Payrudder\Model\AccountStatement;
+use Payrudder\Model\AccountStatementFile;
+use Payrudder\Model\AddAccountEntryRequest;
 use Payrudder\Model\AddressInput;
 use Payrudder\Model\AttributeCustomerRequest;
 use Payrudder\Model\AttributeCustomerResponse;
@@ -18,6 +26,7 @@ use Payrudder\Model\ConnectCustomerRequest;
 use Payrudder\Model\ConnectCustomerResponse;
 use Payrudder\Model\ContractAcceptance;
 use Payrudder\Model\ContractWithdrawal;
+use Payrudder\Model\CreateAccountPaymentLinkRequest;
 use Payrudder\Model\CreateContractWithdrawalRequest;
 use Payrudder\Model\CreateCustomerRequest;
 use Payrudder\Model\CreatePaymentMethodSetupRequest;
@@ -35,6 +44,7 @@ use Payrudder\Model\CreditReserveInput;
 use Payrudder\Model\CreditResult;
 use Payrudder\Model\Customer;
 use Payrudder\Model\CustomerAccess;
+use Payrudder\Model\CustomerAccount;
 use Payrudder\Model\CustomerBlockAppeal;
 use Payrudder\Model\CustomerCards;
 use Payrudder\Model\CustomerContact;
@@ -58,9 +68,12 @@ use Payrudder\Model\ListCustomersResponse;
 use Payrudder\Model\ListEntitlementOverridesResponse;
 use Payrudder\Model\ListEntitlementsResponse;
 use Payrudder\Model\PaymentMethodSetup;
+use Payrudder\Model\RecordAccountPaymentRequest;
 use Payrudder\Model\RecordContractAcceptanceRequest;
 use Payrudder\Model\RecordContractAcceptanceResponse;
 use Payrudder\Model\RevokePortalLinksResponse;
+use Payrudder\Model\SendAccountStatementRequest;
+use Payrudder\Model\SendAccountStatementResponse;
 use Payrudder\Model\SetCustomerMemberRequest;
 use Payrudder\Model\SetPaymentMethodRequest;
 use Payrudder\Model\UpcomingInvoice;
@@ -613,6 +626,180 @@ final class CustomersResource extends AbstractResource
     public function makeCustomerOwner(string $externalId, string $memberId, ?RequestOptions $options = null): CustomerMember
     {
         return CustomerMember::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/members/' . rawurlencode($memberId) . '/make-owner', [], null, $options));
+    }
+
+    /**
+     * A customer's account (GET /v1/customers/{external_id}/account).
+     *
+     * @param string $externalId
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getCustomerAccount(string $externalId, ?RequestOptions $options = null): CustomerAccount
+    {
+        return CustomerAccount::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account', [], null, $options));
+    }
+
+    /**
+     * The lines of a customer's account (GET /v1/customers/{external_id}/account/lines).
+     *
+     * @param string $externalId
+     * @param string|null $currency
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listAccountLines(string $externalId, ?string $currency = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): AccountLineList
+    {
+        return AccountLineList::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/lines', ['currency' => $currency, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
+    }
+
+    /**
+     * Walks every page of listAccountLines, yielding one response per page. A page token passed in starts the walk there.
+     *
+     * @param string $externalId
+     * @param string|null $currency
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, AccountLineList>
+     */
+    public function listAccountLinesPages(string $externalId, ?string $currency = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        do {
+            $page = $this->listAccountLines(externalId: $externalId, currency: $currency, pageSize: $pageSize, pageToken: $pageToken, options: $options);
+            yield $page;
+            $pageToken = $page->nextPageToken;
+        } while ($pageToken !== null && $pageToken !== '');
+    }
+
+    /**
+     * Walks every page of listAccountLines and yields the items one by one.
+     *
+     * @param string $externalId
+     * @param string|null $currency
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, AccountLine>
+     */
+    public function listAccountLinesIterator(string $externalId, ?string $currency = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        foreach ($this->listAccountLinesPages(externalId: $externalId, currency: $currency, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
+            foreach ($page->lines ?? [] as $item) {
+                yield $item;
+            }
+        }
+    }
+
+    /**
+     * Record an opening balance or a correction (POST /v1/customers/{external_id}/account/entries).
+     *
+     * @param string $externalId
+     * @param AddAccountEntryRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function addAccountEntry(string $externalId, AddAccountEntryRequest|array $body, ?RequestOptions $options = null): AccountEntry
+    {
+        return AccountEntry::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/entries', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Record money received outside a provider (POST /v1/customers/{external_id}/account/payments).
+     *
+     * @param string $externalId
+     * @param RecordAccountPaymentRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function recordAccountPayment(string $externalId, RecordAccountPaymentRequest|array $body, ?RequestOptions $options = null): AccountPayment
+    {
+        return AccountPayment::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/payments', [], Cast::body($body), $options));
+    }
+
+    /**
+     * The receipt of a payment on the account (GET /v1/customers/{external_id}/account/payments/{id}/receipt).
+     *
+     * @param string $externalId
+     * @param string $id
+     * @param string|null $locale
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function downloadAccountReceipt(string $externalId, string $id, ?string $locale = null, ?RequestOptions $options = null): AccountStatementFile
+    {
+        return AccountStatementFile::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/payments/' . rawurlencode($id) . '/receipt', ['locale' => $locale], null, $options));
+    }
+
+    /**
+     * A link to pay what a customer owes (POST /v1/customers/{external_id}/account/payment-links).
+     *
+     * @param string $externalId
+     * @param CreateAccountPaymentLinkRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function createAccountPaymentLink(string $externalId, CreateAccountPaymentLinkRequest|array|null $body = null, ?RequestOptions $options = null): AccountPaymentLink
+    {
+        return AccountPaymentLink::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/payment-links', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * The statement of a customer's account (GET /v1/customers/{external_id}/account/statement).
+     *
+     * @param string $externalId
+     * @param string|null $from
+     * @param string|null $to
+     * @param string|null $currency
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getAccountStatement(string $externalId, ?string $from = null, ?string $to = null, ?string $currency = null, ?RequestOptions $options = null): AccountStatement
+    {
+        return AccountStatement::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/statement', ['from' => $from, 'to' => $to, 'currency' => $currency], null, $options));
+    }
+
+    /**
+     * The statement as a file (GET /v1/customers/{external_id}/account/statement/file).
+     *
+     * @param string $externalId
+     * @param string $format
+     * @param string|null $locale
+     * @param string|null $from
+     * @param string|null $to
+     * @param string|null $currency
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function downloadAccountStatement(string $externalId, string $format, ?string $locale = null, ?string $from = null, ?string $to = null, ?string $currency = null, ?RequestOptions $options = null): AccountStatementFile
+    {
+        return AccountStatementFile::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/statement/file', ['format' => $format, 'locale' => $locale, 'from' => $from, 'to' => $to, 'currency' => $currency], null, $options));
+    }
+
+    /**
+     * Mail the customer their statement (POST /v1/customers/{external_id}/account/statement/send).
+     *
+     * @param string $externalId
+     * @param SendAccountStatementRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function sendAccountStatement(string $externalId, SendAccountStatementRequest|array|null $body = null, ?RequestOptions $options = null): SendAccountStatementResponse
+    {
+        return SendAccountStatementResponse::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/statement/send', [], $body === null ? null : Cast::body($body), $options));
     }
 
     /**

@@ -25,6 +25,7 @@ final class PaymentLinkEventData implements EventData
         public readonly ?bool $singleUse = null,
         public readonly ?string $expiresAt = null,
         public readonly ?int $paidCount = null,
+        public readonly ?string $orderRef = null,
     ) {}
 
     /**
@@ -45,6 +46,7 @@ final class PaymentLinkEventData implements EventData
             singleUse: Cast::bool($data['single_use'] ?? null),
             expiresAt: Cast::string($data['expires_at'] ?? null),
             paidCount: Cast::int($data['paid_count'] ?? null),
+            orderRef: Cast::string($data['order_ref'] ?? null),
         );
     }
 }

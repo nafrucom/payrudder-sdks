@@ -9,6 +9,7 @@ namespace Payrudder\Model;
 use Payrudder\Contract\Model;
 use Payrudder\Enum\ChangeQuoteInterval;
 use Payrudder\Enum\ChangeQuoteProration;
+use Payrudder\Enum\ChangeQuoteTaxBehavior;
 use Payrudder\Enum\ChangeQuoteTiming;
 use Payrudder\Internal\Cast;
 
@@ -33,6 +34,13 @@ final class ChangeQuote implements Model
      * @param int|null $planVersion
      * @param ChangeQuoteInterval|string|null $interval
      * @param int|null $quantity
+     * @param ChangeQuoteTaxBehavior|string|null $taxBehavior
+     * @param string|null $taxName
+     * @param int|null $taxRateBps
+     * @param int|null $taxMinor
+     * @param int|null $totalMinor
+     * @param list<AddonLine>|null $addons
+     * @param list<SubscriptionAddon>|null $endingAddons
      */
     public function __construct(
         public readonly ChangeQuoteTiming|string|null $timing = null,
@@ -50,6 +58,13 @@ final class ChangeQuote implements Model
         public readonly ?int $planVersion = null,
         public readonly ChangeQuoteInterval|string|null $interval = null,
         public readonly ?int $quantity = null,
+        public readonly ChangeQuoteTaxBehavior|string|null $taxBehavior = null,
+        public readonly ?string $taxName = null,
+        public readonly ?int $taxRateBps = null,
+        public readonly ?int $taxMinor = null,
+        public readonly ?int $totalMinor = null,
+        public readonly ?array $addons = null,
+        public readonly ?array $endingAddons = null,
     ) {}
 
     /**
@@ -73,6 +88,13 @@ final class ChangeQuote implements Model
             planVersion: Cast::int($data['plan_version'] ?? null),
             interval: Cast::enum(ChangeQuoteInterval::class, $data['interval'] ?? null),
             quantity: Cast::int($data['quantity'] ?? null),
+            taxBehavior: Cast::enum(ChangeQuoteTaxBehavior::class, $data['tax_behavior'] ?? null),
+            taxName: Cast::string($data['tax_name'] ?? null),
+            taxRateBps: Cast::int($data['tax_rate_bps'] ?? null),
+            taxMinor: Cast::int($data['tax_minor'] ?? null),
+            totalMinor: Cast::int($data['total_minor'] ?? null),
+            addons: Cast::models(AddonLine::class, $data['addons'] ?? null),
+            endingAddons: Cast::models(SubscriptionAddon::class, $data['ending_addons'] ?? null),
         );
     }
 
@@ -97,6 +119,13 @@ final class ChangeQuote implements Model
             'plan_version' => $this->planVersion,
             'interval' => Cast::wire($this->interval),
             'quantity' => $this->quantity,
+            'tax_behavior' => Cast::wire($this->taxBehavior),
+            'tax_name' => $this->taxName,
+            'tax_rate_bps' => $this->taxRateBps,
+            'tax_minor' => Cast::int64($this->taxMinor),
+            'total_minor' => Cast::int64($this->totalMinor),
+            'addons' => Cast::wire($this->addons),
+            'ending_addons' => Cast::wire($this->endingAddons),
         ]);
     }
 }

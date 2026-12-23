@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\RequestBody;
+use Payrudder\Enum\TaxRatesInputTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -16,9 +17,11 @@ final class TaxRatesInput implements RequestBody
 {
     /**
      * @param list<TaxRatesInputRatesItem>|null $rates
+     * @param TaxRatesInputTaxBehavior|string|null $taxBehavior
      */
     public function __construct(
         public readonly ?array $rates = null,
+        public readonly TaxRatesInputTaxBehavior|string|null $taxBehavior = null,
     ) {}
 
     /**
@@ -28,6 +31,7 @@ final class TaxRatesInput implements RequestBody
     {
         return Cast::compact([
             'rates' => Cast::wire($this->rates),
+            'tax_behavior' => Cast::wire($this->taxBehavior),
         ]);
     }
 }

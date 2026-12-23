@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\TaxRatesTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -16,9 +17,11 @@ final class TaxRates implements Model
 {
     /**
      * @param list<TaxRatesRatesItem>|null $rates
+     * @param TaxRatesTaxBehavior|string|null $taxBehavior
      */
     public function __construct(
         public readonly ?array $rates = null,
+        public readonly TaxRatesTaxBehavior|string|null $taxBehavior = null,
     ) {}
 
     /**
@@ -28,6 +31,7 @@ final class TaxRates implements Model
     {
         return new static(
             rates: Cast::models(TaxRatesRatesItem::class, $data['rates'] ?? null),
+            taxBehavior: Cast::enum(TaxRatesTaxBehavior::class, $data['tax_behavior'] ?? null),
         );
     }
 
@@ -38,6 +42,7 @@ final class TaxRates implements Model
     {
         return Cast::compact([
             'rates' => Cast::wire($this->rates),
+            'tax_behavior' => Cast::wire($this->taxBehavior),
         ]);
     }
 }

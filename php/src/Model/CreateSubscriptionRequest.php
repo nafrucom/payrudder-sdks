@@ -28,6 +28,7 @@ final class CreateSubscriptionRequest implements RequestBody
      * @param string|null $couponCode
      * @param int|null $quantity
      * @param CreateSubscriptionRequestFeeTiming|string|null $feeTiming
+     * @param list<CreateSubscriptionRequestAddonsItem>|null $addons
      */
     public function __construct(
         public readonly string $customerExternalId,
@@ -41,6 +42,7 @@ final class CreateSubscriptionRequest implements RequestBody
         public readonly ?string $couponCode = null,
         public readonly ?int $quantity = null,
         public readonly CreateSubscriptionRequestFeeTiming|string|null $feeTiming = null,
+        public readonly ?array $addons = null,
     ) {}
 
     /**
@@ -60,6 +62,7 @@ final class CreateSubscriptionRequest implements RequestBody
             'coupon_code' => $this->couponCode,
             'quantity' => $this->quantity,
             'fee_timing' => Cast::wire($this->feeTiming),
+            'addons' => Cast::wire($this->addons),
         ]);
     }
 }

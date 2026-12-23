@@ -50,7 +50,7 @@ final class PlansResource extends AbstractResource
     }
 
     /**
-     * Hide or list a plan, or name it in other languages (PATCH /v1/plans/{code}).
+     * Change a plan's code, hide or list it, make it internal, or name it in other languages (PATCH /v1/plans/{code}).
      *
      * @param string $code
      * @param UpdatePlanRequest|array<string,mixed> $body

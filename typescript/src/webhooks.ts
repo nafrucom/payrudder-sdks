@@ -5,8 +5,12 @@ import type { Int64 } from "./int64";
 export const WebhookEventTypes = {
   InvoiceFinalized: "invoice.finalized",
   InvoicePaid: "invoice.paid",
+  InvoicePaymentFailed: "invoice.payment_failed",
   InvoiceVoided: "invoice.voided",
   InvoiceUncollectible: "invoice.uncollectible",
+  EInvoiceIssued: "e_invoice.issued",
+  EInvoiceFailed: "e_invoice.failed",
+  EInvoiceCancelled: "e_invoice.cancelled",
   CreditNoteCreated: "credit_note.created",
   CreditNoteRefunded: "credit_note.refunded",
   CreditNoteRefundFailed: "credit_note.refund_failed",
@@ -25,6 +29,32 @@ export const WebhookEventTypes = {
   PaymentLinkPaid: "payment_link.paid",
   PaymentLinkExpired: "payment_link.expired",
   PaymentDisputed: "payment.disputed",
+  StoreOrderPlaced: "store_order.placed",
+  StoreOrderPaid: "store_order.paid",
+  StoreOrderPreparing: "store_order.preparing",
+  StoreOrderShipped: "store_order.shipped",
+  StoreOrderTrackingChanged: "store_order.tracking_changed",
+  StoreOrderDelivered: "store_order.delivered",
+  StoreOrderCancelled: "store_order.cancelled",
+  StoreOrderExpired: "store_order.expired",
+  StoreOrderReturnAsked: "store_order.return_asked",
+  StoreOrderReturnAccepted: "store_order.return_accepted",
+  StoreOrderReturnRefused: "store_order.return_refused",
+  StoreOrderReturnReceived: "store_order.return_received",
+  StoreOrderRefunded: "store_order.refunded",
+  StoreOrderRefundFailed: "store_order.refund_failed",
+  OfferSent: "offer.sent",
+  OfferSeen: "offer.seen",
+  OfferAccepted: "offer.accepted",
+  OfferDeclined: "offer.declined",
+  OfferExpired: "offer.expired",
+  OfferDepositPaid: "offer.deposit_paid",
+  OfferWorkDone: "offer.work_done",
+  OfferRestDue: "offer.rest_due",
+  OfferPaid: "offer.paid",
+  OfferCancelled: "offer.cancelled",
+  OfferRefunded: "offer.refunded",
+  OfferRefundFailed: "offer.refund_failed",
   CreditsPurchased: "credits.purchased",
   CreditsLow: "credits.low",
   CreditsOverQuota: "credits.over_quota",
@@ -59,6 +89,30 @@ export interface InvoiceEventData {
   tax_minor?: Int64;
   /** `invoice.paid` only: the total less its TAX lines. */
   net_minor?: Int64;
+  /** Your order number, and the payment link the invoice came from: set when the link has an `order_ref`. */
+  order_ref?: string;
+  link_id?: string;
+  /** `invoice.payment_failed` only: when the charge is tried again by itself (RFC 3339); absent when the customer has to pay, or when it was the last try. */
+  next_attempt_at?: string;
+}
+
+/** `e_invoice.*`: what became of a legal e-document. Read it with `getEInvoice`. */
+export interface EInvoiceEventData {
+  e_invoice_id: string;
+  kind: "invoice" | "credit_note";
+  invoice_id: string;
+  credit_note_id?: string;
+  /** Payrudder's invoice or credit note number. */
+  number: string;
+  status: "issued" | "failed" | "cancelled";
+  /** `e-fatura`, `e-arsiv`, `peppol`, or empty until known. */
+  document_type: string;
+  provider: string;
+  environment: string;
+  /** The number of the legal document; empty when it was never issued. */
+  legal_number: string;
+  /** `e_invoice.failed` only. */
+  error_key?: string;
 }
 
 export interface CreditNoteEventData {
@@ -97,6 +151,46 @@ export interface PaymentLinkEventData {
   single_use?: boolean;
   expires_at?: string;
   paid_count?: number;
+  /** `payment_link.paid` only, when the link has one: your order number. */
+  order_ref?: string;
+}
+
+/** One step of a store order. Read the buyer, the address and the items with `client.store.getStoreOrder`. */
+export interface StoreOrderEventData {
+  order_id: string;
+  order_number: string;
+  /** Where the order stood after the step. */
+  status: string;
+  /** Its payment link: the `link_id` of `payment_link.paid` and `invoice.paid`. */
+  link_id: string;
+  /** Your customer, when you made the order; empty for one placed in the store. */
+  customer_external_id: string;
+  currency: string;
+  total_minor: Int64;
+  /** The return the step is about (`store_order.return_*`). */
+  return_id?: string;
+  /** What was given back (`store_order.refunded`, `store_order.refund_failed`). */
+  amount_minor?: Int64;
+  carrier?: string;
+  tracking?: string;
+  tracking_url?: string;
+  note?: string;
+}
+
+/** One step of an offer. Read the customer, the items and the invoices with `client.offers.getOffer`. */
+export interface OfferEventData {
+  offer_id: string;
+  offer_number: string;
+  /** Where the offer stood after the step. */
+  status: string;
+  /** May be empty until somebody accepts an offer made to a name. */
+  customer_external_id: string;
+  currency: string;
+  total_minor: Int64;
+  deposit_minor: Int64;
+  /** What was paid, is due now or was given back, by the event's type. */
+  amount_minor?: Int64;
+  note?: string;
 }
 
 export interface CreditsPurchasedEventData {
@@ -290,7 +384,7 @@ interface Envelope<T extends WebhookEventType, D> {
   data: D;
 }
 
-type InvoiceTypes = "invoice.finalized" | "invoice.paid" | "invoice.voided" | "invoice.uncollectible";
+type InvoiceTypes = "invoice.finalized" | "invoice.paid" | "invoice.payment_failed" | "invoice.voided" | "invoice.uncollectible";
 type CreditNoteTypes = "credit_note.created" | "credit_note.refunded" | "credit_note.refund_failed";
 type SubscriptionTypes =
   | "subscription.created"
@@ -305,6 +399,8 @@ type SubscriptionTypes =
   | "subscription.trial_will_end"
   | "subscription.updated";
 type PaymentLinkTypes = "payment_link.created" | "payment_link.paid" | "payment_link.expired";
+type StoreOrderTypes = Extract<WebhookEventType, `store_order.${string}`>;
+type OfferTypes = Extract<WebhookEventType, `offer.${string}`>;
 type CustomerTypes = "customer.blocked" | "customer.unblocked";
 type CampaignTypes = "campaign.started" | "campaign.ended";
 
@@ -316,10 +412,13 @@ type Distribute<T extends WebhookEventType, D> = T extends WebhookEventType ? En
  */
 export type WebhookEvent =
   | Distribute<InvoiceTypes, InvoiceEventData>
+  | Distribute<Extract<WebhookEventType, `e_invoice.${string}`>, EInvoiceEventData>
   | Distribute<CreditNoteTypes, CreditNoteEventData>
   | Distribute<SubscriptionTypes, SubscriptionEventData>
   | Distribute<PaymentLinkTypes, PaymentLinkEventData>
   | Envelope<"payment.disputed", PaymentDisputedEventData>
+  | Distribute<StoreOrderTypes, StoreOrderEventData>
+  | Distribute<OfferTypes, OfferEventData>
   | Envelope<"credits.purchased", CreditsPurchasedEventData>
   | Envelope<"credits.low", CreditsLowEventData>
   | Envelope<"credits.over_quota", CreditsOverQuotaEventData>

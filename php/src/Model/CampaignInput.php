@@ -32,6 +32,7 @@ final class CampaignInput implements RequestBody
      * @param int|null $maxRedemptions
      * @param bool|null $firstPurchaseOnly
      * @param bool|null $onePerCustomer
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly string $name,
@@ -49,6 +50,7 @@ final class CampaignInput implements RequestBody
         public readonly ?int $maxRedemptions = null,
         public readonly ?bool $firstPurchaseOnly = null,
         public readonly ?bool $onePerCustomer = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -72,6 +74,7 @@ final class CampaignInput implements RequestBody
             'max_redemptions' => $this->maxRedemptions,
             'first_purchase_only' => $this->firstPurchaseOnly,
             'one_per_customer' => $this->onePerCustomer,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

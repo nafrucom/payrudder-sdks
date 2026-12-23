@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\RequestBody;
+use Payrudder\Enum\PublishPlanVersionRequestTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -25,6 +26,7 @@ final class PublishPlanVersionRequest implements RequestBody
      * @param list<EntitlementInput>|null $trialEntitlements
      * @param int|null $includedCredits
      * @param int|null $creditRolloverCap
+     * @param PublishPlanVersionRequestTaxBehavior|string|null $taxBehavior
      */
     public function __construct(
         public readonly ?int $baseFeeMinor = null,
@@ -37,6 +39,7 @@ final class PublishPlanVersionRequest implements RequestBody
         public readonly ?array $trialEntitlements = null,
         public readonly ?int $includedCredits = null,
         public readonly ?int $creditRolloverCap = null,
+        public readonly PublishPlanVersionRequestTaxBehavior|string|null $taxBehavior = null,
     ) {}
 
     /**
@@ -55,6 +58,7 @@ final class PublishPlanVersionRequest implements RequestBody
             'trial_entitlements' => Cast::wire($this->trialEntitlements),
             'included_credits' => Cast::int64($this->includedCredits),
             'credit_rollover_cap' => Cast::int64($this->creditRolloverCap),
+            'tax_behavior' => Cast::wire($this->taxBehavior),
         ]);
     }
 }

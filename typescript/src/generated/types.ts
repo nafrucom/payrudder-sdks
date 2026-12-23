@@ -19,6 +19,131 @@ export interface AccessNotice {
   at: string | null;
 }
 
+/** What is open, by how many days ago it was due */
+export interface AccountAgeing {
+  not_due_minor?: Int64;
+  days_1_30_minor?: Int64;
+  days_31_60_minor?: Int64;
+  days_61_90_minor?: Int64;
+  days_over_90_minor?: Int64;
+}
+
+export interface AccountBalance {
+  currency?: string;
+  currency_exponent?: number;
+  /** Above 0: the customer owes it. Below 0: they have it to their credit */
+  balance_minor?: Int64;
+  /** The sum of the open debts */
+  open_minor?: Int64;
+  overdue_minor?: Int64;
+  /** Credit no debt has used yet */
+  credit_minor?: Int64;
+  ageing?: AccountAgeing;
+}
+
+export interface AccountEntry {
+  id?: string;
+  kind?: "opening" | "correction";
+  amount_minor?: Int64;
+  currency?: string;
+  reason?: string;
+  entry_time?: string;
+  created_by?: string;
+  create_time?: string;
+  /** The debt an amount above 0 made */
+  invoice_id?: string;
+}
+
+export interface AccountLine {
+  at?: string;
+  /** claim: a debt brought in from elsewhere. credit: credit the customer was given (a re-rating, a plan change) */
+  kind?: "invoice" | "claim" | "opening" | "correction" | "payment" | "credit_note" | "refund" | "cancelled" | "credit";
+  id?: string;
+  /** The invoice or debt it is about; absent when it is about the account as a whole */
+  invoice_id?: string;
+  number?: string;
+  description?: string;
+  /** Above 0: the customer owes this much more. Below 0: this much less */
+  amount_minor?: Int64;
+  /** The balance after the line */
+  balance_minor?: Int64;
+  due_on?: string;
+  /** Of a payment: online, bank_transfer, cash or other */
+  method?: string;
+}
+
+export interface AccountLineList {
+  currency?: string;
+  lines?: Array<AccountLine>;
+  next_page_token?: string;
+}
+
+export interface AccountPayment {
+  id?: string;
+  /** The number of its receipt */
+  number?: string;
+  customer_external_id?: string;
+  method?: "cash" | "bank_transfer" | "other" | "online";
+  amount_minor?: Int64;
+  currency?: string;
+  received_time?: string;
+  reference?: string;
+  note?: string;
+  recorded_by?: string;
+  create_time?: string;
+  /** The debts it paid */
+  paid?: Array<PaidDebt>;
+  /** What is left of it as the customer's credit */
+  credit_minor?: Int64;
+}
+
+export interface AccountPaymentLink {
+  url?: string;
+  expires_at?: string;
+  amount_minor?: Int64;
+  currency?: string;
+}
+
+export interface AccountStatement {
+  customer_external_id?: string;
+  customer_name?: string;
+  seller_name?: string;
+  currency?: string;
+  currency_exponent?: number;
+  from?: string;
+  to?: string;
+  opening_minor?: Int64;
+  closing_minor?: Int64;
+  /** What was added to the balance */
+  debit_minor?: Int64;
+  /** What was taken off it */
+  credit_minor?: Int64;
+  lines?: Array<AccountLine>;
+  time_zone?: string;
+}
+
+export interface AccountStatementFile {
+  filename?: string;
+  content_type?: string;
+  /** The file in base64 */
+  content?: string;
+}
+
+export interface AddAccountEntryRequest {
+  /** Made by the caller: the same id again returns the entry that was recorded (`409 billing.collections.entry_reused` with other values) */
+  id: string;
+  kind: "opening" | "correction";
+  /** Above 0: the customer owes it. Below 0: it is in their favour */
+  amount_minor: Int64Input;
+  /** The environment's own when absent */
+  currency?: string;
+  reason: string;
+  /** The day the entry is dated; today when absent */
+  entry_date?: string;
+  /** Of an amount above 0: the last day to pay */
+  due_on?: string;
+}
+
 export interface AddBlocklistEntryRequest {
   kind: "email" | "tax_id" | "external_id";
   value: string;
@@ -27,6 +152,115 @@ export interface AddBlocklistEntryRequest {
 
 export interface AddDisputeNoteRequest {
   note: string;
+}
+
+export interface Addon {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  /** name and description in other languages by language (en, tr, de, fr, es, ar) */
+  translations: Record<string, Translation>;
+  /** What one unit costs for a period, one per currency and interval. A subscription in another currency or interval cannot buy it */
+  prices: Array<AddonPrice>;
+  /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
+  tax_behavior: "" | "inclusive" | "exclusive";
+  /** 1 (or 0): on or off. More: sold by quantity, up to this many */
+  max_quantity: number;
+  /** The plans it is sold with; empty: every plan but the internal one */
+  plan_codes: Array<string>;
+  /** What one unit adds to the plan's limits. A meter the plan does not limit stays without a limit, and a customer's own limit wins */
+  limits: Array<AddonLimit>;
+  /** Not sold any more; subscriptions that have it keep it */
+  archived: boolean;
+}
+
+export interface AddonInput {
+  name: string;
+  description?: string;
+  /** name and description in other languages by language (en, tr, de, fr, es, ar) */
+  translations?: Record<string, Translation>;
+  /** What one unit costs for a period, one per currency and interval. A subscription in another currency or interval cannot buy it */
+  prices?: Array<AddonPrice>;
+  /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
+  tax_behavior?: "" | "inclusive" | "exclusive";
+  /** 1 (or 0): on or off. More: sold by quantity, up to this many */
+  max_quantity?: number;
+  /** The plans it is sold with; empty: every plan but the internal one */
+  plan_codes?: Array<string>;
+  /** What one unit adds to the plan's limits. A meter the plan does not limit stays without a limit, and a customer's own limit wins */
+  limits?: Array<AddonLimit>;
+  /** Not sold any more; subscriptions that have it keep it */
+  archived?: boolean;
+}
+
+export interface AddonInputParams {
+  name: string;
+  description?: string;
+  /** name and description in other languages by language (en, tr, de, fr, es, ar) */
+  translations?: Record<string, Translation>;
+  /** What one unit costs for a period, one per currency and interval. A subscription in another currency or interval cannot buy it */
+  prices?: Array<AddonPriceParams>;
+  /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
+  tax_behavior?: "" | "inclusive" | "exclusive";
+  /** 1 (or 0): on or off. More: sold by quantity, up to this many */
+  max_quantity?: number;
+  /** The plans it is sold with; empty: every plan but the internal one */
+  plan_codes?: Array<string>;
+  /** What one unit adds to the plan's limits. A meter the plan does not limit stays without a limit, and a customer's own limit wins */
+  limits?: Array<AddonLimit>;
+  /** Not sold any more; subscriptions that have it keep it */
+  archived?: boolean;
+}
+
+export interface AddonLimit {
+  meter_code: string;
+  /** A decimal in the meter's unit */
+  amount: string;
+}
+
+/** The money of one add-on in a quote; below zero it is unused time given back */
+export interface AddonLine {
+  code: string;
+  name: string;
+  /** The name in other languages by language */
+  translations?: Record<string, Translation>;
+  quantity: number;
+  amount_minor: Int64;
+  /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
+  tax_behavior?: "" | "inclusive" | "exclusive";
+}
+
+export interface AddonPrice {
+  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  currency: string;
+  amount_minor: Int64;
+}
+
+export interface AddonPriceParams {
+  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  currency: string;
+  amount_minor: Int64Input;
+}
+
+/** What buying, changing or removing an add-on does */
+export interface AddonQuote {
+  timing: "CHANGE_TIMING_IMMEDIATELY" | "CHANGE_TIMING_PERIOD_END";
+  effective_time?: string | null;
+  /** Charged now for the days left of the period */
+  amount_minor: Int64;
+  /** The tax of amount_minor: inside it when the price is inclusive, else added */
+  tax_minor: Int64;
+  /** What is invoiced now, with tax */
+  total_minor: Int64;
+  /** What the add-on costs each period from the next one on, in the terms of its price */
+  renewal_minor: Int64;
+  currency: string;
+  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
+  tax_behavior?: "" | "inclusive" | "exclusive";
+  tax_name?: string;
+  tax_rate_bps?: number;
 }
 
 /** A postal address as printed on an invoice. Every part is optional. */
@@ -268,6 +502,12 @@ export interface Asset {
   complete_time: string | null;
 }
 
+/** One of the two */
+export interface AssignBankEntryRequest {
+  invoice_id?: string;
+  customer_external_id?: string;
+}
+
 export interface AttributeCustomerRequest {
   code: string;
   source?: "link" | "code" | "api";
@@ -302,6 +542,38 @@ export interface AuditEvent {
   source_ip: string;
   request_id: string;
   create_time: string | null;
+}
+
+export interface BankEntry {
+  id: Int64;
+  source: "camt053" | "mt940";
+  /** The bank's reference of the credit, or one made of what the statement says about it; the bank_reference of its receipt */
+  entry_ref: string;
+  booked_at: string;
+  amount_minor: Int64;
+  currency: string;
+  /** What the sender wrote */
+  reference: string;
+  /** The sender's name, when the statement has it */
+  counterparty?: string;
+  status: "matched" | "unmatched" | "ignored";
+  /** Why it is unmatched: no_reference, ambiguous, currency_mismatch, group_amount or the key of the refused receipt */
+  reason?: string;
+  /** The invoice it paid, or the one it pointed at when the receipt was refused */
+  invoice_id?: string;
+  /** The customer whose account it was recorded on */
+  customer_external_id?: string;
+  actor?: string;
+  updated_at: string;
+}
+
+export interface BankStatementImportResult {
+  format: "camt053" | "mt940";
+  credits: number;
+  matched: number;
+  unmatched: number;
+  /** Credits kept by an earlier import */
+  duplicates: number;
 }
 
 export interface BankTransferInstructions {
@@ -403,6 +675,8 @@ export interface CampaignInput {
   /** Only a customer who has paid for nothing yet */
   first_purchase_only?: boolean;
   one_per_customer?: boolean;
+  /** The name in other languages by language (en, tr, de, fr, es, ar), at most 200 characters each; only name is read */
+  translations?: Record<string, Translation>;
 }
 
 export interface CampaignInputParams {
@@ -431,6 +705,16 @@ export interface CampaignInputParams {
   /** Only a customer who has paid for nothing yet */
   first_purchase_only?: boolean;
   one_per_customer?: boolean;
+  /** The name in other languages by language (en, tr, de, fr, es, ar), at most 200 characters each; only name is read */
+  translations?: Record<string, Translation>;
+}
+
+export interface CancelOfferRequest {
+  /** Told to the customer */
+  reason?: string;
+  /** How much of what was paid goes back; 0 is nothing */
+  refund_minor?: Int64Input;
+  refunded_by_hand?: boolean;
 }
 
 export interface CancelStoreOrderRequest {
@@ -479,12 +763,27 @@ export interface ChangeQuote {
   net_minor: Int64;
   currency: string;
   next_renewal_time: string | null;
+  /** The fixed fee of the plan; the add-ons are charged beside it */
   next_renewal_minor: Int64;
   plan_code: string;
   plan_version: number;
   interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
   /** The seats after the change */
   quantity: number;
+  /** Whether the new price has the tax in it; credit, charge and net are in its terms */
+  tax_behavior?: "" | "inclusive" | "exclusive";
+  /** The tax of the customer's country; empty when none applies */
+  tax_name?: string;
+  /** 2000 is 20 % */
+  tax_rate_bps?: number;
+  /** The tax of net_minor: inside it when the price is inclusive, else added */
+  tax_minor?: Int64;
+  /** What is invoiced (> 0) or credited (< 0) now, with tax and the add-ons */
+  total_minor?: Int64;
+  /** What the change moves for add-ons: unused time of the ones that end, and in a new billing cycle the first period of the ones that go on. In tax_minor and total_minor, not in net_minor */
+  addons?: Array<AddonLine>;
+  /** The add-ons that end with the change: they are not sold with the new plan, or have no price for its interval */
+  ending_addons?: Array<SubscriptionAddon>;
 }
 
 export interface ChangeRequest {
@@ -513,6 +812,34 @@ export interface ChangeSubscriptionResponse {
 
 export interface ClearInvoiceLogoResponse {
   invoice_logo_asset_id: string;
+}
+
+export interface CollectionSettings {
+  /** Customers may pay a part of their balance on their page */
+  part_payment?: boolean;
+  reminders?: boolean;
+  /** Days from the due date: -3 is three days before it, 0 the day itself, 7 a week late */
+  reminder_days?: Array<number>;
+}
+
+export interface CollectionTotals {
+  currency?: string;
+  currency_exponent?: number;
+  open_minor?: Int64;
+  overdue_minor?: Int64;
+  ageing?: AccountAgeing;
+  /** Customers who owe something */
+  debtors?: Int64;
+  overdue_debtors?: Int64;
+  /** The payments of the period, whatever they paid; what was given back is not taken off */
+  collected_minor?: Int64;
+  payments?: Int64;
+}
+
+export interface CollectionTotalsResponse {
+  totals?: Array<CollectionTotals>;
+  from?: string;
+  to?: string;
 }
 
 export interface CompleteUploadFilePart {
@@ -740,6 +1067,8 @@ export interface Coupon {
   promotion_code_count: number;
   /** Do not make the promotion code with the coupon's own text that a new coupon gets */
   without_default_code: boolean;
+  /** The name in other languages by language (en, tr, de, fr, es, ar), at most 200 characters each; only name is read */
+  translations?: Record<string, Translation>;
 }
 
 export interface CouponInput {
@@ -770,6 +1099,8 @@ export interface CouponInput {
   promotion_code_count?: number;
   /** Do not make the promotion code with the coupon's own text that a new coupon gets */
   without_default_code?: boolean;
+  /** The name in other languages by language (en, tr, de, fr, es, ar), at most 200 characters each; only name is read */
+  translations?: Record<string, Translation>;
 }
 
 export interface CouponInputParams {
@@ -800,6 +1131,8 @@ export interface CouponInputParams {
   promotion_code_count?: number;
   /** Do not make the promotion code with the coupon's own text that a new coupon gets */
   without_default_code?: boolean;
+  /** The name in other languages by language (en, tr, de, fr, es, ar), at most 200 characters each; only name is read */
+  translations?: Record<string, Translation>;
 }
 
 export interface CouponRedemption {
@@ -819,6 +1152,13 @@ export interface CouponRedemption {
   create_time: string | null;
   /** Set when a void or a full refund reversed it, nullable: true */
   reverse_time: string;
+}
+
+export interface CreateAccountPaymentLinkRequest {
+  invoice_ids?: Array<string>;
+  /** ISO 4217 code; the app's own when absent */
+  currency?: string;
+  expires_in_days?: number;
 }
 
 export interface CreateAffiliatePayoutsRequest {
@@ -892,6 +1232,12 @@ export interface CreateCustomerRequest {
   referral_code?: string;
   /** When the visitor followed that link; default now */
   referral_touch_time?: string;
+}
+
+export interface CreateDebtImportRequest {
+  filename: string;
+  /** The file in base64 */
+  content: string;
 }
 
 export interface CreatedPaymentLink {
@@ -1039,6 +1385,8 @@ export interface CreatePaymentLinkRequest {
   customer_email?: string;
   /** kind adhoc: the shop's own reference for the order; goes to the invoice, the webhook events and the return URL */
   order_ref?: string;
+  /** kind adhoc, without items: whether amount_minor has the tax in it. Left out: what the app chose (PUT /v1/tax-rates). The rate is the customer's country's, for a payer who is not a customer the seller's own. 400 billing.tax.bad_behavior with items */
+  tax_behavior?: "inclusive" | "exclusive";
   buyer?: LinkBuyer;
   shipping_address?: AddressInput;
 }
@@ -1076,6 +1424,8 @@ export interface CreatePaymentLinkRequestParams {
   customer_email?: string;
   /** kind adhoc: the shop's own reference for the order; goes to the invoice, the webhook events and the return URL */
   order_ref?: string;
+  /** kind adhoc, without items: whether amount_minor has the tax in it. Left out: what the app chose (PUT /v1/tax-rates). The rate is the customer's country's, for a payer who is not a customer the seller's own. 400 billing.tax.bad_behavior with items */
+  tax_behavior?: "inclusive" | "exclusive";
   buyer?: LinkBuyer;
   shipping_address?: AddressInput;
 }
@@ -1092,8 +1442,16 @@ export interface CreatePlanRequest {
   name: string;
   /** Unlisted: subscribed to through the API only, never shown or offered on the customer page. */
   hidden?: boolean;
-  /** The name in other languages (en, tr, de, fr, es, ar), at most 200 characters each */
+  /** The name, description and features in other languages (en, tr, de, fr, es, ar), with the limits of the plan's own */
   translations?: Record<string, Translation>;
+  /** The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or limit, and a customer on it is moved to no other plan (`plans.change.internal_plan`). */
+  internal?: boolean;
+  /** One or two sentences about the plan, for the customer page */
+  description?: string;
+  /** What the plan gives, a line each, shown before its limits on the customer page */
+  features?: Array<string>;
+  /** The category it is listed under */
+  category_id?: string;
 }
 
 export interface CreatePortalLinkRequest {
@@ -1161,6 +1519,12 @@ export interface CreateSubscriptionRequest {
   quantity?: number;
   /** Default advance: the fixed fee is invoiced at the start of each period, usage at the close of the month. Arrears (monthly only) bills the fee with the month's usage. A provider that renews subscriptions itself bills the fee. */
   fee_timing?: "FEE_TIMING_ADVANCE" | "FEE_TIMING_ARREARS";
+  /** Add-ons sold together with the plan, on its first invoice (GET /v1/addons) */
+  addons?: Array<{
+    code: string;
+    /** Default 1 */
+    quantity?: number;
+  }>;
 }
 
 export interface CreateUploadSessionFile {
@@ -1357,6 +1721,8 @@ export interface CreditPack {
   create_time: string | null;
   /** 0: the credits bought never expire */
   validity_days: number;
+  /** inclusive: the tax is in the price. exclusive: tax is added when it is bought. Empty: a pack from before the choice existed, sold without tax */
+  tax_behavior?: "" | "inclusive" | "exclusive";
   /** The name in other languages by language; only name is read */
   translations?: Record<string, Translation>;
 }
@@ -1370,6 +1736,8 @@ export interface CreditPackInput {
   currency: string;
   /** The credits bought expire after this many days; 0 or absent: they never expire */
   validity_days?: number;
+  /** Whether the price has the tax in it. Left out: what the app chose (PUT /v1/tax-rates). It cannot change later */
+  tax_behavior?: "inclusive" | "exclusive";
   /** The name in other languages (en, tr, de, fr, es, ar), at most 80 characters each */
   translations?: Record<string, Translation>;
 }
@@ -1383,6 +1751,8 @@ export interface CreditPackInputParams {
   currency: string;
   /** The credits bought expire after this many days; 0 or absent: they never expire */
   validity_days?: number;
+  /** Whether the price has the tax in it. Left out: what the app chose (PUT /v1/tax-rates). It cannot change later */
+  tax_behavior?: "inclusive" | "exclusive";
   /** The name in other languages (en, tr, de, fr, es, ar), at most 80 characters each */
   translations?: Record<string, Translation>;
 }
@@ -1519,6 +1889,16 @@ export interface CustomerAccessSubscription {
   cancel_at_period_end: boolean;
 }
 
+export interface CustomerAccount {
+  customer_external_id?: string;
+  customer_name?: string;
+  /** The environment's own, or the first the customer has when they have none in it */
+  currency?: string;
+  balances?: Array<AccountBalance>;
+  /** The open debts, the oldest due first (at most 200) */
+  debts?: Array<OpenDebt>;
+}
+
 export interface CustomerBlockAppeal {
   id: string;
   status: "open" | "accepted" | "rejected" | "closed";
@@ -1601,6 +1981,92 @@ export interface CustomerTax {
   e_invoice_registered?: boolean;
 }
 
+export interface DebtImport {
+  id?: string;
+  filename?: string;
+  /** draft: nobody owes anything yet */
+  status?: "draft" | "running" | "done";
+  /** Rows that become debts when the list is confirmed */
+  ready_rows?: Int64;
+  /** Rows that cannot be billed; each says why */
+  bad_rows?: Int64;
+  /** Rows whose debt the customer has already */
+  existing_rows?: Int64;
+  /** Rows that became debts */
+  billed_rows?: Int64;
+  /** Customers the list would add */
+  new_customers?: Int64;
+  /** What the ready and the billed rows come to */
+  totals?: Array<DebtTotal>;
+  /** The same file was confirmed before */
+  seen_before?: boolean;
+  created_by?: string;
+  create_time?: string;
+  confirmed_by?: string;
+  confirm_time?: string;
+}
+
+export interface DebtImportList {
+  imports?: Array<DebtImport>;
+  next_page_token?: string;
+}
+
+export interface DebtImportRow {
+  /** The line in the file */
+  line?: number;
+  status?: "ready" | "bad" | "exists" | "billed";
+  /** Why a bad row cannot be billed */
+  problem?: "no_customer" | "bad_amount" | "bad_currency" | "bad_date" | "no_description" | "text_too_long" | "repeated_in_file" | "reference_used" | "customer_ambiguous" | "customer_blocked" | "customer_quota" | "bad_name" | "bad_email" | "bad_phone" | "bad_customer_number";
+  customer_external_id?: string;
+  customer_name?: string;
+  /** The customer is added with the debt */
+  new_customer?: boolean;
+  amount_minor?: Int64;
+  currency?: string;
+  currency_exponent?: number;
+  due_on?: string;
+  description?: string;
+  reference?: string;
+  /** The amount as the file has it */
+  amount_text?: string;
+  /** The due date as the file has it */
+  due_text?: string;
+  email?: string;
+  phone?: string;
+  /** The debt the row became */
+  invoice_id?: string;
+}
+
+export interface DebtImportRowList {
+  rows?: Array<DebtImportRow>;
+  next_page_token?: string;
+}
+
+export interface Debtor {
+  customer_external_id?: string;
+  customer_name?: string;
+  customer_email?: string;
+  currency?: string;
+  currency_exponent?: number;
+  open_minor?: Int64;
+  overdue_minor?: Int64;
+  ageing?: AccountAgeing;
+  /** How many debts are open */
+  debts?: Int64;
+  /** The day the oldest was due; one without a due date was due on the day it was issued */
+  oldest_due_on?: string;
+  /** How many days ago that was */
+  days_overdue?: number;
+  /** The day of the last reminder; absent when there was none */
+  reminded_on?: string;
+}
+
+export interface DebtTotal {
+  currency?: string;
+  currency_exponent?: number;
+  total_minor?: Int64;
+}
+
 export interface DecideCustomerBlockAppealRequest {
   decision: "accepted" | "rejected";
   /** Required to reject */
@@ -1613,6 +2079,8 @@ export interface DeletedCustomerCard {
   /** The deleted card was the one the customer's payment method names: set a new payment method */
   was_in_use: boolean;
 }
+
+export type DeleteDebtImportResponse = Record<string, unknown>;
 
 export interface Dispute {
   /** Payrudder's id of the case */
@@ -1662,6 +2130,21 @@ export interface DisputeEvent {
   /** Who: the person's address, or the API key as `api_key:<id>`; absent for a viewer of the account */
   actor?: string;
   create_time: string;
+}
+
+export interface DownloadAccountReceiptQuery {
+  locale?: "en" | "tr" | "de" | "fr" | "es" | "ar";
+}
+
+export interface DownloadAccountStatementQuery {
+  format: "pdf" | "csv";
+  locale?: "en" | "tr" | "de" | "fr" | "es" | "ar";
+  /** The first day, in the environment's time zone; the first of this month when absent */
+  from?: string;
+  /** The last day; today when absent */
+  to?: string;
+  /** ISO 4217 code */
+  currency?: string;
 }
 
 export interface DunningSettings {
@@ -1837,6 +2320,15 @@ export interface ExportAuditEventsQuery {
   to?: string;
 }
 
+export interface GetAccountStatementQuery {
+  /** The first day, in the environment's time zone; the first of this month when absent */
+  from?: string;
+  /** The last day; today when absent */
+  to?: string;
+  /** ISO 4217 code */
+  currency?: string;
+}
+
 export interface GetAffiliateBalancesQuery {
   affiliate_id?: string;
 }
@@ -1873,6 +2365,13 @@ export interface GetAnalyticsUsageResponse {
   precision: "estimated" | "exact";
   quantity_scale: number;
   points: Array<GetAnalyticsUsagePoint>;
+}
+
+export interface GetCollectionTotalsQuery {
+  /** The first day of what came in; the first of this month when absent */
+  from?: string;
+  /** Its last day; today when absent */
+  to?: string;
 }
 
 export interface GetContractRequirementsQuery {
@@ -2084,6 +2583,11 @@ export interface GrantCustomerCouponResponse {
   granted: boolean;
 }
 
+export interface ImportAccountBankStatementRequest {
+  /** The file in base64 */
+  content: string;
+}
+
 export interface IncomingEvent {
   /** Required for live keys. Optional in sandbox (then no dedup). */
   idempotency_key?: string;
@@ -2113,8 +2617,12 @@ export interface Invoice {
   /** The customer's name as frozen on the invoice when it was issued; absent when none was recorded. Filled on the list (GET /v1/invoices) and on a single invoice */
   customer_name?: string;
   period_id: string;
-  /** FEE: a fixed fee invoiced in advance for one period, or what a plan change moved. LINK: made from an ad-hoc payment link */
-  kind: "REGULAR" | "CORRECTION" | "FEE" | "LINK";
+  /** FEE: a fixed fee invoiced in advance for one period, or what a plan change moved. LINK: made from an ad-hoc payment link. CLAIM: a debt brought in from elsewhere, and ON_ACCOUNT: a payment towards a customer's account; neither is a tax document, and the list has them only when `kind` asks for them */
+  kind: "REGULAR" | "CORRECTION" | "FEE" | "LINK" | "CLAIM" | "ON_ACCOUNT";
+  /** The last day to pay; absent when none was agreed */
+  due_on?: string;
+  /** What was received outside a provider, or paid from the customer's account. On an unpaid invoice `total_minor` less this is what is still open */
+  received_minor?: Int64;
   number: string;
   currency: string;
   subtotal_minor: Int64;
@@ -2130,6 +2638,8 @@ export interface Invoice {
   pdf_object_key: string;
   /** What the lines came to below zero (late-usage corrections larger than everything else on the invoice). The total is never negative, so this was added to the customer's credit balance instead, once per invoice, and their next invoices use it. 0 for every other invoice */
   credit_surplus_minor: Int64;
+  /** Set on the invoice of an add-on bought in the middle of a period, for the days that were left; empty otherwise */
+  addon_purchase_id?: string;
 }
 
 export interface InvoiceLine {
@@ -2226,6 +2736,22 @@ export interface LinkItemParams {
   vat_rate_bps: number;
   /** A physical item needs a shipping address on the link */
   physical?: boolean;
+}
+
+export interface ListAccountBankEntriesQuery {
+  /** One status; all when absent */
+  status?: "matched" | "unmatched" | "ignored";
+}
+
+export interface ListAccountLinesQuery {
+  /** ISO 4217 code; the environment's own when absent */
+  currency?: string;
+  page_size?: number;
+  page_token?: string;
+}
+
+export interface ListAddonsResponse {
+  addons: Array<Addon>;
 }
 
 export interface ListAffiliateCommissionsQuery {
@@ -2342,6 +2868,10 @@ export interface ListAuditEventsResponse {
   /** A service that keeps part of the log did not answer: the page may lack its entries */
   incomplete: boolean;
   unavailable_sources: Array<"plans" | "billing" | "payments">;
+}
+
+export interface ListBankEntriesResponse {
+  entries: Array<BankEntry>;
 }
 
 export interface ListBlocklistResponse {
@@ -2486,6 +3016,34 @@ export interface ListCustomersResponse {
   next_page_token: string;
 }
 
+export interface ListDebtImportRowsQuery {
+  status?: "ready" | "bad" | "exists" | "billed";
+  page_size?: number;
+  page_token?: string;
+}
+
+export interface ListDebtImportsQuery {
+  page_size?: number;
+  page_token?: string;
+}
+
+export interface ListDebtorsQuery {
+  /** Your own currency when absent */
+  currency?: string;
+  /** Only who has a debt at least this many days late */
+  min_days_overdue?: number;
+  /** Part of the customer's name, number, e-mail or tax id */
+  search?: string;
+  page_size?: number;
+  page_token?: string;
+}
+
+export interface ListDebtorsResponse {
+  debtors?: Array<Debtor>;
+  currency?: string;
+  next_page_token?: string;
+}
+
 export interface ListDisputeEventsResponse {
   events: Array<DisputeEvent>;
 }
@@ -2575,6 +3133,15 @@ export interface ListMetersResponse {
   meters: Array<Meter>;
 }
 
+export interface ListOffersQuery {
+  /** What is to be done: `waiting` for the customer's answer, `work` to be done, a `payment` that is due, or `closed`; or one status */
+  status?: "waiting" | "work" | "payment" | "closed" | "draft" | "sent" | "seen" | "accepted" | "declined" | "expired" | "deposit_paid" | "work_done" | "paid" | "cancelled";
+  page_size?: number;
+  page_token?: string;
+  /** The customer's external id */
+  customer?: string;
+}
+
 export interface ListPaymentLinksQuery {
   kind?: "invoice" | "adhoc";
   status?: "active" | "paid" | "expired" | "revoked";
@@ -2623,6 +3190,8 @@ export interface ListPaymentsResponse {
 
 export interface ListPlansResponse {
   plans: Array<Plan>;
+  /** The categories in the order the pages list them */
+  categories?: Array<PlanCategory>;
 }
 
 export interface ListPriceChangesQuery {
@@ -2670,6 +3239,8 @@ export interface ListStoreOrdersQuery {
   status?: "pending" | "paid" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned" | "returns";
   page_size?: number;
   page_token?: string;
+  /** The customer's external id */
+  customer?: string;
 }
 
 export interface ListStoreProductsQuery {
@@ -2780,6 +3351,195 @@ export interface Meter {
   create_time: string | null;
 }
 
+export interface Offer {
+  id: string;
+  /** T1001, T1002... */
+  number: string;
+  status: "draft" | "sent" | "seen" | "accepted" | "declined" | "expired" | "deposit_paid" | "work_done" | "paid" | "cancelled";
+  /** Of an offer made to a name: the customer who accepted it */
+  customer_external_id?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  locale?: string;
+  items?: Array<OfferItem>;
+  note?: string;
+  currency?: string;
+  total_minor?: Int64;
+  deposit_minor?: Int64;
+  deposit_bps?: number;
+  rest_due?: "" | "completion" | "date";
+  rest_due_on?: string;
+  valid_until?: string;
+  /** What the customer has to pay now */
+  due_minor?: Int64;
+  paid_minor?: Int64;
+  /** What was refunded or is on its way back */
+  refunded_minor?: Int64;
+  refund_state?: "" | "requested" | "refunded" | "failed";
+  invoices?: Array<OfferInvoice>;
+  create_time?: string;
+  sent_time?: string;
+  accept_time?: string;
+  finish_time?: string;
+  paid_time?: string;
+  close_time?: string;
+  /** The history, oldest first; empty in a list */
+  events?: Array<OfferEvent>;
+}
+
+export type OfferCreated = Offer & {
+  /** Where the customer opens it; empty for a draft and for a repeated key */
+  url: string;
+  replayed: boolean;
+};
+
+export interface OfferEvent {
+  /** rest_due: the day agreed for the rest came. paid_late: the customer paid at the provider after the offer had ended, and the money goes back */
+  step: "created" | "sent" | "seen" | "reminded" | "accepted" | "declined" | "expired" | "deposit_paid" | "work_done" | "rest_due" | "paid" | "cancelled" | "refund_requested" | "refunded" | "refund_failed" | "paid_late" | "invoice_voided" | "credited";
+  at: string;
+  actor_type: "user" | "api_key" | "operator" | "system" | "buyer";
+  /** The e-mail address of the signed-in person who did it */
+  actor?: string;
+  note?: string;
+  amount_minor?: Int64;
+}
+
+export interface OfferInput {
+  terms: OfferTerms;
+  /** Send it at once */
+  send?: boolean;
+  idempotency_key?: string;
+}
+
+export interface OfferInputParams {
+  terms: OfferTermsParams;
+  /** Send it at once */
+  send?: boolean;
+  idempotency_key?: string;
+}
+
+export interface OfferInvoice {
+  id: string;
+  number?: string;
+  status: "draft" | "open" | "paid" | "uncollectible" | "void";
+  total_minor?: Int64;
+  part: "all" | "deposit" | "rest";
+  refunded_minor?: Int64;
+}
+
+export interface OfferItem {
+  name: string;
+  /** 1 or more */
+  quantity: Int64;
+  /** With the VAT inside */
+  unit_amount_minor: Int64;
+  /** 2000 is 20 %. A line without VAT is not supported */
+  vat_rate_bps: number;
+}
+
+export interface OfferItemParams {
+  name: string;
+  /** 1 or more */
+  quantity: Int64Input;
+  /** With the VAT inside */
+  unit_amount_minor: Int64Input;
+  /** 2000 is 20 %. A line without VAT is not supported */
+  vat_rate_bps: number;
+}
+
+export interface OfferLink {
+  url: string;
+}
+
+export interface OfferList {
+  offers?: Array<Offer>;
+  next_page_token?: string;
+  /** On the first page: how many offers wait for what, whatever status you asked for */
+  todo?: {
+    /** For the customer's answer */
+    waiting?: number;
+    /** Paid for so far, and the work is not done */
+    work?: number;
+    /** A payment is due */
+    payment?: number;
+  };
+}
+
+export type OfferSent = Offer & {
+  /** Where the customer opens it; empty when it was sent before */
+  url: string;
+};
+
+/** The customer is one of yours (customer_external_id), or a name with an e-mail address or a phone number */
+export interface OfferTerms {
+  customer_external_id?: string;
+  name?: string;
+  email?: string;
+  /** International (+90...) */
+  phone?: string;
+  /** The language of the customer's page and mails; empty: the customer's own, else yours */
+  locale?: "" | "en" | "tr" | "de" | "fr" | "es" | "ar";
+  items: Array<OfferItem>;
+  note?: string;
+  /** The last day it can be accepted on (YYYY-MM-DD, your time zone), at most a year from now; 14 days from now when left out */
+  valid_until?: string;
+  /** What is due when it is accepted; left out with deposit_bps: all of it */
+  deposit_minor?: Int64;
+  /** The deposit as a share of the total: 3000 is 30 % */
+  deposit_bps?: number;
+  /** With a deposit, when the rest is due: when you say that the work is done (completion, the default), or on rest_due_on */
+  rest_due?: "" | "completion" | "date";
+  /** YYYY-MM-DD, after today */
+  rest_due_on?: string;
+}
+
+/** The customer is one of yours (customer_external_id), or a name with an e-mail address or a phone number */
+export interface OfferTermsParams {
+  customer_external_id?: string;
+  name?: string;
+  email?: string;
+  /** International (+90...) */
+  phone?: string;
+  /** The language of the customer's page and mails; empty: the customer's own, else yours */
+  locale?: "" | "en" | "tr" | "de" | "fr" | "es" | "ar";
+  items: Array<OfferItemParams>;
+  note?: string;
+  /** The last day it can be accepted on (YYYY-MM-DD, your time zone), at most a year from now; 14 days from now when left out */
+  valid_until?: string;
+  /** What is due when it is accepted; left out with deposit_bps: all of it */
+  deposit_minor?: Int64Input;
+  /** The deposit as a share of the total: 3000 is 30 % */
+  deposit_bps?: number;
+  /** With a deposit, when the rest is due: when you say that the work is done (completion, the default), or on rest_due_on */
+  rest_due?: "" | "completion" | "date";
+  /** YYYY-MM-DD, after today */
+  rest_due_on?: string;
+}
+
+export interface OpenDebt {
+  invoice_id?: string;
+  /** As an invoice's */
+  kind?: string;
+  number?: string;
+  currency?: string;
+  description?: string;
+  /** The seller's own reference */
+  reference?: string;
+  total_minor?: Int64;
+  open_minor?: Int64;
+  due_on?: string;
+  days_overdue?: number;
+  issue_time?: string;
+}
+
+export interface PaidDebt {
+  invoice_id?: string;
+  number?: string;
+  description?: string;
+  amount_minor?: Int64;
+}
+
 export interface Payment {
   /** The ledger row that carries the outcome */
   id: string;
@@ -2840,6 +3600,8 @@ export interface PaymentLink {
   customer_email?: string;
   /** kind adhoc: the shop's own reference for the order; goes to the invoice, the webhook events and the return URL */
   order_ref?: string;
+  /** Whether amount_minor has the tax in it; the page shows the total and the tax of the payer's country. A link for credits has its pack's. Empty: no tax is worked out (a link with items has the VAT in its unit prices) */
+  tax_behavior?: "" | "inclusive" | "exclusive";
   buyer?: LinkBuyer;
 }
 
@@ -2871,6 +3633,28 @@ export interface Plan {
   create_time: string | null;
   /** Unlisted: never shown or offered on the customer page. */
   hidden?: boolean;
+  /** The name in other languages by language (en, tr, de, fr, es, ar); name, description and features are read */
+  translations?: Record<string, Translation>;
+  /** The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or limit, and a customer on it is moved to no other plan (`plans.change.internal_plan`). */
+  internal?: boolean;
+  /** The codes the plan had before, oldest first. Each still names the plan. */
+  previous_codes?: Array<string>;
+  /** One or two sentences about the plan, for the customer page */
+  description?: string;
+  /** What the plan gives, a line each, shown before its limits on the customer page */
+  features?: Array<string>;
+  /** The category it is listed under; empty for none */
+  category_id?: string;
+}
+
+export interface PlanCategories {
+  categories: Array<PlanCategory>;
+}
+
+export interface PlanCategory {
+  /** Left out for a new one */
+  id?: string;
+  name: string;
   /** The name in other languages by language (en, tr, de, fr, es, ar); only name is read */
   translations?: Record<string, Translation>;
 }
@@ -2896,6 +3680,10 @@ export interface PlanVersion {
   included_credits: Int64;
   /** The most plan credits a customer keeps after a period's grant; 0: no cap */
   credit_rollover_cap: Int64;
+  /** The codes the plan had before plan_code, oldest first */
+  previous_plan_codes?: Array<string>;
+  /** inclusive: the fees and prices of this version have the tax in them, the customer pays exactly the price. exclusive: tax is added when they are invoiced. Empty: a version from before the choice existed, tax is added */
+  tax_behavior?: "" | "inclusive" | "exclusive";
   /** Fixed fees other than the tenant currency's monthly one, per currency and interval */
   fees: Array<CurrencyFee>;
 }
@@ -3231,6 +4019,8 @@ export interface PublishPlanVersionRequest {
   included_credits?: Int64;
   /** After a period's grant the customer keeps at most this many plan credits; the oldest beyond it are written off (never what a hold set aside, never purchased or granted credits). 0 or left out: no cap; else at least included_credits */
   credit_rollover_cap?: Int64;
+  /** Whether the fees and prices have the tax in them. Left out: what the app chose (PUT /v1/tax-rates). It cannot change later: publish a new version */
+  tax_behavior?: "inclusive" | "exclusive";
 }
 
 export interface PublishPlanVersionRequestParams {
@@ -3251,6 +4041,8 @@ export interface PublishPlanVersionRequestParams {
   included_credits?: Int64Input;
   /** After a period's grant the customer keeps at most this many plan credits; the oldest beyond it are written off (never what a hold set aside, never purchased or granted credits). 0 or left out: no cap; else at least included_credits */
   credit_rollover_cap?: Int64Input;
+  /** Whether the fees and prices have the tax in them. Left out: what the app chose (PUT /v1/tax-rates). It cannot change later: publish a new version */
+  tax_behavior?: "inclusive" | "exclusive";
 }
 
 /**
@@ -3269,6 +4061,23 @@ export interface ReceiveStoreReturnRequest {
   /** Zero or more, at most what is left of the payment */
   refund_minor?: Int64Input;
   refunded_by_hand?: boolean;
+}
+
+export interface RecordAccountPaymentRequest {
+  id: string;
+  method: "cash" | "bank_transfer" | "other";
+  /** Above 0 */
+  amount_minor: Int64Input;
+  /** ISO 4217 code; the app's own when absent */
+  currency?: string;
+  /** The day the money came; today when absent */
+  received_on?: string;
+  /** A transfer's or a till's own number: one reference of a customer and a method is taken once */
+  reference?: string;
+  note?: string;
+  /** Debts to pay first */
+  invoice_ids?: Array<string>;
+  no_mail?: boolean;
 }
 
 export interface RecordContractAcceptanceRequest {
@@ -3332,6 +4141,16 @@ export interface RejectedEventSummary {
 export interface RejectInvoiceTransferRequest {
   outcome?: "rejected" | "expired";
   reason?: string;
+}
+
+export interface RemindDebtorsRequest {
+  customer_external_ids?: Array<string>;
+  min_days_overdue?: number;
+}
+
+export interface RemindDebtorsResponse {
+  /** Customers who will be mailed */
+  queued?: Int64;
 }
 
 export interface RenderedMail {
@@ -3473,6 +4292,17 @@ export interface SchedulePriceChangeResponse {
   already_scheduled?: number;
 }
 
+export interface SendAccountStatementRequest {
+  from?: string;
+  to?: string;
+  currency?: string;
+}
+
+export interface SendAccountStatementResponse {
+  /** Where it was sent */
+  email?: string;
+}
+
 export interface SetContractSettingsRequest {
   required_kinds?: Array<ContractKind>;
   immediate_start?: boolean;
@@ -3528,6 +4358,23 @@ export interface SetPaymentScenarioRequest {
   scenario: "success" | "declined" | "insufficient_funds_once" | "error_then_success" | "timeout_committed" | "timeout_not_committed";
 }
 
+export interface SetStoreDomainRequest {
+  domain: string;
+}
+
+export interface SetSubscriptionAddonRequest {
+  code: string;
+  /** How many the subscription is to have; 0 removes it */
+  quantity: number;
+  /** Only work out what it does */
+  preview?: boolean;
+}
+
+export interface SetSubscriptionAddonResponse {
+  subscription: Subscription | null;
+  quote: AddonQuote | null;
+}
+
 export interface ShipStoreOrderRequest {
   carrier?: string;
   tracking?: string;
@@ -3558,6 +4405,59 @@ export interface StoredCard {
   expire_year: string;
   /** The customer's payment method names this card */
   in_use: boolean;
+}
+
+export interface StoreDomain {
+  domain?: string;
+  /** waiting for the TXT record; verifying the CNAME record and the certificate */
+  status?: "waiting" | "verifying" | "active" | "failed";
+  /**
+   * Why it waits or failed, left out when there is nothing to say: `txt_missing`, `held` (another store shows it; it moves once that store's TXT record is gone), `cname_missing`, `moved`, `blocked`, `timed_out`, `gone`, `refused`
+   *
+   */
+  reason?: string;
+  txt_name?: string;
+  txt_value?: string;
+  cname_target?: string;
+  /** The domain is the root of a zone (example.com): it needs a DNS provider that flattens a CNAME there, else use www or shop */
+  apex?: boolean;
+}
+
+export interface StoreDomainState {
+  /** Whether this installation can show stores at other domains */
+  available?: boolean;
+  domain?: StoreDomain;
+}
+
+/** How the public store looks. Texts are plain text: no HTML and no script */
+export interface StoreLook {
+  /** Default plain */
+  theme?: "plain" | "soft" | "bold";
+  /** How product photos are cut in lists (default square) */
+  photo_shape?: "square" | "tall";
+  /** The colour of buttons and links; empty: the theme's */
+  accent?: string;
+  /** A `product_image` asset; empty: the organisation's logo */
+  logo_asset_id?: string;
+  /** A `product_image` asset: the wide photo at the top of the store */
+  cover_asset_id?: string;
+  /** One line above every page */
+  announcement?: string;
+  /** The parts of the first page, in order; products is always one of them */
+  sections?: Array<"cover" | "featured" | "products" | "about">;
+  /** One that is not on sale is not shown */
+  featured_product_ids?: Array<string>;
+  about_text?: string;
+  returns_text?: string;
+  contact_text?: string;
+  social?: StoreSocial;
+  /** The title of the first page in search results; empty: the store's name and tagline */
+  seo_title?: string;
+  seo_description?: string;
+  /** The language of the store when its address names none (default tr) */
+  language?: "tr" | "en" | "de" | "fr" | "es" | "ar";
+  /** The https address of a store site you run yourself: buyers who came from it go back to it after paying */
+  site_url?: string;
 }
 
 export interface StoreOrder {
@@ -3791,8 +4691,10 @@ export interface StoreSettings {
   return_carrier?: string;
   /** The store lists no products: its address says that orders come by link, and only what a link names (checkout?items=<product id>:<quantity>,... or a payment link) can be bought (default false) */
   hide_products?: boolean;
-  /** The store's public address, when it has a handle */
+  /** The store's public address, when it has a handle: the seller's own domain once it is active */
   url?: string;
+  /** The seller's own domain the store is shown at; empty until it is active (GET /v1/store/domain) */
+  domain?: string;
 }
 
 export interface StoreSettingsParams {
@@ -3820,8 +4722,21 @@ export interface StoreSettingsParams {
   return_carrier?: string;
   /** The store lists no products: its address says that orders come by link, and only what a link names (checkout?items=<product id>:<quantity>,... or a payment link) can be bought (default false) */
   hide_products?: boolean;
-  /** The store's public address, when it has a handle */
+  /** The store's public address, when it has a handle: the seller's own domain once it is active */
   url?: string;
+  /** The seller's own domain the store is shown at; empty until it is active (GET /v1/store/domain) */
+  domain?: string;
+}
+
+/** User names, or addresses on the network, which are saved as the user name */
+export interface StoreSocial {
+  instagram?: string;
+  tiktok?: string;
+  facebook?: string;
+  youtube?: string;
+  x?: string;
+  /** An international number (+90...) */
+  whatsapp?: string;
 }
 
 export interface StoreVariant {
@@ -3881,6 +4796,12 @@ export interface Subscription {
   changed_from_id: string;
   /** Only in the answer to POST /v1/subscriptions: why the subscription has no trial although its version offers one. already_used: the version gives one trial per customer and this customer has had one, so it starts active and is billed now. Empty otherwise */
   trial_skipped: string;
+  /** The plan is an internal one (Plan.internal): the subscription moves to no other plan */
+  plan_internal?: boolean;
+  /** Whether its prices have the tax in them (PlanVersion.tax_behavior) */
+  tax_behavior?: "" | "inclusive" | "exclusive";
+  /** The add-ons it has, sold beside the plan (POST /v1/subscriptions/{id}/addons) */
+  addons?: Array<SubscriptionAddon>;
   /**
    * In GET /v1/subscriptions and GET /v1/subscriptions/{id}: where the subscription stands with its payments, as getCustomerAccess decides it
    * (a block of the customer aside). awaiting_payment: the first payment is not made, no access. past_due: a renewal is not paid yet and access
@@ -3889,6 +4810,21 @@ export interface Subscription {
    *
    */
   access_state?: "" | "awaiting_payment" | "trialing" | "active" | "past_due" | "suspended" | "paused" | "cancelled";
+}
+
+/** An add-on a subscription has, at the price and with the limits it was bought at */
+export interface SubscriptionAddon {
+  code: string;
+  name: string;
+  /** The name in other languages by language */
+  translations?: Record<string, Translation>;
+  quantity: number;
+  /** The quantity from the next period on, when it differs; 0 ends the add-on */
+  next_quantity?: number;
+  unit_price_minor: Int64;
+  /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
+  tax_behavior?: "" | "inclusive" | "exclusive";
+  limits?: Array<AddonLimit>;
 }
 
 export interface TaxRates {
@@ -3900,6 +4836,8 @@ export interface TaxRates {
     /** 2000 is 20 % */
     rate_bps: number;
   }>;
+  /** What a new price starts with when it does not say: inclusive (the tax is in it) or exclusive (tax is added). Prices that are there keep their own. Empty: not chosen, new prices behave as they always have */
+  tax_behavior?: "" | "inclusive" | "exclusive";
 }
 
 export interface TaxRatesInput {
@@ -3911,6 +4849,8 @@ export interface TaxRatesInput {
     /** 2000 is 20 % */
     rate_bps?: number;
   }>;
+  /** What a new price starts with when it does not say. Left out: kept as it is */
+  tax_behavior?: "inclusive" | "exclusive";
 }
 
 export interface TransferReceipt {
@@ -3940,6 +4880,8 @@ export interface Translation {
   name?: string;
   description?: string;
   unit_label?: string;
+  /** A plan's feature lines, in place of all of the plan's own */
+  features?: Array<string>;
 }
 
 export interface UpcomingInvoice {
@@ -3975,11 +4917,28 @@ export interface UpdateAffiliateRequest {
   status?: "active" | "suspended";
 }
 
+export interface UpdateCouponRequest {
+  name?: string;
+  /** Sets the name in the languages it names; a language sent with an empty name is removed and a language left out is kept */
+  translations?: Record<string, Translation>;
+}
+
 export interface UpdatePlanRequest {
   /** Unlisted: subscribed to through the API only, never shown or offered on the customer page. */
   hidden?: boolean;
-  /** Sets the name in the languages it names; a language sent with an empty name is removed and a language left out is kept */
+  /** Sets the texts in the languages it names; a language sent with no text is removed and a language left out is kept */
   translations?: Record<string, Translation>;
+  /** The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or limit, and a customer on it is moved to no other plan (`plans.change.internal_plan`). */
+  internal?: boolean;
+  /** A new code for the plan: lowercase letters, digits, _ and -, starting with a letter. The old one keeps working. */
+  new_code?: string;
+  /** Invoices already made keep the name they were made with */
+  name?: string;
+  description?: string;
+  /** All the feature lines; an empty list removes them */
+  features?: Array<string>;
+  /** Empty takes the plan out of its category */
+  category_id?: string;
 }
 
 export interface UploadAssetsResponse {
@@ -4057,7 +5016,7 @@ export interface WebhookEndpointInput {
   active: boolean;
 }
 
-export type WebhookEventType = "invoice.finalized" | "invoice.paid" | "invoice.voided" | "invoice.uncollectible" | "credit_note.created" | "credit_note.refunded" | "credit_note.refund_failed" | "subscription.created" | "subscription.changed" | "subscription.change_scheduled" | "subscription.cancelled" | "subscription.cancellation_scheduled" | "subscription.cancellation_withdrawn" | "subscription.paused" | "subscription.resumed" | "subscription.moved_to_provider" | "subscription.trial_will_end" | "subscription.updated" | "payment_link.created" | "payment_link.paid" | "payment_link.expired" | "payment.disputed" | "credits.purchased" | "credits.low" | "credits.over_quota" | "customer.blocked" | "customer.unblocked" | "entitlement.updated" | "price_change.scheduled" | "campaign.started" | "campaign.ended" | "contract.accepted" | "contract.version_published" | "contract.withdrawal_requested" | "contract.withdrawal_decided" | "plan.created" | "plan.version_published";
+export type WebhookEventType = "invoice.finalized" | "invoice.paid" | "invoice.payment_failed" | "invoice.voided" | "invoice.uncollectible" | "e_invoice.issued" | "e_invoice.failed" | "e_invoice.cancelled" | "credit_note.created" | "credit_note.refunded" | "credit_note.refund_failed" | "subscription.created" | "subscription.changed" | "subscription.change_scheduled" | "subscription.cancelled" | "subscription.cancellation_scheduled" | "subscription.cancellation_withdrawn" | "subscription.paused" | "subscription.resumed" | "subscription.moved_to_provider" | "subscription.trial_will_end" | "subscription.updated" | "payment_link.created" | "payment_link.paid" | "payment_link.expired" | "payment.disputed" | "store_order.placed" | "store_order.paid" | "store_order.preparing" | "store_order.shipped" | "store_order.tracking_changed" | "store_order.delivered" | "store_order.cancelled" | "store_order.expired" | "store_order.return_asked" | "store_order.return_accepted" | "store_order.return_refused" | "store_order.return_received" | "store_order.refunded" | "store_order.refund_failed" | "offer.sent" | "offer.seen" | "offer.accepted" | "offer.declined" | "offer.expired" | "offer.deposit_paid" | "offer.work_done" | "offer.rest_due" | "offer.paid" | "offer.cancelled" | "offer.refunded" | "offer.refund_failed" | "credits.purchased" | "credits.low" | "credits.over_quota" | "customer.blocked" | "customer.unblocked" | "entitlement.updated" | "price_change.scheduled" | "campaign.started" | "campaign.ended" | "contract.accepted" | "contract.version_published" | "contract.withdrawal_requested" | "contract.withdrawal_decided" | "plan.created" | "plan.version_published";
 
 export interface WithdrawPriceChangeResponse {
   price_change: PriceChange;

@@ -23,6 +23,8 @@ final class Invoice implements Model
      * @param string|null $customerName
      * @param string|null $periodId
      * @param InvoiceKind|string|null $kind
+     * @param string|null $dueOn
+     * @param int|null $receivedMinor
      * @param string|null $number
      * @param string|null $currency
      * @param int|null $subtotalMinor
@@ -36,6 +38,7 @@ final class Invoice implements Model
      * @param string|null $planVersionId
      * @param string|null $pdfObjectKey
      * @param int|null $creditSurplusMinor
+     * @param string|null $addonPurchaseId
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -44,6 +47,8 @@ final class Invoice implements Model
         public readonly ?string $customerName = null,
         public readonly ?string $periodId = null,
         public readonly InvoiceKind|string|null $kind = null,
+        public readonly ?string $dueOn = null,
+        public readonly ?int $receivedMinor = null,
         public readonly ?string $number = null,
         public readonly ?string $currency = null,
         public readonly ?int $subtotalMinor = null,
@@ -57,6 +62,7 @@ final class Invoice implements Model
         public readonly ?string $planVersionId = null,
         public readonly ?string $pdfObjectKey = null,
         public readonly ?int $creditSurplusMinor = null,
+        public readonly ?string $addonPurchaseId = null,
     ) {}
 
     /**
@@ -71,6 +77,8 @@ final class Invoice implements Model
             customerName: Cast::string($data['customer_name'] ?? null),
             periodId: Cast::string($data['period_id'] ?? null),
             kind: Cast::enum(InvoiceKind::class, $data['kind'] ?? null),
+            dueOn: Cast::string($data['due_on'] ?? null),
+            receivedMinor: Cast::int($data['received_minor'] ?? null),
             number: Cast::string($data['number'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             subtotalMinor: Cast::int($data['subtotal_minor'] ?? null),
@@ -84,6 +92,7 @@ final class Invoice implements Model
             planVersionId: Cast::string($data['plan_version_id'] ?? null),
             pdfObjectKey: Cast::string($data['pdf_object_key'] ?? null),
             creditSurplusMinor: Cast::int($data['credit_surplus_minor'] ?? null),
+            addonPurchaseId: Cast::string($data['addon_purchase_id'] ?? null),
         );
     }
 
@@ -99,6 +108,8 @@ final class Invoice implements Model
             'customer_name' => $this->customerName,
             'period_id' => $this->periodId,
             'kind' => Cast::wire($this->kind),
+            'due_on' => $this->dueOn,
+            'received_minor' => Cast::int64($this->receivedMinor),
             'number' => $this->number,
             'currency' => $this->currency,
             'subtotal_minor' => Cast::int64($this->subtotalMinor),
@@ -112,6 +123,7 @@ final class Invoice implements Model
             'plan_version_id' => $this->planVersionId,
             'pdf_object_key' => $this->pdfObjectKey,
             'credit_surplus_minor' => Cast::int64($this->creditSurplusMinor),
+            'addon_purchase_id' => $this->addonPurchaseId,
         ]);
     }
 }

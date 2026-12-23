@@ -16,9 +16,11 @@ final class ListPlansResponse implements Model
 {
     /**
      * @param list<Plan>|null $plans
+     * @param list<PlanCategory>|null $categories
      */
     public function __construct(
         public readonly ?array $plans = null,
+        public readonly ?array $categories = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListPlansResponse implements Model
     {
         return new static(
             plans: Cast::models(Plan::class, $data['plans'] ?? null),
+            categories: Cast::models(PlanCategory::class, $data['categories'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListPlansResponse implements Model
     {
         return Cast::compact([
             'plans' => Cast::wire($this->plans),
+            'categories' => Cast::wire($this->categories),
         ]);
     }
 }

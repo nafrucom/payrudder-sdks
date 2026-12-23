@@ -14,7 +14,11 @@ use Payrudder\Model\AnswerStoreReturnRequest;
 use Payrudder\Model\CancelStoreOrderRequest;
 use Payrudder\Model\CreateStoreReturnRequest;
 use Payrudder\Model\ReceiveStoreReturnRequest;
+use Payrudder\Model\SetStoreDomainRequest;
 use Payrudder\Model\ShipStoreOrderRequest;
+use Payrudder\Model\StoreDomain;
+use Payrudder\Model\StoreDomainState;
+use Payrudder\Model\StoreLook;
 use Payrudder\Model\StoreOrder;
 use Payrudder\Model\StoreOrderCreated;
 use Payrudder\Model\StoreOrderInput;
@@ -53,6 +57,80 @@ final class StoreResource extends AbstractResource
     public function updateStore(StoreSettings|array $body, ?RequestOptions $options = null): StoreSettings
     {
         return StoreSettings::fromArray($this->call('PUT', '/v1/store', [], Cast::body($body), $options));
+    }
+
+    /**
+     * How the store looks (GET /v1/store/look).
+     *
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getStoreLook(?RequestOptions $options = null): StoreLook
+    {
+        return StoreLook::fromArray($this->call('GET', '/v1/store/look', [], null, $options));
+    }
+
+    /**
+     * Replace how the store looks (PUT /v1/store/look).
+     *
+     * @param StoreLook|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function updateStoreLook(StoreLook|array $body, ?RequestOptions $options = null): StoreLook
+    {
+        return StoreLook::fromArray($this->call('PUT', '/v1/store/look', [], Cast::body($body), $options));
+    }
+
+    /**
+     * The seller's own domain for the store (GET /v1/store/domain).
+     *
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getStoreDomain(?RequestOptions $options = null): StoreDomainState
+    {
+        return StoreDomainState::fromArray($this->call('GET', '/v1/store/domain', [], null, $options));
+    }
+
+    /**
+     * Show the store at a domain (PUT /v1/store/domain).
+     *
+     * @param SetStoreDomainRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setStoreDomain(SetStoreDomainRequest|array $body, ?RequestOptions $options = null): StoreDomain
+    {
+        return StoreDomain::fromArray($this->call('PUT', '/v1/store/domain', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Stop showing the store at its domain (DELETE /v1/store/domain).
+     *
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function removeStoreDomain(?RequestOptions $options = null): void
+    {
+        $this->callVoid('DELETE', '/v1/store/domain', [], null, $options);
+    }
+
+    /**
+     * Look at the domain's DNS records now (POST /v1/store/domain/check).
+     *
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function checkStoreDomain(?RequestOptions $options = null): StoreDomain
+    {
+        return StoreDomain::fromArray($this->call('POST', '/v1/store/domain/check', [], null, $options));
     }
 
     /**
@@ -114,13 +192,14 @@ final class StoreResource extends AbstractResource
      * @param string|null $status
      * @param int|null $pageSize
      * @param string|null $pageToken
+     * @param string|null $customer
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listStoreOrders(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): StoreOrderList
+    public function listStoreOrders(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?string $customer = null, ?RequestOptions $options = null): StoreOrderList
     {
-        return StoreOrderList::fromArray($this->call('GET', '/v1/store/orders', ['status' => $status, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
+        return StoreOrderList::fromArray($this->call('GET', '/v1/store/orders', ['status' => $status, 'page_size' => $pageSize, 'page_token' => $pageToken, 'customer' => $customer], null, $options));
     }
 
     /**
@@ -129,14 +208,15 @@ final class StoreResource extends AbstractResource
      * @param string|null $status
      * @param int|null $pageSize
      * @param string|null $pageToken
+     * @param string|null $customer
      * @param RequestOptions|null $options
      *
      * @return Generator<int, StoreOrderList>
      */
-    public function listStoreOrdersPages(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    public function listStoreOrdersPages(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?string $customer = null, ?RequestOptions $options = null): Generator
     {
         do {
-            $page = $this->listStoreOrders(status: $status, pageSize: $pageSize, pageToken: $pageToken, options: $options);
+            $page = $this->listStoreOrders(status: $status, pageSize: $pageSize, pageToken: $pageToken, customer: $customer, options: $options);
             yield $page;
             $pageToken = $page->nextPageToken;
         } while ($pageToken !== null && $pageToken !== '');
@@ -148,13 +228,14 @@ final class StoreResource extends AbstractResource
      * @param string|null $status
      * @param int|null $pageSize
      * @param string|null $pageToken
+     * @param string|null $customer
      * @param RequestOptions|null $options
      *
      * @return Generator<int, StoreOrder>
      */
-    public function listStoreOrdersIterator(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    public function listStoreOrdersIterator(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?string $customer = null, ?RequestOptions $options = null): Generator
     {
-        foreach ($this->listStoreOrdersPages(status: $status, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
+        foreach ($this->listStoreOrdersPages(status: $status, pageSize: $pageSize, pageToken: $pageToken, customer: $customer, options: $options) as $page) {
             foreach ($page->orders ?? [] as $item) {
                 yield $item;
             }

@@ -5,6 +5,12 @@ The four SDKs and the command line share one version number and are released tog
 
 ## [Unreleased]
 
+### Added
+- Webhook events for each step of a store order (`store_order.*`) and of an offer (`offer.*`), with their data types `StoreOrderEventData` and `OfferEventData`.
+- Webhook events `invoice.payment_failed` (with `next_attempt_at`) and `e_invoice.issued`, `e_invoice.failed` and `e_invoice.cancelled` (`EInvoiceEventData`).
+- A `customer` filter on the lists of store orders and of offers.
+- `order_ref` on the data of `invoice.*` and `payment_link.*` events, and `link_id` on that of `invoice.*`.
+
 ## [0.2.2] - 2026-11-24
 
 ### Added

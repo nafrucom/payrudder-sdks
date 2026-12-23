@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\PlanVersionTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -29,6 +30,8 @@ final class PlanVersion implements Model
      * @param list<Entitlement>|null $trialEntitlements
      * @param int|null $includedCredits
      * @param int|null $creditRolloverCap
+     * @param list<string>|null $previousPlanCodes
+     * @param PlanVersionTaxBehavior|string|null $taxBehavior
      * @param list<CurrencyFee>|null $fees
      */
     public function __construct(
@@ -46,6 +49,8 @@ final class PlanVersion implements Model
         public readonly ?array $trialEntitlements = null,
         public readonly ?int $includedCredits = null,
         public readonly ?int $creditRolloverCap = null,
+        public readonly ?array $previousPlanCodes = null,
+        public readonly PlanVersionTaxBehavior|string|null $taxBehavior = null,
         public readonly ?array $fees = null,
     ) {}
 
@@ -69,6 +74,8 @@ final class PlanVersion implements Model
             trialEntitlements: Cast::models(Entitlement::class, $data['trial_entitlements'] ?? null),
             includedCredits: Cast::int($data['included_credits'] ?? null),
             creditRolloverCap: Cast::int($data['credit_rollover_cap'] ?? null),
+            previousPlanCodes: Cast::strings($data['previous_plan_codes'] ?? null),
+            taxBehavior: Cast::enum(PlanVersionTaxBehavior::class, $data['tax_behavior'] ?? null),
             fees: Cast::models(CurrencyFee::class, $data['fees'] ?? null),
         );
     }
@@ -93,6 +100,8 @@ final class PlanVersion implements Model
             'trial_entitlements' => Cast::wire($this->trialEntitlements),
             'included_credits' => Cast::int64($this->includedCredits),
             'credit_rollover_cap' => Cast::int64($this->creditRolloverCap),
+            'previous_plan_codes' => Cast::wire($this->previousPlanCodes),
+            'tax_behavior' => Cast::wire($this->taxBehavior),
             'fees' => Cast::wire($this->fees),
         ]);
     }

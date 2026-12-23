@@ -18,11 +18,13 @@ final class Translation implements Model
      * @param string|null $name
      * @param string|null $description
      * @param string|null $unitLabel
+     * @param list<string>|null $features
      */
     public function __construct(
         public readonly ?string $name = null,
         public readonly ?string $description = null,
         public readonly ?string $unitLabel = null,
+        public readonly ?array $features = null,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final class Translation implements Model
             name: Cast::string($data['name'] ?? null),
             description: Cast::string($data['description'] ?? null),
             unitLabel: Cast::string($data['unit_label'] ?? null),
+            features: Cast::strings($data['features'] ?? null),
         );
     }
 
@@ -46,6 +49,7 @@ final class Translation implements Model
             'name' => $this->name,
             'description' => $this->description,
             'unit_label' => $this->unitLabel,
+            'features' => Cast::wire($this->features),
         ]);
     }
 }

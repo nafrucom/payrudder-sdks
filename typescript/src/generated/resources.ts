@@ -2,8 +2,17 @@
 import type { RequestOptions, Transport } from "../transport";
 import { seg } from "../transport";
 import type {
+  AccountEntry,
+  AccountLineList,
+  AccountPayment,
+  AccountPaymentLink,
+  AccountStatement,
+  AccountStatementFile,
+  AddAccountEntryRequest,
   AddBlocklistEntryRequest,
   AddDisputeNoteRequest,
+  Addon,
+  AddonInputParams,
   AddressInput,
   Affiliate,
   AffiliateFunnel,
@@ -13,13 +22,17 @@ import type {
   AnswerStoreReturnRequest,
   ApplyCouponRequest,
   Asset,
+  AssignBankEntryRequest,
   AttributeCustomerRequest,
   AttributeCustomerResponse,
+  BankEntry,
+  BankStatementImportResult,
   BillingRun,
   BlockCustomerRequest,
   BlocklistEntry,
   Campaign,
   CampaignInputParams,
+  CancelOfferRequest,
   CancelStoreOrderRequest,
   CancelSubscriptionQuery,
   CancelSubscriptionResponse,
@@ -29,6 +42,8 @@ import type {
   ChangeRequest,
   ChangeSubscriptionResponse,
   ClearInvoiceLogoResponse,
+  CollectionSettings,
+  CollectionTotalsResponse,
   CompleteUploadFileRequest,
   ConfirmInvoiceTransferRequestParams,
   ConnectCustomerRequest,
@@ -39,12 +54,14 @@ import type {
   CorrectEventsRequest,
   Coupon,
   CouponInputParams,
+  CreateAccountPaymentLinkRequest,
   CreateAffiliatePayoutsRequest,
   CreateAffiliatePayoutsResponse,
   CreateAffiliateRequest,
   CreateContractWithdrawalRequest,
   CreateCreditNoteRequestParams,
   CreateCustomerRequest,
+  CreateDebtImportRequest,
   CreateInvoiceLinkRequest,
   CreateInvoiceLinkResponse,
   CreateMeterRequestParams,
@@ -80,15 +97,22 @@ import type {
   CreditSettingsInputParams,
   Customer,
   CustomerAccess,
+  CustomerAccount,
   CustomerBlockAppeal,
   CustomerCards,
   CustomerContact,
   CustomerMember,
   CustomerTax,
+  DebtImport,
+  DebtImportList,
+  DebtImportRowList,
   DecideCustomerBlockAppealRequest,
+  DeleteDebtImportResponse,
   DeletedCustomerCard,
   Dispute,
   DisputeEvent,
+  DownloadAccountReceiptQuery,
+  DownloadAccountStatementQuery,
   DunningSettings,
   DunningSettingsInput,
   EInvoiceDocument,
@@ -99,11 +123,13 @@ import type {
   EntitlementTerms,
   ExportAffiliateJournalQuery,
   ExportAuditEventsQuery,
+  GetAccountStatementQuery,
   GetAffiliateBalancesQuery,
   GetAffiliateBalancesResponse,
   GetAffiliateFunnelQuery,
   GetAnalyticsUsageQuery,
   GetAnalyticsUsageResponse,
+  GetCollectionTotalsQuery,
   GetContractRequirementsQuery,
   GetContractRequirementsResponse,
   GetContractSnapshotQuery,
@@ -126,12 +152,16 @@ import type {
   GetTopCustomersResponse,
   GrantCustomerCouponRequest,
   GrantCustomerCouponResponse,
+  ImportAccountBankStatementRequest,
   IngestEventsRequest,
   IngestEventsResponse,
   Invoice,
   InvoiceSaga,
   InvoiceTransfer,
   LinkAffiliatePromotionCodeRequest,
+  ListAccountBankEntriesQuery,
+  ListAccountLinesQuery,
+  ListAddonsResponse,
   ListAffiliateCommissionsQuery,
   ListAffiliateCommissionsResponse,
   ListAffiliateJournalQuery,
@@ -146,6 +176,7 @@ import type {
   ListAssetsResponse,
   ListAuditEventsQuery,
   ListAuditEventsResponse,
+  ListBankEntriesResponse,
   ListBlocklistResponse,
   ListCampaignsQuery,
   ListCampaignsResponse,
@@ -170,6 +201,10 @@ import type {
   ListCustomerPaymentsResponse,
   ListCustomersQuery,
   ListCustomersResponse,
+  ListDebtImportRowsQuery,
+  ListDebtImportsQuery,
+  ListDebtorsQuery,
+  ListDebtorsResponse,
   ListDisputeEventsResponse,
   ListDisputesQuery,
   ListDisputesResponse,
@@ -184,6 +219,7 @@ import type {
   ListMailSuppressionsQuery,
   ListMailSuppressionsResponse,
   ListMetersResponse,
+  ListOffersQuery,
   ListPaymentLinksQuery,
   ListPaymentLinksResponse,
   ListPaymentsQuery,
@@ -206,11 +242,19 @@ import type {
   MailSettingsInput,
   MarkAffiliatePayoutPaidRequest,
   Meter,
+  Offer,
+  OfferCreated,
+  OfferInputParams,
+  OfferLink,
+  OfferList,
+  OfferSent,
+  OfferTermsParams,
   Payment,
   PaymentLink,
   PaymentMethodSetup,
   PaymentWait,
   Plan,
+  PlanCategories,
   PlanVersion,
   PresignPartsQuery,
   PresignPartsResponse,
@@ -225,10 +269,13 @@ import type {
   PublishContractVersionRequest,
   PublishPlanVersionRequestParams,
   ReceiveStoreReturnRequest,
+  RecordAccountPaymentRequest,
   RecordContractAcceptanceRequest,
   RecordContractAcceptanceResponse,
   RejectInvoiceTransferRequest,
   RejectedEventSummary,
+  RemindDebtorsRequest,
+  RemindDebtorsResponse,
   RenderedMail,
   RequestContractWithdrawalRefundRequestParams,
   ReverseAffiliateCommissionRequestParams,
@@ -243,6 +290,8 @@ import type {
   SandboxSimulateInvoiceResponse,
   SchedulePriceChangeRequest,
   SchedulePriceChangeResponse,
+  SendAccountStatementRequest,
+  SendAccountStatementResponse,
   SetContractSettingsRequest,
   SetContractWithdrawalStatusRequestParams,
   SetCustomerMemberRequest,
@@ -251,8 +300,14 @@ import type {
   SetInvoiceLogoResponse,
   SetPaymentMethodRequest,
   SetPaymentScenarioRequest,
+  SetStoreDomainRequest,
+  SetSubscriptionAddonRequest,
+  SetSubscriptionAddonResponse,
   ShipStoreOrderRequest,
   SignedUrl,
+  StoreDomain,
+  StoreDomainState,
+  StoreLook,
   StoreOrder,
   StoreOrderCreated,
   StoreOrderInput,
@@ -268,6 +323,7 @@ import type {
   TransferReceiptResult,
   UpcomingInvoice,
   UpdateAffiliateRequest,
+  UpdateCouponRequest,
   UpdatePlanRequest,
   UploadAssetsResponse,
   UploadFile,
@@ -277,6 +333,32 @@ import type {
   WebhookEndpointInput,
   WithdrawPriceChangeResponse,
 } from "./types";
+
+export class AddonsResource {
+  constructor(private readonly t: Transport) {}
+
+  /**
+   * The add-ons sold beside the plans
+   *
+   * By name, archived ones last.
+   *
+   * `GET /v1/addons`
+   */
+  listAddons(options?: RequestOptions): Promise<ListAddonsResponse> {
+    return this.t.request<ListAddonsResponse>({ method: "GET", path: `/v1/addons`, response: "json" }, options);
+  }
+
+  /**
+   * Create an add-on, or replace it as a whole
+   *
+   * An add-on is sold beside a plan and renews with it, on or off or by quantity (max_quantity). Subscriptions that have it keep the price and the limits they bought. archived stops its sale. An add-on is never deleted.
+   *
+   * `PUT /v1/addons/{code}`
+   */
+  putAddon(code: string, body: AddonInputParams, options?: RequestOptions): Promise<Addon> {
+    return this.t.request<Addon>({ method: "PUT", path: `/v1/addons/${seg(code)}`, body, bodyKind: "json", response: "json" }, options);
+  }
+}
 
 export class AffiliatesResource {
   constructor(private readonly t: Transport) {}
@@ -879,6 +961,17 @@ export class CouponsResource {
   }
 
   /**
+   * Change what a coupon is called, and its name in other languages
+   *
+   * What the coupon takes off never changes. Invoices already made keep the name they were made with.
+   *
+   * `PATCH /v1/coupons/{code}`
+   */
+  updateCoupon(code: string, body: UpdateCouponRequest, options?: RequestOptions): Promise<Coupon> {
+    return this.t.request<Coupon>({ method: "PATCH", path: `/v1/coupons/${seg(code)}`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
    * Stop new redemptions of a coupon (subscriptions that have it keep it)
    *
    * `DELETE /v1/coupons/{code}`
@@ -1416,6 +1509,105 @@ export class CustomersResource {
   }
 
   /**
+   * A customer's account
+   *
+   * What the customer owes in each currency, how late it is, and the open debts. It is read from the invoices, debts, payments, credit notes and refunds themselves, so it cannot disagree with them. A balance is above 0 when the customer owes and below 0 when they have credit. What happened in the account is in its lines and its statement.
+   *
+   * `GET /v1/customers/{external_id}/account`
+   */
+  getCustomerAccount(externalId: string, options?: RequestOptions): Promise<CustomerAccount> {
+    return this.t.request<CustomerAccount>({ method: "GET", path: `/v1/customers/${seg(externalId)}/account`, response: "json" }, options);
+  }
+
+  /**
+   * The lines of a customer's account
+   *
+   * Every debt, payment, credit note, refund and correction in one currency with the balance after it, newest first.
+   *
+   * `GET /v1/customers/{external_id}/account/lines`
+   */
+  listAccountLines(externalId: string, query?: ListAccountLinesQuery, options?: RequestOptions): Promise<AccountLineList> {
+    return this.t.request<AccountLineList>({ method: "GET", path: `/v1/customers/${seg(externalId)}/account/lines`, query, response: "json" }, options);
+  }
+
+  /**
+   * Record an opening balance or a correction
+   *
+   * An amount above 0 is a debt the customer pays like any other, one below 0 is credit and pays the oldest debts. An entry is never changed; a second one corrects it. An account has one opening balance per currency (`412 billing.collections.opening_exists`). Who recorded it is kept.
+   *
+   * `POST /v1/customers/{external_id}/account/entries`
+   */
+  addAccountEntry(externalId: string, body: AddAccountEntryRequest, options?: RequestOptions): Promise<AccountEntry> {
+    return this.t.request<AccountEntry>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/entries`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Record money received outside a provider
+   *
+   * Cash, a transfer or any other payment that came to you. It gets a receipt with a number and pays the debts in `invoice_ids`, then the oldest due; what is over stays the customer's credit and pays their next debt. The customer is mailed the receipt unless `no_mail`. `id` is a UUID you make: the same one again is the same payment.
+   *
+   * `POST /v1/customers/{external_id}/account/payments`
+   */
+  recordAccountPayment(externalId: string, body: RecordAccountPaymentRequest, options?: RequestOptions): Promise<AccountPayment> {
+    return this.t.request<AccountPayment>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/payments`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * The receipt of a payment on the account
+   *
+   * A PDF, in the customer's language unless `locale` says otherwise. `id` is the id of the payment, which its line in the account has too.
+   *
+   * `GET /v1/customers/{external_id}/account/payments/{id}/receipt`
+   */
+  downloadAccountReceipt(externalId: string, id: string, query?: DownloadAccountReceiptQuery, options?: RequestOptions): Promise<AccountStatementFile> {
+    return this.t.request<AccountStatementFile>({ method: "GET", path: `/v1/customers/${seg(externalId)}/account/payments/${seg(id)}/receipt`, query, response: "json" }, options);
+  }
+
+  /**
+   * A link to pay what a customer owes
+   *
+   * The link opens the payment page for the debts in `invoice_ids`, at most 50, or for everything open in the currency. The customer pays them at once. More than 50 open debts are paid with one payment on the account, the oldest first. Nothing is mailed: send the link yourself.
+   *
+   * `POST /v1/customers/{external_id}/account/payment-links`
+   */
+  createAccountPaymentLink(externalId: string, body?: CreateAccountPaymentLinkRequest, options?: RequestOptions): Promise<AccountPaymentLink> {
+    return this.t.request<AccountPaymentLink>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/payment-links`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * The statement of a customer's account
+   *
+   * The lines of a period, oldest first, with the balance before and after it. At most 5000 lines (`412 billing.collections.statement_too_long`).
+   *
+   * `GET /v1/customers/{external_id}/account/statement`
+   */
+  getAccountStatement(externalId: string, query?: GetAccountStatementQuery, options?: RequestOptions): Promise<AccountStatement> {
+    return this.t.request<AccountStatement>({ method: "GET", path: `/v1/customers/${seg(externalId)}/account/statement`, query, response: "json" }, options);
+  }
+
+  /**
+   * The statement as a file
+   *
+   * A PDF to print or a CSV for a spreadsheet, in the customer's language unless `locale` says otherwise. An Arabic PDF is in English, as the receipts are.
+   *
+   * `GET /v1/customers/{external_id}/account/statement/file`
+   */
+  downloadAccountStatement(externalId: string, query: DownloadAccountStatementQuery, options?: RequestOptions): Promise<AccountStatementFile> {
+    return this.t.request<AccountStatementFile>({ method: "GET", path: `/v1/customers/${seg(externalId)}/account/statement/file`, query, response: "json" }, options);
+  }
+
+  /**
+   * Mail the customer their statement
+   *
+   * The mail has the balances and a link to the customer's page, where the statement can be read and downloaded. `412 billing.collections.no_email` when the customer has no address.
+   *
+   * `POST /v1/customers/{external_id}/account/statement/send`
+   */
+  sendAccountStatement(externalId: string, body?: SendAccountStatementRequest, options?: RequestOptions): Promise<SendAccountStatementResponse> {
+    return this.t.request<SendAccountStatementResponse>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/statement/send`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
    * What a customer can spend now
    *
    * The balance leaves out credits whose time has passed (except what a hold set aside from them). `reserved` is what active holds set aside and `available` what is left to spend or hold. `lots` shows where it comes from, the credits that expire first at the top.
@@ -1562,6 +1754,169 @@ export class CustomersResource {
    */
   listCustomerPayments(externalId: string, query?: ListCustomerPaymentsQuery, options?: RequestOptions): Promise<ListCustomerPaymentsResponse> {
     return this.t.request<ListCustomerPaymentsResponse>({ method: "GET", path: `/v1/customers/${seg(externalId)}/payments`, query, response: "json" }, options);
+  }
+}
+
+export class DebtsResource {
+  constructor(private readonly t: Transport) {}
+
+  /**
+   * How the app collects
+   *
+   * `GET /v1/debts/settings`
+   */
+  getCollectionSettings(options?: RequestOptions): Promise<CollectionSettings> {
+    return this.t.request<CollectionSettings>({ method: "GET", path: `/v1/debts/settings`, response: "json" }, options);
+  }
+
+  /**
+   * Change how the app collects
+   *
+   * Reminders go out at 9 in the app's time zone, on the days in `reminder_days` counted from the due date, in the customer's language. A customer gets one mail about everything they have to pay, at most one a day, and none once it is paid. Debts and invoices with a due date are reminded of; an invoice charged to a card has mails of its own.
+   *
+   * `PUT /v1/debts/settings`
+   */
+  updateCollectionSettings(body: CollectionSettings, options?: RequestOptions): Promise<CollectionSettings> {
+    return this.t.request<CollectionSettings>({ method: "PUT", path: `/v1/debts/settings`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Who owes you, the longest due first
+   *
+   * One row per customer who has an open debt or invoice in the currency, by the age of what they owe. With `search` the answer is one page of at most 200 customers.
+   *
+   * `GET /v1/debts/debtors`
+   */
+  listDebtors(query?: ListDebtorsQuery, options?: RequestOptions): Promise<ListDebtorsResponse> {
+    return this.t.request<ListDebtorsResponse>({ method: "GET", path: `/v1/debts/debtors`, query, response: "json" }, options);
+  }
+
+  /**
+   * What is owed by age, and what came in
+   *
+   * Per currency, over all customers. It adds up every open debt, so ask for it once per screen, not once per page of a list.
+   *
+   * `GET /v1/debts/totals`
+   */
+  getCollectionTotals(query?: GetCollectionTotalsQuery, options?: RequestOptions): Promise<CollectionTotalsResponse> {
+    return this.t.request<CollectionTotalsResponse>({ method: "GET", path: `/v1/debts/totals`, query, response: "json" }, options);
+  }
+
+  /**
+   * Remind customers of what they owe
+   *
+   * Name at most 500 customers, or give `min_days_overdue` for everybody with a debt that late. Who was reminded today is not mailed again.
+   *
+   * `POST /v1/debts/reminders`
+   */
+  remindDebtors(body: RemindDebtorsRequest, options?: RequestOptions): Promise<RemindDebtorsResponse> {
+    return this.t.request<RemindDebtorsResponse>({ method: "POST", path: `/v1/debts/reminders`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * The credits read from your bank statements
+   *
+   * The newest 500, with what became of each.
+   *
+   * `GET /v1/debts/bank-entries`
+   */
+  listAccountBankEntries(query?: ListAccountBankEntriesQuery, options?: RequestOptions): Promise<ListBankEntriesResponse> {
+    return this.t.request<ListBankEntriesResponse>({ method: "GET", path: `/v1/debts/bank-entries`, query, response: "json" }, options);
+  }
+
+  /**
+   * Upload a bank statement
+   *
+   * A CAMT.053 or MT940 file, as most banks export them, at most 3.5 MiB. Every credit is taken once, however often the file is sent. One whose text has the payment reference of an awaited transfer confirms it; one whose text has the number or the reference of a debt, or the customer's number, is recorded as that customer's payment. The others stay unmatched until you assign or ignore them.
+   *
+   * `POST /v1/debts/bank-entries/import`
+   */
+  importAccountBankStatement(body: ImportAccountBankStatementRequest, options?: RequestOptions): Promise<BankStatementImportResult> {
+    return this.t.request<BankStatementImportResult>({ method: "POST", path: `/v1/debts/bank-entries/import`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Say whose money an unmatched credit is
+   *
+   * With `customer_external_id` it is recorded as that customer's payment, the oldest debt first; with `invoice_id` it confirms the bank transfer of that invoice.
+   *
+   * `POST /v1/debts/bank-entries/{id}/assign`
+   */
+  assignAccountBankEntry(id: string, body: AssignBankEntryRequest, options?: RequestOptions): Promise<BankEntry> {
+    return this.t.request<BankEntry>({ method: "POST", path: `/v1/debts/bank-entries/${seg(id)}/assign`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Set an unmatched credit aside
+   *
+   * For money that is no customer's payment.
+   *
+   * `POST /v1/debts/bank-entries/{id}/ignore`
+   */
+  ignoreAccountBankEntry(id: string, options?: RequestOptions): Promise<BankEntry> {
+    return this.t.request<BankEntry>({ method: "POST", path: `/v1/debts/bank-entries/${seg(id)}/ignore`, response: "json" }, options);
+  }
+
+  /**
+   * The uploaded lists of debts
+   *
+   * The newest first.
+   *
+   * `GET /v1/debts/imports`
+   */
+  listDebtImports(query?: ListDebtImportsQuery, options?: RequestOptions): Promise<DebtImportList> {
+    return this.t.request<DebtImportList>({ method: "GET", path: `/v1/debts/imports`, query, response: "json" }, options);
+  }
+
+  /**
+   * Upload a list of debts
+   *
+   * Reads a CSV file and says what each row would become; nobody owes anything until the list is confirmed. The first row names the columns, in any of the six languages: an amount and a description, and a customer number, a name or an e-mail; optional are phone, currency, due date and reference. Commas, semicolons or tabs, UTF-8 or Windows-1254, at most 3 MiB and 20,000 rows. A row finds its customer by number, else by e-mail, else by name; who is unknown is added with the debt. A debt is a claim, not an invoice: it makes no tax document and no e-invoice.
+   *
+   * `POST /v1/debts/imports`
+   */
+  createDebtImport(body: CreateDebtImportRequest, options?: RequestOptions): Promise<DebtImport> {
+    return this.t.request<DebtImport>({ method: "POST", path: `/v1/debts/imports`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * An uploaded list of debts
+   *
+   * `GET /v1/debts/imports/{id}`
+   */
+  getDebtImport(id: string, options?: RequestOptions): Promise<DebtImport> {
+    return this.t.request<DebtImport>({ method: "GET", path: `/v1/debts/imports/${seg(id)}`, response: "json" }, options);
+  }
+
+  /**
+   * Drop a list that was not confirmed
+   *
+   * A list nobody confirms is dropped by itself after 7 days.
+   *
+   * `DELETE /v1/debts/imports/{id}`
+   */
+  deleteDebtImport(id: string, options?: RequestOptions): Promise<DeleteDebtImportResponse> {
+    return this.t.request<DeleteDebtImportResponse>({ method: "DELETE", path: `/v1/debts/imports/${seg(id)}`, response: "json" }, options);
+  }
+
+  /**
+   * The rows of an uploaded list
+   *
+   * `GET /v1/debts/imports/{id}/rows`
+   */
+  listDebtImportRows(id: string, query?: ListDebtImportRowsQuery, options?: RequestOptions): Promise<DebtImportRowList> {
+    return this.t.request<DebtImportRowList>({ method: "GET", path: `/v1/debts/imports/${seg(id)}/rows`, query, response: "json" }, options);
+  }
+
+  /**
+   * Bill the rows that are ready
+   *
+   * The first 200 rows become debts in this call, those of a longer list in the minutes after (`status` is `running` until then). A debt the customer has already is never billed again: it is known by its reference, or without one by its amount, due date and description. Nobody is mailed. Confirming again changes nothing.
+   *
+   * `POST /v1/debts/imports/{id}/confirm`
+   */
+  confirmDebtImport(id: string, options?: RequestOptions): Promise<DebtImport> {
+    return this.t.request<DebtImport>({ method: "POST", path: `/v1/debts/imports/${seg(id)}/confirm`, response: "json" }, options);
   }
 }
 
@@ -1962,6 +2317,96 @@ export class MetersResource {
   }
 }
 
+export class OffersResource {
+  constructor(private readonly t: Transport) {}
+
+  /**
+   * The offers made to customers
+   *
+   * Newest first. An offer is a `draft` until it is sent, then `sent` and `seen`. The customer answers it on its page: `accepted` or `declined`; nobody's answer in time makes it `expired`. The deposit makes it `deposit_paid`, the finished work `work_done` (the rest is due), the last payment `paid`. `cancelled` when the seller ended it.
+   *
+   * `GET /v1/offers`
+   */
+  listOffers(query?: ListOffersQuery, options?: RequestOptions): Promise<OfferList> {
+    return this.t.request<OfferList>({ method: "GET", path: `/v1/offers`, query, response: "json" }, options);
+  }
+
+  /**
+   * Make an offer to a customer
+   *
+   * A draft, or with `send: true` one that is sent at once: by mail when the customer has an address, and as `url` to pass on. Prices have the VAT inside. The offer is no invoice: each payment of it (all of it, or the deposit and later the rest) gets one when it is due, and their VAT adds up to that of the whole. The same `idempotency_key` (or `Idempotency-Key` header) returns the offer it made.
+   *
+   * `POST /v1/offers`
+   */
+  createOffer(body: OfferInputParams, options?: RequestOptions): Promise<OfferCreated> {
+    return this.t.request<OfferCreated>({ method: "POST", path: `/v1/offers`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * One offer, with its lines, invoices and history
+   *
+   * `GET /v1/offers/{id}`
+   */
+  getOffer(id: string, options?: RequestOptions): Promise<Offer> {
+    return this.t.request<Offer>({ method: "GET", path: `/v1/offers/${seg(id)}`, response: "json" }, options);
+  }
+
+  /**
+   * Replace what a draft says
+   *
+   * An offer that was sent is not changed (`412 billing.offer.not_draft`): cancel it and make another.
+   *
+   * `PUT /v1/offers/{id}`
+   */
+  updateOffer(id: string, body: OfferTermsParams, options?: RequestOptions): Promise<Offer> {
+    return this.t.request<Offer>({ method: "PUT", path: `/v1/offers/${seg(id)}`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Send a draft
+   *
+   * The customer is mailed when they have an address. `url` is where they open it; it is empty when the offer was sent before (POST /v1/offers/{id}/link makes another address).
+   *
+   * `POST /v1/offers/{id}/send`
+   */
+  sendOffer(id: string, options?: RequestOptions): Promise<OfferSent> {
+    return this.t.request<OfferSent>({ method: "POST", path: `/v1/offers/${seg(id)}/send`, response: "json" }, options);
+  }
+
+  /**
+   * Another address of an offer that was sent
+   *
+   * To pass on in a chat, for example. The addresses made before go on working.
+   *
+   * `POST /v1/offers/{id}/link`
+   */
+  createOfferLink(id: string, options?: RequestOptions): Promise<OfferLink> {
+    return this.t.request<OfferLink>({ method: "POST", path: `/v1/offers/${seg(id)}/link`, response: "json" }, options);
+  }
+
+  /**
+   * The work is done
+   *
+   * After a deposit the rest is due now and the customer is mailed where to pay it. Of an offer that is paid already it only records that the work is done. `412 billing.offer.not_paid` before the customer paid what was due first. Safe to repeat.
+   *
+   * `POST /v1/offers/{id}/finish`
+   */
+  finishOffer(id: string, options?: RequestOptions): Promise<Offer> {
+    return this.t.request<Offer>({ method: "POST", path: `/v1/offers/${seg(id)}/finish`, response: "json" }, options);
+  }
+
+  /**
+   * Cancel an offer
+   *
+   * An offer nobody paid can no longer be accepted or paid. Once something was paid, `refund_minor` is needed (`400 billing.offer.refund_required` without it): how much goes back to the card, from 0 to all of it. Money that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true` (`412 billing.offer.refund_by_hand` without it). While the customer may be paying: `412 billing.offer.payment_in_progress`. Safe to repeat.
+   *
+   * `POST /v1/offers/{id}/cancel`
+   */
+  cancelOffer(id: string, body?: CancelOfferRequest, options?: RequestOptions): Promise<Offer> {
+    return this.t.request<Offer>({ method: "POST", path: `/v1/offers/${seg(id)}/cancel`, body, bodyKind: "json", response: "json" }, options);
+  }
+}
+
 export class PaymentLinksResource {
   constructor(private readonly t: Transport) {}
 
@@ -2032,6 +2477,21 @@ export class PaymentsResource {
   }
 }
 
+export class PlanCategoriesResource {
+  constructor(private readonly t: Transport) {}
+
+  /**
+   * Replace the categories plans are listed under
+   *
+   * All the categories, in the order the pricing pages list them. One without an id is new; one the list leaves out is deleted, and its plans keep none. `GET /v1/plans` returns them; a plan's `category_id` puts it in one.
+   *
+   * `PUT /v1/plan-categories`
+   */
+  setPlanCategories(body: PlanCategories, options?: RequestOptions): Promise<PlanCategories> {
+    return this.t.request<PlanCategories>({ method: "PUT", path: `/v1/plan-categories`, body, bodyKind: "json", response: "json" }, options);
+  }
+}
+
 export class PlansResource {
   constructor(private readonly t: Transport) {}
 
@@ -2056,9 +2516,9 @@ export class PlansResource {
   }
 
   /**
-   * Hide or list a plan, or name it in other languages
+   * Change a plan's code, hide or list it, make it internal, or name it in other languages
    *
-   * A hidden (unlisted) plan stays usable through the API (your backend subscribes customers to it), but the customer page never lists it nor lets a customer pick it: an internal or staff plan. translations names the plan in other languages for the customer pages. A field left out is not changed.
+   * A hidden (unlisted) plan stays usable through the API (your backend subscribes customers to it), but the customer page never lists it nor lets a customer pick it: an internal or staff plan. translations names the plan in other languages for the customer pages. new_code changes the plan's code; the codes it had before (previous_codes) keep naming it in every call, link and limit check, and no other plan can take them (`plans.plan.code_taken`). A field left out is not changed.
    *
    * `PATCH /v1/plans/{code}`
    */
@@ -2361,6 +2821,72 @@ export class StoreResource {
   }
 
   /**
+   * How the store looks
+   *
+   * The theme, texts and links of the public store. A tenant that never saved them gets the defaults.
+   *
+   * `GET /v1/store/look`
+   */
+  getStoreLook(options?: RequestOptions): Promise<StoreLook> {
+    return this.t.request<StoreLook>({ method: "GET", path: `/v1/store/look`, response: "json" }, options);
+  }
+
+  /**
+   * Replace how the store looks
+   *
+   * The whole look is replaced and answered as it was saved: a social address becomes its user name, and `products` is added to `sections` when it is missing. The logo and the cover are `product_image` assets that are READY (`409 gateway.store.bad_image`). A value that is not allowed is `400 billing.store.bad_settings`.
+   *
+   * `PUT /v1/store/look`
+   */
+  updateStoreLook(body: StoreLook, options?: RequestOptions): Promise<StoreLook> {
+    return this.t.request<StoreLook>({ method: "PUT", path: `/v1/store/look`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * The seller's own domain for the store
+   *
+   * `available` false: this installation shows stores at its own address only. Without `domain` the store has none.
+   *
+   * `GET /v1/store/domain`
+   */
+  getStoreDomain(options?: RequestOptions): Promise<StoreDomainState> {
+    return this.t.request<StoreDomainState>({ method: "GET", path: `/v1/store/domain`, response: "json" }, options);
+  }
+
+  /**
+   * Show the store at a domain
+   *
+   * Claims a domain (`shop.example.com`) in place of the one the store had, which stops at once. The answer names two DNS records to add: a TXT record that proves the domain is the seller's, and a CNAME record that brings its visitors here. The state is `waiting` until the TXT record is seen, `verifying` until the CNAME record and the certificate are there, then `active`. Nothing is shown at a domain before that. A name that is not a domain of the seller's own is `400 billing.store.bad_domain`; an installation without own domains answers `409 billing.store.domains_off`, a sandbox `409 billing.store.domain_live_only`.
+   *
+   * `PUT /v1/store/domain`
+   */
+  setStoreDomain(body: SetStoreDomainRequest, options?: RequestOptions): Promise<StoreDomain> {
+    return this.t.request<StoreDomain>({ method: "PUT", path: `/v1/store/domain`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * Stop showing the store at its domain
+   *
+   * The store is at the platform's address again at once. Remove the DNS records too.
+   *
+   * `DELETE /v1/store/domain`
+   */
+  removeStoreDomain(options?: RequestOptions): Promise<void> {
+    return this.t.request<void>({ method: "DELETE", path: `/v1/store/domain`, response: "none" }, options);
+  }
+
+  /**
+   * Look at the domain's DNS records now
+   *
+   * The records are looked at every minute at first and less often later; this looks at once, and tries a `failed` domain again.
+   *
+   * `POST /v1/store/domain/check`
+   */
+  checkStoreDomain(options?: RequestOptions): Promise<StoreDomain> {
+    return this.t.request<StoreDomain>({ method: "POST", path: `/v1/store/domain/check`, response: "json" }, options);
+  }
+
+  /**
    * The store's products
    *
    * In the store's order (position, then oldest first). Not paged: the response is the complete list.
@@ -2638,6 +3164,20 @@ export class SubscriptionsResource {
   }
 
   /**
+   * Buy an add-on for a subscription, change how many it has, or remove it
+   *
+   * `quantity` is how many the subscription is to have; 0 removes the add-on. More takes effect at once and the days left of the paid period are invoiced; fewer, or none,
+   * takes effect when that period ends and moves no money. In a trial both are at once and free. `preview` only works out what it does.
+   * Sends `subscription.updated`. 409 for a subscription that takes no add-ons (`plans.addon.needs_advance`: Payrudder does not invoice it in advance), an add-on that is
+   * not sold with its plan (`plans.addon.not_offered`) or has no price in its currency and interval (`plans.addon.no_price`), and an internal plan.
+   *
+   * `POST /v1/subscriptions/{id}/addons`
+   */
+  setSubscriptionAddon(id: string, body: SetSubscriptionAddonRequest, options?: RequestOptions): Promise<SetSubscriptionAddonResponse> {
+    return this.t.request<SetSubscriptionAddonResponse>({ method: "POST", path: `/v1/subscriptions/${seg(id)}/addons`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
    * The page where the customer starts a subscription a payment provider renews (Paddle)
    *
    * For a running subscription whose provider renews subscriptions itself and that the customer has not subscribed to there yet. The answer is a Payrudder page (a portal link of the customer, valid for 7 days) with the provider's payment form inside it. Payrudder creates the plan's product and price at the provider when it holds none. Once the customer has paid, the provider's subscription.created notification links the provider's subscription to this one and the provider renews it from then on. 409 `plans.subscription.already_subscribed` when the customer has subscribed already, `plans.subscription.no_checkout` for a subscription Payrudder renews (its invoices are paid on their own pages).
@@ -2693,7 +3233,7 @@ export class TaxRatesResource {
   /**
    * Replace the tax rates
    *
-   * Payrudder applies the rates as given, exclusive of the price, to the invoices it raises (monthly usage, fees in advance, plan changes) for customers whose country has a rate, or the rate with an empty country. It does not work out what is due where; the rates and their correctness are the tenant's. Invoices of a subscription a provider runs are taxed by the provider.
+   * Payrudder applies the rates as given, on top of a price or out of it (tax_behavior), to the invoices it raises (monthly usage, fees in advance, plan changes) for customers whose country has a rate, or the rate with an empty country. It does not work out what is due where; the rates and their correctness are the tenant's. Invoices of a subscription a provider runs are taxed by the provider. tax_behavior is what new plan versions, credit packs and payment links start with; it changes no price that is there.
    *
    * `PUT /v1/tax-rates`
    */

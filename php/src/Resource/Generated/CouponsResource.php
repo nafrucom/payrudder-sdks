@@ -14,6 +14,7 @@ use Payrudder\Model\CouponInput;
 use Payrudder\Model\CreatePromotionCodes;
 use Payrudder\Model\CreatePromotionCodesResponse;
 use Payrudder\Model\ListCouponsResponse;
+use Payrudder\Model\UpdateCouponRequest;
 use Payrudder\RequestOptions;
 
 /**
@@ -44,6 +45,20 @@ final class CouponsResource extends AbstractResource
     public function createCoupon(CouponInput|array $body, ?RequestOptions $options = null): Coupon
     {
         return Coupon::fromArray($this->call('POST', '/v1/coupons', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Change what a coupon is called, and its name in other languages (PATCH /v1/coupons/{code}).
+     *
+     * @param string $code
+     * @param UpdateCouponRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function updateCoupon(string $code, UpdateCouponRequest|array $body, ?RequestOptions $options = null): Coupon
+    {
+        return Coupon::fromArray($this->call('PATCH', '/v1/coupons/' . rawurlencode($code), [], Cast::body($body), $options));
     }
 
     /**

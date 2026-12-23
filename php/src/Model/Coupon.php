@@ -34,6 +34,7 @@ final class Coupon implements Model
      * @param string|null $createTime
      * @param int|null $promotionCodeCount
      * @param bool|null $withoutDefaultCode
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly ?string $code = null,
@@ -53,6 +54,7 @@ final class Coupon implements Model
         public readonly ?string $createTime = null,
         public readonly ?int $promotionCodeCount = null,
         public readonly ?bool $withoutDefaultCode = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -78,6 +80,7 @@ final class Coupon implements Model
             createTime: Cast::string($data['create_time'] ?? null),
             promotionCodeCount: Cast::int($data['promotion_code_count'] ?? null),
             withoutDefaultCode: Cast::bool($data['without_default_code'] ?? null),
+            translations: Cast::map($data['translations'] ?? null),
         );
     }
 
@@ -104,6 +107,7 @@ final class Coupon implements Model
             'create_time' => $this->createTime,
             'promotion_code_count' => $this->promotionCodeCount,
             'without_default_code' => $this->withoutDefaultCode,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\RequestBody;
+use Payrudder\Enum\CreditPackInputTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -20,6 +21,7 @@ final class CreditPackInput implements RequestBody
      * @param int $priceMinor
      * @param string $currency
      * @param int|null $validityDays
+     * @param CreditPackInputTaxBehavior|string|null $taxBehavior
      * @param array<string,mixed>|null $translations
      */
     public function __construct(
@@ -28,6 +30,7 @@ final class CreditPackInput implements RequestBody
         public readonly int $priceMinor,
         public readonly string $currency,
         public readonly ?int $validityDays = null,
+        public readonly CreditPackInputTaxBehavior|string|null $taxBehavior = null,
         public readonly ?array $translations = null,
     ) {}
 
@@ -42,6 +45,7 @@ final class CreditPackInput implements RequestBody
             'price_minor' => Cast::int64($this->priceMinor),
             'currency' => $this->currency,
             'validity_days' => $this->validityDays,
+            'tax_behavior' => Cast::wire($this->taxBehavior),
             'translations' => Cast::wireMap($this->translations),
         ]);
     }

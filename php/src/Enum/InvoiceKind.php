@@ -12,4 +12,6 @@ enum InvoiceKind: string
     case Correction = 'CORRECTION';
     case Fee = 'FEE';
     case Link = 'LINK';
+    case Claim = 'CLAIM';
+    case OnAccount = 'ON_ACCOUNT';
 }

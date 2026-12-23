@@ -13,6 +13,7 @@ use Payrudder\Internal\Requester;
  */
 abstract class ResourceHolder
 {
+    public readonly AddonsResource $addons;
     public readonly AffiliatesResource $affiliates;
     public readonly AnalyticsResource $analytics;
     public readonly AssetsResource $assets;
@@ -29,6 +30,7 @@ abstract class ResourceHolder
     public readonly CreditPacksResource $creditPacks;
     public readonly CreditsResource $credits;
     public readonly CustomersResource $customers;
+    public readonly DebtsResource $debts;
     public readonly DisputesResource $disputes;
     public readonly DunningSettingsResource $dunningSettings;
     public readonly EInvoicesResource $eInvoices;
@@ -39,8 +41,10 @@ abstract class ResourceHolder
     public readonly MailSettingsResource $mailSettings;
     public readonly MailSuppressionsResource $mailSuppressions;
     public readonly MetersResource $meters;
+    public readonly OffersResource $offers;
     public readonly PaymentLinksResource $paymentLinks;
     public readonly PaymentsResource $payments;
+    public readonly PlanCategoriesResource $planCategories;
     public readonly PlansResource $plans;
     public readonly PriceChangesResource $priceChanges;
     public readonly PromotionCodesResource $promotionCodes;
@@ -58,6 +62,7 @@ abstract class ResourceHolder
 
     public function __construct(Requester $requester)
     {
+        $this->addons = new AddonsResource($requester);
         $this->affiliates = new AffiliatesResource($requester);
         $this->analytics = new AnalyticsResource($requester);
         $this->assets = new AssetsResource($requester);
@@ -74,6 +79,7 @@ abstract class ResourceHolder
         $this->creditPacks = new CreditPacksResource($requester);
         $this->credits = new CreditsResource($requester);
         $this->customers = new CustomersResource($requester);
+        $this->debts = new DebtsResource($requester);
         $this->disputes = new DisputesResource($requester);
         $this->dunningSettings = new DunningSettingsResource($requester);
         $this->eInvoices = new EInvoicesResource($requester);
@@ -84,8 +90,10 @@ abstract class ResourceHolder
         $this->mailSettings = new MailSettingsResource($requester);
         $this->mailSuppressions = new MailSuppressionsResource($requester);
         $this->meters = new MetersResource($requester);
+        $this->offers = new OffersResource($requester);
         $this->paymentLinks = new PaymentLinksResource($requester);
         $this->payments = new PaymentsResource($requester);
+        $this->planCategories = new PlanCategoriesResource($requester);
         $this->plans = new PlansResource($requester);
         $this->priceChanges = new PriceChangesResource($requester);
         $this->promotionCodes = new PromotionCodesResource($requester);

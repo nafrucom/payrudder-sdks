@@ -17,10 +17,22 @@ final class UpdatePlanRequest implements RequestBody
     /**
      * @param bool|null $hidden
      * @param array<string,mixed>|null $translations
+     * @param bool|null $internal
+     * @param string|null $newCode
+     * @param string|null $name
+     * @param string|null $description
+     * @param list<string>|null $features
+     * @param string|null $categoryId
      */
     public function __construct(
         public readonly ?bool $hidden = null,
         public readonly ?array $translations = null,
+        public readonly ?bool $internal = null,
+        public readonly ?string $newCode = null,
+        public readonly ?string $name = null,
+        public readonly ?string $description = null,
+        public readonly ?array $features = null,
+        public readonly ?string $categoryId = null,
     ) {}
 
     /**
@@ -31,6 +43,12 @@ final class UpdatePlanRequest implements RequestBody
         return Cast::compact([
             'hidden' => $this->hidden,
             'translations' => Cast::wireMap($this->translations),
+            'internal' => $this->internal,
+            'new_code' => $this->newCode,
+            'name' => $this->name,
+            'description' => $this->description,
+            'features' => Cast::wire($this->features),
+            'category_id' => $this->categoryId,
         ]);
     }
 }

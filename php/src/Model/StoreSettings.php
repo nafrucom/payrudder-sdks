@@ -31,6 +31,7 @@ final class StoreSettings implements Model
      * @param string|null $returnCarrier
      * @param bool|null $hideProducts
      * @param string|null $url
+     * @param string|null $domain
      */
     public function __construct(
         public readonly ?string $handle = null,
@@ -49,6 +50,7 @@ final class StoreSettings implements Model
         public readonly ?string $returnCarrier = null,
         public readonly ?bool $hideProducts = null,
         public readonly ?string $url = null,
+        public readonly ?string $domain = null,
     ) {}
 
     /**
@@ -73,6 +75,7 @@ final class StoreSettings implements Model
             returnCarrier: Cast::string($data['return_carrier'] ?? null),
             hideProducts: Cast::bool($data['hide_products'] ?? null),
             url: Cast::string($data['url'] ?? null),
+            domain: Cast::string($data['domain'] ?? null),
         );
     }
 
@@ -98,6 +101,7 @@ final class StoreSettings implements Model
             'return_carrier' => $this->returnCarrier,
             'hide_products' => $this->hideProducts,
             'url' => $this->url,
+            'domain' => $this->domain,
         ]);
     }
 }

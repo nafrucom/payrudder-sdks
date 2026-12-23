@@ -21,6 +21,8 @@ var (
 
 // services holds the resource namespaces of a Client, one per first path segment of /v1.
 type services struct {
+	// Addons groups the addons operations.
+	Addons *AddonsService
 	// Affiliates groups the affiliates operations.
 	Affiliates *AffiliatesService
 	// Analytics groups the analytics operations.
@@ -53,6 +55,8 @@ type services struct {
 	Credits *CreditsService
 	// Customers groups the customers operations.
 	Customers *CustomersService
+	// Debts groups the debts operations.
+	Debts *DebtsService
 	// Disputes groups the disputes operations.
 	Disputes *DisputesService
 	// DunningSettings groups the dunning settings operations.
@@ -73,10 +77,14 @@ type services struct {
 	MailSuppressions *MailSuppressionsService
 	// Meters groups the meters operations.
 	Meters *MetersService
+	// Offers groups the offers operations.
+	Offers *OffersService
 	// PaymentLinks groups the payment links operations.
 	PaymentLinks *PaymentLinksService
 	// Payments groups the payments operations.
 	Payments *PaymentsService
+	// PlanCategories groups the plan categories operations.
+	PlanCategories *PlanCategoriesService
 	// Plans groups the plans operations.
 	Plans *PlansService
 	// PriceChanges groups the price changes operations.
@@ -108,6 +116,7 @@ type services struct {
 }
 
 func (s *services) initServices(c *Client) {
+	s.Addons = (*AddonsService)(&service{c: c})
 	s.Affiliates = (*AffiliatesService)(&service{c: c})
 	s.Analytics = (*AnalyticsService)(&service{c: c})
 	s.Assets = (*AssetsService)(&service{c: c})
@@ -124,6 +133,7 @@ func (s *services) initServices(c *Client) {
 	s.CreditPacks = (*CreditPacksService)(&service{c: c})
 	s.Credits = (*CreditsService)(&service{c: c})
 	s.Customers = (*CustomersService)(&service{c: c})
+	s.Debts = (*DebtsService)(&service{c: c})
 	s.Disputes = (*DisputesService)(&service{c: c})
 	s.DunningSettings = (*DunningSettingsService)(&service{c: c})
 	s.EInvoices = (*EInvoicesService)(&service{c: c})
@@ -134,8 +144,10 @@ func (s *services) initServices(c *Client) {
 	s.MailSettings = (*MailSettingsService)(&service{c: c})
 	s.MailSuppressions = (*MailSuppressionsService)(&service{c: c})
 	s.Meters = (*MetersService)(&service{c: c})
+	s.Offers = (*OffersService)(&service{c: c})
 	s.PaymentLinks = (*PaymentLinksService)(&service{c: c})
 	s.Payments = (*PaymentsService)(&service{c: c})
+	s.PlanCategories = (*PlanCategoriesService)(&service{c: c})
 	s.Plans = (*PlansService)(&service{c: c})
 	s.PriceChanges = (*PriceChangesService)(&service{c: c})
 	s.PromotionCodes = (*PromotionCodesService)(&service{c: c})
@@ -150,6 +162,36 @@ func (s *services) initServices(c *Client) {
 	s.Tenant = (*TenantService)(&service{c: c})
 	s.WebhookDeliveries = (*WebhookDeliveriesService)(&service{c: c})
 	s.WebhookEndpoints = (*WebhookEndpointsService)(&service{c: c})
+}
+
+// AddonsService is the addons namespace of the API.
+type AddonsService service
+
+// ListAddons: The add-ons sold beside the plans (GET /v1/addons).
+//
+// By name, archived ones last.
+func (s *AddonsService) ListAddons(ctx context.Context, opts ...RequestOption) (*ListAddonsResponse, error) {
+	var out ListAddonsResponse
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/addons", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// PutAddon: Create an add-on, or replace it as a whole (PUT /v1/addons/{code}).
+//
+// An add-on is sold beside a plan and renews with it, on or off or by quantity (max_quantity). Subscriptions
+// that have it keep the price and the limits they bought. archived stops its sale. An add-on is never deleted.
+func (s *AddonsService) PutAddon(ctx context.Context, code string, req *AddonInput, opts ...RequestOption) (*Addon, error) {
+	if req == nil {
+		req = &AddonInput{}
+	}
+	var body any = req
+	var out Addon
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPut, path: "/v1/addons/" + url.PathEscape(code), query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // AffiliatesService is the affiliates namespace of the API.
@@ -1038,6 +1080,21 @@ func (s *CouponsService) DeactivateCoupon(ctx context.Context, code string, opts
 	return &out, nil
 }
 
+// UpdateCoupon: Change what a coupon is called, and its name in other languages (PATCH /v1/coupons/{code}).
+//
+// What the coupon takes off never changes. Invoices already made keep the name they were made with.
+func (s *CouponsService) UpdateCoupon(ctx context.Context, code string, req *UpdateCouponRequest, opts ...RequestOption) (*Coupon, error) {
+	if req == nil {
+		req = &UpdateCouponRequest{}
+	}
+	var body any = req
+	var out Coupon
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPatch, path: "/v1/coupons/" + url.PathEscape(code), query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // CreatePromotionCodes: Make promotion codes for a coupon (POST /v1/coupons/{code}/promotion-codes).
 //
 // Name the codes (2-40 letters, digits, - or _; the same in any case) or ask for count random ones (1-1000,
@@ -1316,6 +1373,158 @@ func (s *CustomersService) GetCustomer(ctx context.Context, externalID string, o
 func (s *CustomersService) GetCustomerAccess(ctx context.Context, externalID string, params *GetCustomerAccessParams, opts ...RequestOption) (*CustomerAccess, error) {
 	var out CustomerAccess
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/customers/" + url.PathEscape(externalID) + "/access", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetCustomerAccount: A customer's account (GET /v1/customers/{external_id}/account).
+//
+// What the customer owes in each currency, how late it is, and the open debts. It is read from the invoices,
+// debts, payments, credit notes and refunds themselves, so it cannot disagree with them. A balance is above 0
+// when the customer owes and below 0 when they have credit. What happened in the account is in its lines and
+// its statement.
+func (s *CustomersService) GetCustomerAccount(ctx context.Context, externalID string, opts ...RequestOption) (*CustomerAccount, error) {
+	var out CustomerAccount
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/customers/" + url.PathEscape(externalID) + "/account", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// AddAccountEntry: Record an opening balance or a correction (POST /v1/customers/{external_id}/account/entries).
+//
+// An amount above 0 is a debt the customer pays like any other, one below 0 is credit and pays the oldest
+// debts. An entry is never changed; a second one corrects it. An account has one opening balance per currency
+// (`412 billing.collections.opening_exists`). Who recorded it is kept.
+func (s *CustomersService) AddAccountEntry(ctx context.Context, externalID string, req *AddAccountEntryRequest, opts ...RequestOption) (*AccountEntry, error) {
+	if req == nil {
+		req = &AddAccountEntryRequest{}
+	}
+	var body any = req
+	var out AccountEntry
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/customers/" + url.PathEscape(externalID) + "/account/entries", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListAccountLines: The lines of a customer's account (GET /v1/customers/{external_id}/account/lines).
+//
+// Every debt, payment, credit note, refund and correction in one currency with the balance after it, newest
+// first.
+func (s *CustomersService) ListAccountLines(ctx context.Context, externalID string, params *ListAccountLinesParams, opts ...RequestOption) (*AccountLineList, error) {
+	var out AccountLineList
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/customers/" + url.PathEscape(externalID) + "/account/lines", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListAccountLinesAll walks every page of ListAccountLines and yields the items one by one. It stops at the
+// first error, which is yielded once.
+func (s *CustomersService) ListAccountLinesAll(ctx context.Context, externalID string, params *ListAccountLinesParams, opts ...RequestOption) iter.Seq2[AccountLine, error] {
+	return paginate(func(token string) ([]AccountLine, string, error) {
+		var p ListAccountLinesParams
+		if params != nil {
+			p = *params
+		}
+		p.PageToken = token
+		page, err := s.ListAccountLines(ctx, externalID, &p, opts...)
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Lines, page.NextPageToken, nil
+	})
+}
+
+// CreateAccountPaymentLink: A link to pay what a customer owes (POST
+// /v1/customers/{external_id}/account/payment-links).
+//
+// The link opens the payment page for the debts in `invoice_ids`, at most 50, or for everything open in the
+// currency. The customer pays them at once. More than 50 open debts are paid with one payment on the account,
+// the oldest first. Nothing is mailed: send the link yourself.
+func (s *CustomersService) CreateAccountPaymentLink(ctx context.Context, externalID string, req *CreateAccountPaymentLinkRequest, opts ...RequestOption) (*AccountPaymentLink, error) {
+	var body any
+	if req != nil {
+		body = req
+	}
+	var out AccountPaymentLink
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/customers/" + url.PathEscape(externalID) + "/account/payment-links", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RecordAccountPayment: Record money received outside a provider (POST
+// /v1/customers/{external_id}/account/payments).
+//
+// Cash, a transfer or any other payment that came to you. It gets a receipt with a number and pays the debts in
+// `invoice_ids`, then the oldest due; what is over stays the customer's credit and pays their next debt. The
+// customer is mailed the receipt unless `no_mail`. `id` is a UUID you make: the same one again is the same
+// payment.
+func (s *CustomersService) RecordAccountPayment(ctx context.Context, externalID string, req *RecordAccountPaymentRequest, opts ...RequestOption) (*AccountPayment, error) {
+	if req == nil {
+		req = &RecordAccountPaymentRequest{}
+	}
+	var body any = req
+	var out AccountPayment
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/customers/" + url.PathEscape(externalID) + "/account/payments", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DownloadAccountReceipt: The receipt of a payment on the account (GET
+// /v1/customers/{external_id}/account/payments/{id}/receipt).
+//
+// A PDF, in the customer's language unless `locale` says otherwise. `id` is the id of the payment, which its
+// line in the account has too.
+func (s *CustomersService) DownloadAccountReceipt(ctx context.Context, externalID string, id string, params *DownloadAccountReceiptParams, opts ...RequestOption) (*AccountStatementFile, error) {
+	var out AccountStatementFile
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/customers/" + url.PathEscape(externalID) + "/account/payments/" + url.PathEscape(id) + "/receipt", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetAccountStatement: The statement of a customer's account (GET
+// /v1/customers/{external_id}/account/statement).
+//
+// The lines of a period, oldest first, with the balance before and after it. At most 5000 lines (`412
+// billing.collections.statement_too_long`).
+func (s *CustomersService) GetAccountStatement(ctx context.Context, externalID string, params *GetAccountStatementParams, opts ...RequestOption) (*AccountStatement, error) {
+	var out AccountStatement
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/customers/" + url.PathEscape(externalID) + "/account/statement", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DownloadAccountStatement: The statement as a file (GET /v1/customers/{external_id}/account/statement/file).
+//
+// A PDF to print or a CSV for a spreadsheet, in the customer's language unless `locale` says otherwise. An
+// Arabic PDF is in English, as the receipts are.
+func (s *CustomersService) DownloadAccountStatement(ctx context.Context, externalID string, params *DownloadAccountStatementParams, opts ...RequestOption) (*AccountStatementFile, error) {
+	var out AccountStatementFile
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/customers/" + url.PathEscape(externalID) + "/account/statement/file", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SendAccountStatement: Mail the customer their statement (POST
+// /v1/customers/{external_id}/account/statement/send).
+//
+// The mail has the balances and a link to the customer's page, where the statement can be read and downloaded.
+// `412 billing.collections.no_email` when the customer has no address.
+func (s *CustomersService) SendAccountStatement(ctx context.Context, externalID string, req *SendAccountStatementRequest, opts ...RequestOption) (*SendAccountStatementResponse, error) {
+	var body any
+	if req != nil {
+		body = req
+	}
+	var out SendAccountStatementResponse
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/customers/" + url.PathEscape(externalID) + "/account/statement/send", query: nil, body: body}, &out, opts); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -2008,6 +2217,256 @@ func (s *CustomersService) GetCustomerUsage(ctx context.Context, externalID stri
 	return &out, nil
 }
 
+// DebtsService is the debts namespace of the API.
+type DebtsService service
+
+// ListAccountBankEntries: The credits read from your bank statements (GET /v1/debts/bank-entries).
+//
+// The newest 500, with what became of each.
+func (s *DebtsService) ListAccountBankEntries(ctx context.Context, params *ListAccountBankEntriesParams, opts ...RequestOption) (*ListBankEntriesResponse, error) {
+	var out ListBankEntriesResponse
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/debts/bank-entries", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ImportAccountBankStatement: Upload a bank statement (POST /v1/debts/bank-entries/import).
+//
+// A CAMT.053 or MT940 file, as most banks export them, at most 3.5 MiB. Every credit is taken once, however
+// often the file is sent. One whose text has the payment reference of an awaited transfer confirms it; one
+// whose text has the number or the reference of a debt, or the customer's number, is recorded as that
+// customer's payment. The others stay unmatched until you assign or ignore them.
+func (s *DebtsService) ImportAccountBankStatement(ctx context.Context, req *ImportAccountBankStatementRequest, opts ...RequestOption) (*BankStatementImportResult, error) {
+	if req == nil {
+		req = &ImportAccountBankStatementRequest{}
+	}
+	var body any = req
+	var out BankStatementImportResult
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/debts/bank-entries/import", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// AssignAccountBankEntry: Say whose money an unmatched credit is (POST /v1/debts/bank-entries/{id}/assign).
+//
+// With `customer_external_id` it is recorded as that customer's payment, the oldest debt first; with
+// `invoice_id` it confirms the bank transfer of that invoice.
+func (s *DebtsService) AssignAccountBankEntry(ctx context.Context, id string, req *AssignBankEntryRequest, opts ...RequestOption) (*BankEntry, error) {
+	if req == nil {
+		req = &AssignBankEntryRequest{}
+	}
+	var body any = req
+	var out BankEntry
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/debts/bank-entries/" + url.PathEscape(id) + "/assign", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// IgnoreAccountBankEntry: Set an unmatched credit aside (POST /v1/debts/bank-entries/{id}/ignore).
+//
+// For money that is no customer's payment.
+func (s *DebtsService) IgnoreAccountBankEntry(ctx context.Context, id string, opts ...RequestOption) (*BankEntry, error) {
+	var out BankEntry
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/debts/bank-entries/" + url.PathEscape(id) + "/ignore", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListDebtors: Who owes you, the longest due first (GET /v1/debts/debtors).
+//
+// One row per customer who has an open debt or invoice in the currency, by the age of what they owe. With
+// `search` the answer is one page of at most 200 customers.
+func (s *DebtsService) ListDebtors(ctx context.Context, params *ListDebtorsParams, opts ...RequestOption) (*ListDebtorsResponse, error) {
+	var out ListDebtorsResponse
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/debts/debtors", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListDebtorsAll walks every page of ListDebtors and yields the items one by one. It stops at the first error,
+// which is yielded once.
+func (s *DebtsService) ListDebtorsAll(ctx context.Context, params *ListDebtorsParams, opts ...RequestOption) iter.Seq2[Debtor, error] {
+	return paginate(func(token string) ([]Debtor, string, error) {
+		var p ListDebtorsParams
+		if params != nil {
+			p = *params
+		}
+		p.PageToken = token
+		page, err := s.ListDebtors(ctx, &p, opts...)
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Debtors, page.NextPageToken, nil
+	})
+}
+
+// ListDebtImports: The uploaded lists of debts (GET /v1/debts/imports).
+//
+// The newest first.
+func (s *DebtsService) ListDebtImports(ctx context.Context, params *ListDebtImportsParams, opts ...RequestOption) (*DebtImportList, error) {
+	var out DebtImportList
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/debts/imports", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListDebtImportsAll walks every page of ListDebtImports and yields the items one by one. It stops at the first
+// error, which is yielded once.
+func (s *DebtsService) ListDebtImportsAll(ctx context.Context, params *ListDebtImportsParams, opts ...RequestOption) iter.Seq2[DebtImport, error] {
+	return paginate(func(token string) ([]DebtImport, string, error) {
+		var p ListDebtImportsParams
+		if params != nil {
+			p = *params
+		}
+		p.PageToken = token
+		page, err := s.ListDebtImports(ctx, &p, opts...)
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Imports, page.NextPageToken, nil
+	})
+}
+
+// CreateDebtImport: Upload a list of debts (POST /v1/debts/imports).
+//
+// Reads a CSV file and says what each row would become; nobody owes anything until the list is confirmed. The
+// first row names the columns, in any of the six languages: an amount and a description, and a customer number,
+// a name or an e-mail; optional are phone, currency, due date and reference. Commas, semicolons or tabs, UTF-8
+// or Windows-1254, at most 3 MiB and 20,000 rows. A row finds its customer by number, else by e-mail, else by
+// name; who is unknown is added with the debt. A debt is a claim, not an invoice: it makes no tax document and
+// no e-invoice.
+func (s *DebtsService) CreateDebtImport(ctx context.Context, req *CreateDebtImportRequest, opts ...RequestOption) (*DebtImport, error) {
+	if req == nil {
+		req = &CreateDebtImportRequest{}
+	}
+	var body any = req
+	var out DebtImport
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/debts/imports", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DeleteDebtImport: Drop a list that was not confirmed (DELETE /v1/debts/imports/{id}).
+//
+// A list nobody confirms is dropped by itself after 7 days.
+func (s *DebtsService) DeleteDebtImport(ctx context.Context, id string, opts ...RequestOption) (map[string]any, error) {
+	var out map[string]any
+	if err := s.c.do(ctx, requestSpec{method: http.MethodDelete, path: "/v1/debts/imports/" + url.PathEscape(id), query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetDebtImport: An uploaded list of debts (GET /v1/debts/imports/{id}).
+func (s *DebtsService) GetDebtImport(ctx context.Context, id string, opts ...RequestOption) (*DebtImport, error) {
+	var out DebtImport
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/debts/imports/" + url.PathEscape(id), query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ConfirmDebtImport: Bill the rows that are ready (POST /v1/debts/imports/{id}/confirm).
+//
+// The first 200 rows become debts in this call, those of a longer list in the minutes after (`status` is
+// `running` until then). A debt the customer has already is never billed again: it is known by its reference,
+// or without one by its amount, due date and description. Nobody is mailed. Confirming again changes nothing.
+func (s *DebtsService) ConfirmDebtImport(ctx context.Context, id string, opts ...RequestOption) (*DebtImport, error) {
+	var out DebtImport
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/debts/imports/" + url.PathEscape(id) + "/confirm", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListDebtImportRows: The rows of an uploaded list (GET /v1/debts/imports/{id}/rows).
+func (s *DebtsService) ListDebtImportRows(ctx context.Context, id string, params *ListDebtImportRowsParams, opts ...RequestOption) (*DebtImportRowList, error) {
+	var out DebtImportRowList
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/debts/imports/" + url.PathEscape(id) + "/rows", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListDebtImportRowsAll walks every page of ListDebtImportRows and yields the items one by one. It stops at the
+// first error, which is yielded once.
+func (s *DebtsService) ListDebtImportRowsAll(ctx context.Context, id string, params *ListDebtImportRowsParams, opts ...RequestOption) iter.Seq2[DebtImportRow, error] {
+	return paginate(func(token string) ([]DebtImportRow, string, error) {
+		var p ListDebtImportRowsParams
+		if params != nil {
+			p = *params
+		}
+		p.PageToken = token
+		page, err := s.ListDebtImportRows(ctx, id, &p, opts...)
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Rows, page.NextPageToken, nil
+	})
+}
+
+// RemindDebtors: Remind customers of what they owe (POST /v1/debts/reminders).
+//
+// Name at most 500 customers, or give `min_days_overdue` for everybody with a debt that late. Who was reminded
+// today is not mailed again.
+func (s *DebtsService) RemindDebtors(ctx context.Context, req *RemindDebtorsRequest, opts ...RequestOption) (*RemindDebtorsResponse, error) {
+	if req == nil {
+		req = &RemindDebtorsRequest{}
+	}
+	var body any = req
+	var out RemindDebtorsResponse
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/debts/reminders", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetCollectionSettings: How the app collects (GET /v1/debts/settings).
+func (s *DebtsService) GetCollectionSettings(ctx context.Context, opts ...RequestOption) (*CollectionSettings, error) {
+	var out CollectionSettings
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/debts/settings", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// UpdateCollectionSettings: Change how the app collects (PUT /v1/debts/settings).
+//
+// Reminders go out at 9 in the app's time zone, on the days in `reminder_days` counted from the due date, in
+// the customer's language. A customer gets one mail about everything they have to pay, at most one a day, and
+// none once it is paid. Debts and invoices with a due date are reminded of; an invoice charged to a card has
+// mails of its own.
+func (s *DebtsService) UpdateCollectionSettings(ctx context.Context, req *CollectionSettings, opts ...RequestOption) (*CollectionSettings, error) {
+	if req == nil {
+		req = &CollectionSettings{}
+	}
+	var body any = req
+	var out CollectionSettings
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPut, path: "/v1/debts/settings", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetCollectionTotals: What is owed by age, and what came in (GET /v1/debts/totals).
+//
+// Per currency, over all customers. It adds up every open debt, so ask for it once per screen, not once per
+// page of a list.
+func (s *DebtsService) GetCollectionTotals(ctx context.Context, params *GetCollectionTotalsParams, opts ...RequestOption) (*CollectionTotalsResponse, error) {
+	var out CollectionTotalsResponse
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/debts/totals", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // DisputesService is the disputes namespace of the API.
 type DisputesService service
 
@@ -2566,6 +3025,137 @@ func (s *MetersService) GetMeter(ctx context.Context, code string, opts ...Reque
 	return &out, nil
 }
 
+// OffersService is the offers namespace of the API.
+type OffersService service
+
+// ListOffers: The offers made to customers (GET /v1/offers).
+//
+// Newest first. An offer is a `draft` until it is sent, then `sent` and `seen`. The customer answers it on its
+// page: `accepted` or `declined`; nobody's answer in time makes it `expired`. The deposit makes it
+// `deposit_paid`, the finished work `work_done` (the rest is due), the last payment `paid`. `cancelled` when
+// the seller ended it.
+func (s *OffersService) ListOffers(ctx context.Context, params *ListOffersParams, opts ...RequestOption) (*OfferList, error) {
+	var out OfferList
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/offers", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListOffersAll walks every page of ListOffers and yields the items one by one. It stops at the first error,
+// which is yielded once.
+func (s *OffersService) ListOffersAll(ctx context.Context, params *ListOffersParams, opts ...RequestOption) iter.Seq2[Offer, error] {
+	return paginate(func(token string) ([]Offer, string, error) {
+		var p ListOffersParams
+		if params != nil {
+			p = *params
+		}
+		p.PageToken = token
+		page, err := s.ListOffers(ctx, &p, opts...)
+		if err != nil {
+			return nil, "", err
+		}
+		return page.Offers, page.NextPageToken, nil
+	})
+}
+
+// CreateOffer: Make an offer to a customer (POST /v1/offers).
+//
+// A draft, or with `send: true` one that is sent at once: by mail when the customer has an address, and as
+// `url` to pass on. Prices have the VAT inside. The offer is no invoice: each payment of it (all of it, or the
+// deposit and later the rest) gets one when it is due, and their VAT adds up to that of the whole. The same
+// `idempotency_key` (or `Idempotency-Key` header) returns the offer it made.
+func (s *OffersService) CreateOffer(ctx context.Context, req *OfferInput, opts ...RequestOption) (any, error) {
+	if req == nil {
+		req = &OfferInput{}
+	}
+	var body any = req
+	var out any
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/offers", query: nil, body: body}, &out, opts); err != nil {
+		return out, err
+	}
+	return out, nil
+}
+
+// GetOffer: One offer, with its lines, invoices and history (GET /v1/offers/{id}).
+func (s *OffersService) GetOffer(ctx context.Context, id string, opts ...RequestOption) (*Offer, error) {
+	var out Offer
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/offers/" + url.PathEscape(id), query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// UpdateOffer: Replace what a draft says (PUT /v1/offers/{id}).
+//
+// An offer that was sent is not changed (`412 billing.offer.not_draft`): cancel it and make another.
+func (s *OffersService) UpdateOffer(ctx context.Context, id string, req *OfferTerms, opts ...RequestOption) (*Offer, error) {
+	if req == nil {
+		req = &OfferTerms{}
+	}
+	var body any = req
+	var out Offer
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPut, path: "/v1/offers/" + url.PathEscape(id), query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CancelOffer: Cancel an offer (POST /v1/offers/{id}/cancel).
+//
+// An offer nobody paid can no longer be accepted or paid. Once something was paid, `refund_minor` is needed
+// (`400 billing.offer.refund_required` without it): how much goes back to the card, from 0 to all of it. Money
+// that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true` (`412
+// billing.offer.refund_by_hand` without it). While the customer may be paying: `412
+// billing.offer.payment_in_progress`. Safe to repeat.
+func (s *OffersService) CancelOffer(ctx context.Context, id string, req *CancelOfferRequest, opts ...RequestOption) (*Offer, error) {
+	var body any
+	if req != nil {
+		body = req
+	}
+	var out Offer
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/offers/" + url.PathEscape(id) + "/cancel", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// FinishOffer: The work is done (POST /v1/offers/{id}/finish).
+//
+// After a deposit the rest is due now and the customer is mailed where to pay it. Of an offer that is paid
+// already it only records that the work is done. `412 billing.offer.not_paid` before the customer paid what was
+// due first. Safe to repeat.
+func (s *OffersService) FinishOffer(ctx context.Context, id string, opts ...RequestOption) (*Offer, error) {
+	var out Offer
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/offers/" + url.PathEscape(id) + "/finish", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CreateOfferLink: Another address of an offer that was sent (POST /v1/offers/{id}/link).
+//
+// To pass on in a chat, for example. The addresses made before go on working.
+func (s *OffersService) CreateOfferLink(ctx context.Context, id string, opts ...RequestOption) (*OfferLink, error) {
+	var out OfferLink
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/offers/" + url.PathEscape(id) + "/link", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SendOffer: Send a draft (POST /v1/offers/{id}/send).
+//
+// The customer is mailed when they have an address. `url` is where they open it; it is empty when the offer was
+// sent before (POST /v1/offers/{id}/link makes another address).
+func (s *OffersService) SendOffer(ctx context.Context, id string, opts ...RequestOption) (any, error) {
+	var out any
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/offers/" + url.PathEscape(id) + "/send", query: nil, body: nil}, &out, opts); err != nil {
+		return out, err
+	}
+	return out, nil
+}
+
 // PaymentLinksService is the payment links namespace of the API.
 type PaymentLinksService service
 
@@ -2689,6 +3279,25 @@ func (s *PaymentsService) GetPayment(ctx context.Context, id string, opts ...Req
 	return &out, nil
 }
 
+// PlanCategoriesService is the plan categories namespace of the API.
+type PlanCategoriesService service
+
+// SetPlanCategories: Replace the categories plans are listed under (PUT /v1/plan-categories).
+//
+// All the categories, in the order the pricing pages list them. One without an id is new; one the list leaves
+// out is deleted, and its plans keep none. `GET /v1/plans` returns them; a plan's `category_id` puts it in one.
+func (s *PlanCategoriesService) SetPlanCategories(ctx context.Context, req *PlanCategories, opts ...RequestOption) (*PlanCategories, error) {
+	if req == nil {
+		req = &PlanCategories{}
+	}
+	var body any = req
+	var out PlanCategories
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPut, path: "/v1/plan-categories", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // PlansService is the plans namespace of the API.
 type PlansService service
 
@@ -2716,11 +3325,14 @@ func (s *PlansService) CreatePlan(ctx context.Context, req *CreatePlanRequest, o
 	return &out, nil
 }
 
-// UpdatePlan: Hide or list a plan, or name it in other languages (PATCH /v1/plans/{code}).
+// UpdatePlan: Change a plan's code, hide or list it, make it internal, or name it in other languages (PATCH
+// /v1/plans/{code}).
 //
 // A hidden (unlisted) plan stays usable through the API (your backend subscribes customers to it), but the
 // customer page never lists it nor lets a customer pick it: an internal or staff plan. translations names the
-// plan in other languages for the customer pages. A field left out is not changed.
+// plan in other languages for the customer pages. new_code changes the plan's code; the codes it had before
+// (previous_codes) keep naming it in every call, link and limit check, and no other plan can take them
+// (`plans.plan.code_taken`). A field left out is not changed.
 func (s *PlansService) UpdatePlan(ctx context.Context, code string, req *UpdatePlanRequest, opts ...RequestOption) (*Plan, error) {
 	if req == nil {
 		req = &UpdatePlanRequest{}
@@ -3144,6 +3756,85 @@ func (s *StoreService) UpdateStore(ctx context.Context, req *StoreSettings, opts
 	return &out, nil
 }
 
+// RemoveStoreDomain: Stop showing the store at its domain (DELETE /v1/store/domain).
+//
+// The store is at the platform's address again at once. Remove the DNS records too.
+func (s *StoreService) RemoveStoreDomain(ctx context.Context, opts ...RequestOption) error {
+	return s.c.do(ctx, requestSpec{method: http.MethodDelete, path: "/v1/store/domain", query: nil, body: nil}, nil, opts)
+}
+
+// GetStoreDomain: The seller's own domain for the store (GET /v1/store/domain).
+//
+// `available` false: this installation shows stores at its own address only. Without `domain` the store has
+// none.
+func (s *StoreService) GetStoreDomain(ctx context.Context, opts ...RequestOption) (*StoreDomainState, error) {
+	var out StoreDomainState
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store/domain", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetStoreDomain: Show the store at a domain (PUT /v1/store/domain).
+//
+// Claims a domain (`shop.example.com`) in place of the one the store had, which stops at once. The answer names
+// two DNS records to add: a TXT record that proves the domain is the seller's, and a CNAME record that brings
+// its visitors here. The state is `waiting` until the TXT record is seen, `verifying` until the CNAME record
+// and the certificate are there, then `active`. Nothing is shown at a domain before that. A name that is not a
+// domain of the seller's own is `400 billing.store.bad_domain`; an installation without own domains answers
+// `409 billing.store.domains_off`, a sandbox `409 billing.store.domain_live_only`.
+func (s *StoreService) SetStoreDomain(ctx context.Context, req *SetStoreDomainRequest, opts ...RequestOption) (*StoreDomain, error) {
+	if req == nil {
+		req = &SetStoreDomainRequest{}
+	}
+	var body any = req
+	var out StoreDomain
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPut, path: "/v1/store/domain", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// CheckStoreDomain: Look at the domain's DNS records now (POST /v1/store/domain/check).
+//
+// The records are looked at every minute at first and less often later; this looks at once, and tries a
+// `failed` domain again.
+func (s *StoreService) CheckStoreDomain(ctx context.Context, opts ...RequestOption) (*StoreDomain, error) {
+	var out StoreDomain
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/domain/check", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetStoreLook: How the store looks (GET /v1/store/look).
+//
+// The theme, texts and links of the public store. A tenant that never saved them gets the defaults.
+func (s *StoreService) GetStoreLook(ctx context.Context, opts ...RequestOption) (*StoreLook, error) {
+	var out StoreLook
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store/look", query: nil, body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// UpdateStoreLook: Replace how the store looks (PUT /v1/store/look).
+//
+// The whole look is replaced and answered as it was saved: a social address becomes its user name, and
+// `products` is added to `sections` when it is missing. The logo and the cover are `product_image` assets that
+// are READY (`409 gateway.store.bad_image`). A value that is not allowed is `400 billing.store.bad_settings`.
+func (s *StoreService) UpdateStoreLook(ctx context.Context, req *StoreLook, opts ...RequestOption) (*StoreLook, error) {
+	if req == nil {
+		req = &StoreLook{}
+	}
+	var body any = req
+	var out StoreLook
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPut, path: "/v1/store/look", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // ListStoreOrders: The orders of the store (GET /v1/store/orders).
 //
 // Newest first. An order is `pending` until its invoice is paid, then `paid`, `preparing`, `shipped` and
@@ -3429,6 +4120,27 @@ func (s *SubscriptionsService) GetSubscription(ctx context.Context, id string, o
 	return &out, nil
 }
 
+// SetSubscriptionAddon: Buy an add-on for a subscription, change how many it has, or remove it (POST
+// /v1/subscriptions/{id}/addons).
+//
+// `quantity` is how many the subscription is to have; 0 removes the add-on. More takes effect at once and the
+// days left of the paid period are invoiced; fewer, or none, takes effect when that period ends and moves no
+// money. In a trial both are at once and free. `preview` only works out what it does. Sends
+// `subscription.updated`. 409 for a subscription that takes no add-ons (`plans.addon.needs_advance`: Payrudder
+// does not invoice it in advance), an add-on that is not sold with its plan (`plans.addon.not_offered`) or has
+// no price in its currency and interval (`plans.addon.no_price`), and an internal plan.
+func (s *SubscriptionsService) SetSubscriptionAddon(ctx context.Context, id string, req *SetSubscriptionAddonRequest, opts ...RequestOption) (*SetSubscriptionAddonResponse, error) {
+	if req == nil {
+		req = &SetSubscriptionAddonRequest{}
+	}
+	var body any = req
+	var out SetSubscriptionAddonResponse
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/subscriptions/" + url.PathEscape(id) + "/addons", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // WithdrawCancellation: Withdraw a scheduled cancellation (DELETE /v1/subscriptions/{id}/cancel-at-period-end).
 func (s *SubscriptionsService) WithdrawCancellation(ctx context.Context, id string, opts ...RequestOption) (*Subscription, error) {
 	var out Subscription
@@ -3603,10 +4315,11 @@ func (s *TaxRatesService) GetTaxRates(ctx context.Context, opts ...RequestOption
 
 // SetTaxRates: Replace the tax rates (PUT /v1/tax-rates).
 //
-// Payrudder applies the rates as given, exclusive of the price, to the invoices it raises (monthly usage, fees
-// in advance, plan changes) for customers whose country has a rate, or the rate with an empty country. It does
-// not work out what is due where; the rates and their correctness are the tenant's. Invoices of a subscription
-// a provider runs are taxed by the provider.
+// Payrudder applies the rates as given, on top of a price or out of it (tax_behavior), to the invoices it
+// raises (monthly usage, fees in advance, plan changes) for customers whose country has a rate, or the rate
+// with an empty country. It does not work out what is due where; the rates and their correctness are the
+// tenant's. Invoices of a subscription a provider runs are taxed by the provider. tax_behavior is what new plan
+// versions, credit packs and payment links start with; it changes no price that is there.
 func (s *TaxRatesService) SetTaxRates(ctx context.Context, req *TaxRatesInput, opts ...RequestOption) (*TaxRates, error) {
 	if req == nil {
 		req = &TaxRatesInput{}

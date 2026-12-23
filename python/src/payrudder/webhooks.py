@@ -28,8 +28,12 @@ class EventType:
 
     INVOICE_FINALIZED = "invoice.finalized"
     INVOICE_PAID = "invoice.paid"
+    INVOICE_PAYMENT_FAILED = "invoice.payment_failed"
     INVOICE_VOIDED = "invoice.voided"
     INVOICE_UNCOLLECTIBLE = "invoice.uncollectible"
+    E_INVOICE_ISSUED = "e_invoice.issued"
+    E_INVOICE_FAILED = "e_invoice.failed"
+    E_INVOICE_CANCELLED = "e_invoice.cancelled"
     CREDIT_NOTE_CREATED = "credit_note.created"
     CREDIT_NOTE_REFUNDED = "credit_note.refunded"
     CREDIT_NOTE_REFUND_FAILED = "credit_note.refund_failed"
@@ -48,6 +52,32 @@ class EventType:
     PAYMENT_LINK_PAID = "payment_link.paid"
     PAYMENT_LINK_EXPIRED = "payment_link.expired"
     PAYMENT_DISPUTED = "payment.disputed"
+    STORE_ORDER_PLACED = "store_order.placed"
+    STORE_ORDER_PAID = "store_order.paid"
+    STORE_ORDER_PREPARING = "store_order.preparing"
+    STORE_ORDER_SHIPPED = "store_order.shipped"
+    STORE_ORDER_TRACKING_CHANGED = "store_order.tracking_changed"
+    STORE_ORDER_DELIVERED = "store_order.delivered"
+    STORE_ORDER_CANCELLED = "store_order.cancelled"
+    STORE_ORDER_EXPIRED = "store_order.expired"
+    STORE_ORDER_RETURN_ASKED = "store_order.return_asked"
+    STORE_ORDER_RETURN_ACCEPTED = "store_order.return_accepted"
+    STORE_ORDER_RETURN_REFUSED = "store_order.return_refused"
+    STORE_ORDER_RETURN_RECEIVED = "store_order.return_received"
+    STORE_ORDER_REFUNDED = "store_order.refunded"
+    STORE_ORDER_REFUND_FAILED = "store_order.refund_failed"
+    OFFER_SENT = "offer.sent"
+    OFFER_SEEN = "offer.seen"
+    OFFER_ACCEPTED = "offer.accepted"
+    OFFER_DECLINED = "offer.declined"
+    OFFER_EXPIRED = "offer.expired"
+    OFFER_DEPOSIT_PAID = "offer.deposit_paid"
+    OFFER_WORK_DONE = "offer.work_done"
+    OFFER_REST_DUE = "offer.rest_due"
+    OFFER_PAID = "offer.paid"
+    OFFER_CANCELLED = "offer.cancelled"
+    OFFER_REFUNDED = "offer.refunded"
+    OFFER_REFUND_FAILED = "offer.refund_failed"
     CREDITS_PURCHASED = "credits.purchased"
     CREDITS_LOW = "credits.low"
     CREDITS_OVER_QUOTA = "credits.over_quota"
@@ -86,6 +116,32 @@ class InvoiceEventData(_InvoiceEventDataRequired, total=False):
     environment: str
     tax_minor: int  # invoice.paid only
     net_minor: int  # invoice.paid only: the total less its TAX lines
+    order_ref: str  # your order number, when the payment link has one
+    link_id: str  # with order_ref: the payment link the invoice came from
+    next_attempt_at: str  # invoice.payment_failed only: when it is tried again by itself; absent when it is not
+
+
+class _EInvoiceEventDataRequired(TypedDict):
+    e_invoice_id: str
+    kind: str
+    invoice_id: str
+    number: str
+    status: str
+    document_type: str
+    provider: str
+    environment: str
+    legal_number: str
+
+
+class EInvoiceEventData(_EInvoiceEventDataRequired, total=False):
+    """``data`` of ``e_invoice.*`` events: what became of a legal e-document.
+
+    ``number`` is Payrudder's invoice or credit note number, ``legal_number`` that of the legal document (empty when it
+    was never issued); ``error_key`` is set on ``e_invoice.failed``.
+    """
+
+    credit_note_id: str
+    error_key: str
 
 
 class _CreditNoteEventDataRequired(TypedDict):
@@ -139,6 +195,56 @@ class PaymentLinkEventData(_PaymentLinkEventDataRequired, total=False):
     single_use: bool
     expires_at: str
     paid_count: int
+    order_ref: str  # payment_link.paid only, when the link has one: your order number
+
+
+class _StoreOrderEventDataRequired(TypedDict):
+    order_id: str
+    order_number: str
+    status: str
+    link_id: str
+    customer_external_id: str
+    currency: str
+    total_minor: int
+
+
+class StoreOrderEventData(_StoreOrderEventDataRequired, total=False):
+    """``data`` of ``store_order.*`` events: one step of a store order.
+
+    ``status`` is where the order stood after the step; ``customer_external_id`` is empty for an order placed in the
+    store; ``return_id`` is set on ``store_order.return_*`` and ``amount_minor`` (what was given back) on
+    ``store_order.refunded`` and ``store_order.refund_failed``. Read the buyer, the address and the items with
+    ``client.store.get_store_order``.
+    """
+
+    return_id: str
+    amount_minor: int
+    carrier: str
+    tracking: str
+    tracking_url: str
+    note: str
+
+
+class _OfferEventDataRequired(TypedDict):
+    offer_id: str
+    offer_number: str
+    status: str
+    customer_external_id: str
+    currency: str
+    total_minor: int
+    deposit_minor: int
+
+
+class OfferEventData(_OfferEventDataRequired, total=False):
+    """``data`` of ``offer.*`` events: one step of an offer.
+
+    ``status`` is where the offer stood after the step; ``customer_external_id`` may be empty until somebody accepts
+    an offer made to a name; ``amount_minor`` is what was paid, is due now or was given back, by the event's type.
+    Read the customer, the items and the invoices with ``client.offers.get_offer``.
+    """
+
+    amount_minor: int
+    note: str
 
 
 class _CreditsPurchasedEventDataRequired(TypedDict):
@@ -383,9 +489,11 @@ class WebhookEvent(TypedDict):
     """A delivery's JSON body. ``data`` depends on ``type``; its ``*_minor`` values are ints.
 
     ``data`` stays a plain dict so one handler can take every type; narrow it with ``typing.cast`` to the
-    ``*EventData`` class of the type (``invoice.*`` is ``InvoiceEventData``, ``credit_note.*`` is
+    ``*EventData`` class of the type (``invoice.*`` is ``InvoiceEventData``, ``e_invoice.*`` is
+    ``EInvoiceEventData``, ``credit_note.*`` is
     ``CreditNoteEventData``, ``subscription.*`` is ``SubscriptionEventData``, ``payment_link.*`` is
-    ``PaymentLinkEventData``, ``payment.disputed`` is ``PaymentDisputedEventData``, ``credits.purchased`` /
+    ``PaymentLinkEventData``, ``payment.disputed`` is ``PaymentDisputedEventData``, ``store_order.*`` is
+    ``StoreOrderEventData``, ``offer.*`` is ``OfferEventData``, ``credits.purchased`` /
     ``credits.low`` / ``credits.over_quota`` are ``CreditsPurchasedEventData`` /
     ``CreditsLowEventData`` / ``CreditsOverQuotaEventData``, ``customer.blocked`` / ``customer.unblocked`` are
     ``CustomerBlockEventData``,

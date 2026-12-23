@@ -8,6 +8,66 @@ from __future__ import annotations
 from typing import Any
 
 MODELS: dict[str, dict[str, Any]] = {
+    'AccountAgeing': {
+        'not_due_minor': ('int',),
+        'days_1_30_minor': ('int',),
+        'days_31_60_minor': ('int',),
+        'days_61_90_minor': ('int',),
+        'days_over_90_minor': ('int',),
+    },
+    'AccountBalance': {
+        'balance_minor': ('int',),
+        'open_minor': ('int',),
+        'overdue_minor': ('int',),
+        'credit_minor': ('int',),
+        'ageing': ('model', 'AccountAgeing'),
+    },
+    'AccountEntry': {
+        'amount_minor': ('int',),
+    },
+    'AccountLine': {
+        'amount_minor': ('int',),
+        'balance_minor': ('int',),
+    },
+    'AccountLineList': {
+        'lines': ('list', ('model', 'AccountLine')),
+    },
+    'AccountPayment': {
+        'amount_minor': ('int',),
+        'paid': ('list', ('model', 'PaidDebt')),
+        'credit_minor': ('int',),
+    },
+    'AccountPaymentLink': {
+        'amount_minor': ('int',),
+    },
+    'AccountStatement': {
+        'opening_minor': ('int',),
+        'closing_minor': ('int',),
+        'debit_minor': ('int',),
+        'credit_minor': ('int',),
+        'lines': ('list', ('model', 'AccountLine')),
+    },
+    'AddAccountEntryRequest': {
+        'amount_minor': ('int',),
+    },
+    'Addon': {
+        'prices': ('list', ('model', 'AddonPrice')),
+    },
+    'AddonInput': {
+        'prices': ('list', ('model', 'AddonPrice')),
+    },
+    'AddonLine': {
+        'amount_minor': ('int',),
+    },
+    'AddonPrice': {
+        'amount_minor': ('int',),
+    },
+    'AddonQuote': {
+        'amount_minor': ('int',),
+        'tax_minor': ('int',),
+        'total_minor': ('int',),
+        'renewal_minor': ('int',),
+    },
     'Affiliate': {
         'clicks': ('int',),
         'referrals': ('int',),
@@ -49,16 +109,25 @@ MODELS: dict[str, dict[str, Any]] = {
     'Asset': {
         'size_bytes': ('int',),
     },
+    'BankEntry': {
+        'id': ('int',),
+        'amount_minor': ('int',),
+    },
     'Campaign': {
         'amount_minor': ('int',),
     },
     'CampaignInput': {
         'amount_minor': ('int',),
     },
+    'CancelOfferRequest': {
+        'refund_minor': ('int',),
+    },
     'CancelSubscriptionResponse': {
+        'subscription': ('model', 'Subscription'),
         'credited_minor': ('int',),
     },
     'ChangePlanResponse': {
+        'subscription': ('model', 'Subscription'),
         'old_plan_fee_minor': ('int',),
         'new_plan_fee_minor': ('int',),
     },
@@ -67,9 +136,26 @@ MODELS: dict[str, dict[str, Any]] = {
         'charge_minor': ('int',),
         'net_minor': ('int',),
         'next_renewal_minor': ('int',),
+        'tax_minor': ('int',),
+        'total_minor': ('int',),
+        'addons': ('list', ('model', 'AddonLine')),
+        'ending_addons': ('list', ('model', 'SubscriptionAddon')),
     },
     'ChangeSubscriptionResponse': {
+        'subscription': ('model', 'Subscription'),
         'quote': ('model', 'ChangeQuote'),
+    },
+    'CollectionTotals': {
+        'open_minor': ('int',),
+        'overdue_minor': ('int',),
+        'ageing': ('model', 'AccountAgeing'),
+        'debtors': ('int',),
+        'overdue_debtors': ('int',),
+        'collected_minor': ('int',),
+        'payments': ('int',),
+    },
+    'CollectionTotalsResponse': {
+        'totals': ('list', ('model', 'CollectionTotals')),
     },
     'ConfirmInvoiceTransferRequest': {
         'amount_minor': ('int',),
@@ -195,8 +281,38 @@ MODELS: dict[str, dict[str, Any]] = {
     'CustomerAccess': {
         'meters': ('list', ('model', 'EntitlementStatus')),
     },
+    'CustomerAccount': {
+        'balances': ('list', ('model', 'AccountBalance')),
+        'debts': ('list', ('model', 'OpenDebt')),
+    },
     'CustomerPayment': {
         'amount_minor': ('int',),
+    },
+    'DebtImport': {
+        'ready_rows': ('int',),
+        'bad_rows': ('int',),
+        'existing_rows': ('int',),
+        'billed_rows': ('int',),
+        'new_customers': ('int',),
+        'totals': ('list', ('model', 'DebtTotal')),
+    },
+    'DebtImportList': {
+        'imports': ('list', ('model', 'DebtImport')),
+    },
+    'DebtImportRow': {
+        'amount_minor': ('int',),
+    },
+    'DebtImportRowList': {
+        'rows': ('list', ('model', 'DebtImportRow')),
+    },
+    'DebtTotal': {
+        'total_minor': ('int',),
+    },
+    'Debtor': {
+        'open_minor': ('int',),
+        'overdue_minor': ('int',),
+        'ageing': ('model', 'AccountAgeing'),
+        'debts': ('int',),
     },
     'Dispute': {
         'amount_minor': ('int',),
@@ -268,6 +384,7 @@ MODELS: dict[str, dict[str, Any]] = {
         'customers': ('list', ('model', 'GetTopCustomersCustomer')),
     },
     'Invoice': {
+        'received_minor': ('int',),
         'subtotal_minor': ('int',),
         'total_minor': ('int',),
         'lines': ('list', ('model', 'InvoiceLine')),
@@ -290,6 +407,9 @@ MODELS: dict[str, dict[str, Any]] = {
         'quantity': ('int',),
         'unit_amount_minor': ('int',),
     },
+    'ListAddonsResponse': {
+        'addons': ('list', ('model', 'Addon')),
+    },
     'ListAffiliateCommissionsResponse': {
         'commissions': ('list', ('model', 'AffiliateCommission')),
     },
@@ -310,6 +430,9 @@ MODELS: dict[str, dict[str, Any]] = {
     'ListAssetsResponse': {
         'assets': ('list', ('model', 'Asset')),
     },
+    'ListBankEntriesResponse': {
+        'entries': ('list', ('model', 'BankEntry')),
+    },
     'ListCampaignsResponse': {
         'campaigns': ('list', ('model', 'Campaign')),
     },
@@ -325,6 +448,9 @@ MODELS: dict[str, dict[str, Any]] = {
     'ListCustomerPaymentsResponse': {
         'invoices': ('list', ('model', 'Invoice')),
         'payments': ('list', ('model', 'CustomerPayment')),
+    },
+    'ListDebtorsResponse': {
+        'debtors': ('list', ('model', 'Debtor')),
     },
     'ListDisputesResponse': {
         'disputes': ('list', ('model', 'Dispute')),
@@ -347,8 +473,69 @@ MODELS: dict[str, dict[str, Any]] = {
     'ListPromotionCodesResponse': {
         'codes': ('list', ('model', 'PromotionCode')),
     },
+    'ListSubscriptionsResponse': {
+        'subscriptions': ('list', ('model', 'Subscription')),
+    },
     'Meter': {
         'credits_per_unit': ('int',),
+    },
+    'Offer': {
+        'items': ('list', ('model', 'OfferItem')),
+        'total_minor': ('int',),
+        'deposit_minor': ('int',),
+        'due_minor': ('int',),
+        'paid_minor': ('int',),
+        'refunded_minor': ('int',),
+        'invoices': ('list', ('model', 'OfferInvoice')),
+        'events': ('list', ('model', 'OfferEvent')),
+    },
+    'OfferCreated': {
+        'items': ('list', ('model', 'OfferItem')),
+        'total_minor': ('int',),
+        'deposit_minor': ('int',),
+        'due_minor': ('int',),
+        'paid_minor': ('int',),
+        'refunded_minor': ('int',),
+        'invoices': ('list', ('model', 'OfferInvoice')),
+        'events': ('list', ('model', 'OfferEvent')),
+    },
+    'OfferEvent': {
+        'amount_minor': ('int',),
+    },
+    'OfferInput': {
+        'terms': ('model', 'OfferTerms'),
+    },
+    'OfferInvoice': {
+        'total_minor': ('int',),
+        'refunded_minor': ('int',),
+    },
+    'OfferItem': {
+        'quantity': ('int',),
+        'unit_amount_minor': ('int',),
+    },
+    'OfferList': {
+        'offers': ('list', ('model', 'Offer')),
+    },
+    'OfferSent': {
+        'items': ('list', ('model', 'OfferItem')),
+        'total_minor': ('int',),
+        'deposit_minor': ('int',),
+        'due_minor': ('int',),
+        'paid_minor': ('int',),
+        'refunded_minor': ('int',),
+        'invoices': ('list', ('model', 'OfferInvoice')),
+        'events': ('list', ('model', 'OfferEvent')),
+    },
+    'OfferTerms': {
+        'items': ('list', ('model', 'OfferItem')),
+        'deposit_minor': ('int',),
+    },
+    'OpenDebt': {
+        'total_minor': ('int',),
+        'open_minor': ('int',),
+    },
+    'PaidDebt': {
+        'amount_minor': ('int',),
     },
     'Payment': {
         'amount_minor': ('int',),
@@ -418,6 +605,12 @@ MODELS: dict[str, dict[str, Any]] = {
     'ReceiveStoreReturnRequest': {
         'refund_minor': ('int',),
     },
+    'RecordAccountPaymentRequest': {
+        'amount_minor': ('int',),
+    },
+    'RemindDebtorsResponse': {
+        'queued': ('int',),
+    },
     'RequestContractWithdrawalRefundRequest': {
         'amount_minor': ('int',),
     },
@@ -430,6 +623,10 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     'SetContractWithdrawalStatusRequest': {
         'refund_amount_minor': ('int',),
+    },
+    'SetSubscriptionAddonResponse': {
+        'subscription': ('model', 'Subscription'),
+        'quote': ('model', 'AddonQuote'),
     },
     'StoreOrder': {
         'items': ('list', ('model', 'StoreOrderItem')),
@@ -487,6 +684,12 @@ MODELS: dict[str, dict[str, Any]] = {
         'price_minor': ('int',),
         'stock': ('int',),
         'stock_was': ('int',),
+    },
+    'Subscription': {
+        'addons': ('list', ('model', 'SubscriptionAddon')),
+    },
+    'SubscriptionAddon': {
+        'unit_price_minor': ('int',),
     },
     'TransferReceipt': {
         'amount_minor': ('int',),

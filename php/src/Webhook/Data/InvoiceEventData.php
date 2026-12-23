@@ -24,6 +24,9 @@ final class InvoiceEventData implements EventData
         public readonly ?string $environment = null,
         public readonly ?int $taxMinor = null,
         public readonly ?int $netMinor = null,
+        public readonly ?string $orderRef = null,
+        public readonly ?string $linkId = null,
+        public readonly ?string $nextAttemptAt = null,
     ) {}
 
     /**
@@ -43,6 +46,9 @@ final class InvoiceEventData implements EventData
             environment: Cast::string($data['environment'] ?? null),
             taxMinor: Cast::int($data['tax_minor'] ?? null),
             netMinor: Cast::int($data['net_minor'] ?? null),
+            orderRef: Cast::string($data['order_ref'] ?? null),
+            linkId: Cast::string($data['link_id'] ?? null),
+            nextAttemptAt: Cast::string($data['next_attempt_at'] ?? null),
         );
     }
 }

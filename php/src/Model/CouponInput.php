@@ -34,6 +34,7 @@ final class CouponInput implements RequestBody
      * @param string|null $createTime
      * @param int|null $promotionCodeCount
      * @param bool|null $withoutDefaultCode
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly string $code,
@@ -53,6 +54,7 @@ final class CouponInput implements RequestBody
         public readonly ?string $createTime = null,
         public readonly ?int $promotionCodeCount = null,
         public readonly ?bool $withoutDefaultCode = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -78,6 +80,7 @@ final class CouponInput implements RequestBody
             'create_time' => $this->createTime,
             'promotion_code_count' => $this->promotionCodeCount,
             'without_default_code' => $this->withoutDefaultCode,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }

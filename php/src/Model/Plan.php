@@ -22,6 +22,11 @@ final class Plan implements Model
      * @param string|null $createTime
      * @param bool|null $hidden
      * @param array<string,mixed>|null $translations
+     * @param bool|null $internal
+     * @param list<string>|null $previousCodes
+     * @param string|null $description
+     * @param list<string>|null $features
+     * @param string|null $categoryId
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -31,6 +36,11 @@ final class Plan implements Model
         public readonly ?string $createTime = null,
         public readonly ?bool $hidden = null,
         public readonly ?array $translations = null,
+        public readonly ?bool $internal = null,
+        public readonly ?array $previousCodes = null,
+        public readonly ?string $description = null,
+        public readonly ?array $features = null,
+        public readonly ?string $categoryId = null,
     ) {}
 
     /**
@@ -46,6 +56,11 @@ final class Plan implements Model
             createTime: Cast::string($data['create_time'] ?? null),
             hidden: Cast::bool($data['hidden'] ?? null),
             translations: Cast::map($data['translations'] ?? null),
+            internal: Cast::bool($data['internal'] ?? null),
+            previousCodes: Cast::strings($data['previous_codes'] ?? null),
+            description: Cast::string($data['description'] ?? null),
+            features: Cast::strings($data['features'] ?? null),
+            categoryId: Cast::string($data['category_id'] ?? null),
         );
     }
 
@@ -62,6 +77,11 @@ final class Plan implements Model
             'create_time' => $this->createTime,
             'hidden' => $this->hidden,
             'translations' => Cast::wireMap($this->translations),
+            'internal' => $this->internal,
+            'previous_codes' => Cast::wire($this->previousCodes),
+            'description' => $this->description,
+            'features' => Cast::wire($this->features),
+            'category_id' => $this->categoryId,
         ]);
     }
 }

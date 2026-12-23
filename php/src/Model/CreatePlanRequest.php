@@ -19,12 +19,20 @@ final class CreatePlanRequest implements RequestBody
      * @param string $name
      * @param bool|null $hidden
      * @param array<string,mixed>|null $translations
+     * @param bool|null $internal
+     * @param string|null $description
+     * @param list<string>|null $features
+     * @param string|null $categoryId
      */
     public function __construct(
         public readonly string $code,
         public readonly string $name,
         public readonly ?bool $hidden = null,
         public readonly ?array $translations = null,
+        public readonly ?bool $internal = null,
+        public readonly ?string $description = null,
+        public readonly ?array $features = null,
+        public readonly ?string $categoryId = null,
     ) {}
 
     /**
@@ -37,6 +45,10 @@ final class CreatePlanRequest implements RequestBody
             'name' => $this->name,
             'hidden' => $this->hidden,
             'translations' => Cast::wireMap($this->translations),
+            'internal' => $this->internal,
+            'description' => $this->description,
+            'features' => Cast::wire($this->features),
+            'category_id' => $this->categoryId,
         ]);
     }
 }

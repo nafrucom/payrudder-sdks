@@ -28,8 +28,12 @@ const (
 const (
 	EventInvoiceFinalized                = "invoice.finalized"
 	EventInvoicePaid                     = "invoice.paid"
+	EventInvoicePaymentFailed            = "invoice.payment_failed"
 	EventInvoiceVoided                   = "invoice.voided"
 	EventInvoiceUncollectible            = "invoice.uncollectible"
+	EventEInvoiceIssued                  = "e_invoice.issued"
+	EventEInvoiceFailed                  = "e_invoice.failed"
+	EventEInvoiceCancelled               = "e_invoice.cancelled"
 	EventCreditNoteCreated               = "credit_note.created"
 	EventCreditNoteRefunded              = "credit_note.refunded"      //nolint:gosec // an event type
 	EventCreditNoteRefundFailed          = "credit_note.refund_failed" //nolint:gosec // an event type
@@ -48,6 +52,32 @@ const (
 	EventPaymentLinkPaid                 = "payment_link.paid"
 	EventPaymentLinkExpired              = "payment_link.expired"
 	EventPaymentDisputed                 = "payment.disputed"
+	EventStoreOrderPlaced                = "store_order.placed"
+	EventStoreOrderPaid                  = "store_order.paid"
+	EventStoreOrderPreparing             = "store_order.preparing"
+	EventStoreOrderShipped               = "store_order.shipped"
+	EventStoreOrderTrackingChanged       = "store_order.tracking_changed"
+	EventStoreOrderDelivered             = "store_order.delivered"
+	EventStoreOrderCancelled             = "store_order.cancelled"
+	EventStoreOrderExpired               = "store_order.expired"
+	EventStoreOrderReturnAsked           = "store_order.return_asked"
+	EventStoreOrderReturnAccepted        = "store_order.return_accepted"
+	EventStoreOrderReturnRefused         = "store_order.return_refused"
+	EventStoreOrderReturnReceived        = "store_order.return_received"
+	EventStoreOrderRefunded              = "store_order.refunded"
+	EventStoreOrderRefundFailed          = "store_order.refund_failed"
+	EventOfferSent                       = "offer.sent"
+	EventOfferSeen                       = "offer.seen"
+	EventOfferAccepted                   = "offer.accepted"
+	EventOfferDeclined                   = "offer.declined"
+	EventOfferExpired                    = "offer.expired"
+	EventOfferDepositPaid                = "offer.deposit_paid"
+	EventOfferWorkDone                   = "offer.work_done"
+	EventOfferRestDue                    = "offer.rest_due"
+	EventOfferPaid                       = "offer.paid"
+	EventOfferCancelled                  = "offer.cancelled"
+	EventOfferRefunded                   = "offer.refunded"
+	EventOfferRefundFailed               = "offer.refund_failed"
 	EventCreditsPurchased                = "credits.purchased"
 	EventCreditsLow                      = "credits.low"
 	EventCreditsOverQuota                = "credits.over_quota"
@@ -69,12 +99,16 @@ const (
 
 // WebhookEventTypes lists every type above except ping, for building an endpoint's subscription list.
 var WebhookEventTypes = []string{
-	EventInvoiceFinalized, EventInvoicePaid, EventInvoiceVoided, EventInvoiceUncollectible,
+	EventInvoiceFinalized, EventInvoicePaid, EventInvoicePaymentFailed, EventInvoiceVoided, EventInvoiceUncollectible,
+	EventEInvoiceIssued, EventEInvoiceFailed, EventEInvoiceCancelled,
 	EventCreditNoteCreated, EventCreditNoteRefunded, EventCreditNoteRefundFailed,
 	EventSubscriptionCreated, EventSubscriptionChanged, EventSubscriptionChangeScheduled, EventSubscriptionCancelled,
 	EventSubscriptionCancellationSet, EventSubscriptionCancellationDropped, EventSubscriptionPaused,
 	EventSubscriptionResumed, EventSubscriptionMovedToProvider, EventSubscriptionTrialWillEnd, EventSubscriptionUpdated,
 	EventPaymentLinkCreated, EventPaymentLinkPaid, EventPaymentLinkExpired, EventPaymentDisputed,
+	EventStoreOrderPlaced, EventStoreOrderPaid, EventStoreOrderPreparing, EventStoreOrderShipped, EventStoreOrderTrackingChanged, EventStoreOrderDelivered, EventStoreOrderCancelled,
+	EventStoreOrderExpired, EventStoreOrderReturnAsked, EventStoreOrderReturnAccepted, EventStoreOrderReturnRefused, EventStoreOrderReturnReceived, EventStoreOrderRefunded, EventStoreOrderRefundFailed,
+	EventOfferSent, EventOfferSeen, EventOfferAccepted, EventOfferDeclined, EventOfferExpired, EventOfferDepositPaid, EventOfferWorkDone, EventOfferRestDue, EventOfferPaid, EventOfferCancelled, EventOfferRefunded, EventOfferRefundFailed,
 	EventCreditsPurchased, EventCreditsLow, EventCreditsOverQuota,
 	EventCustomerBlocked, EventCustomerUnblocked,
 	EventEntitlementUpdated,
@@ -216,6 +250,28 @@ type InvoiceEventData struct {
 	// TaxMinor and NetMinor are set on invoice.paid: the net is the total less its TAX lines.
 	TaxMinor Int64 `json:"tax_minor,omitempty"`
 	NetMinor Int64 `json:"net_minor,omitempty"`
+	// OrderRef is your order number and LinkID the payment link the invoice came from: set when the link has an order_ref.
+	OrderRef string `json:"order_ref,omitempty"`
+	LinkID   string `json:"link_id,omitempty"`
+	// NextAttemptAt is when the charge of an invoice.payment_failed is tried again by itself (RFC 3339); empty when the customer has to pay, or when it was the last try.
+	NextAttemptAt string `json:"next_attempt_at,omitempty"`
+}
+
+// EInvoiceEventData is the data of e_invoice.* events: what became of a legal e-document. Read it with GetEInvoice.
+type EInvoiceEventData struct {
+	EInvoiceID   string `json:"e_invoice_id"`
+	Kind         string `json:"kind"`
+	InvoiceID    string `json:"invoice_id"`
+	CreditNoteID string `json:"credit_note_id,omitempty"`
+	// Number is Payrudder's invoice or credit note number, LegalNumber that of the legal document (empty when it was never issued).
+	Number       string `json:"number"`
+	LegalNumber  string `json:"legal_number"`
+	Status       string `json:"status"`
+	DocumentType string `json:"document_type"`
+	Provider     string `json:"provider"`
+	Environment  string `json:"environment"`
+	// ErrorKey is set on e_invoice.failed.
+	ErrorKey string `json:"error_key,omitempty"`
 }
 
 // CreditNoteEventData is the data of credit_note.* events.
@@ -259,6 +315,46 @@ type PaymentLinkEventData struct {
 	PaidCount          int    `json:"paid_count,omitempty"`
 	// ExpiresAt is an RFC 3339 time.
 	ExpiresAt string `json:"expires_at,omitempty"`
+	// OrderRef is your order number, set on payment_link.paid when the link has one.
+	OrderRef string `json:"order_ref,omitempty"`
+}
+
+// StoreOrderEventData is the data of store_order.* events: one step of a store order. Read the buyer, the address and the items with GetStoreOrder.
+type StoreOrderEventData struct {
+	OrderID     string `json:"order_id"`
+	OrderNumber string `json:"order_number"`
+	// Status is where the order stood after the step.
+	Status string `json:"status"`
+	// LinkID is its payment link: the link_id of payment_link.paid and invoice.paid.
+	LinkID string `json:"link_id"`
+	// CustomerExternalID is your customer when you made the order; empty for one placed in the store.
+	CustomerExternalID string `json:"customer_external_id"`
+	Currency           string `json:"currency"`
+	TotalMinor         Int64  `json:"total_minor"`
+	// ReturnID is the return a store_order.return_* event is about.
+	ReturnID string `json:"return_id,omitempty"`
+	// AmountMinor is what was given back, on store_order.refunded and store_order.refund_failed.
+	AmountMinor Int64  `json:"amount_minor,omitempty"`
+	Carrier     string `json:"carrier,omitempty"`
+	Tracking    string `json:"tracking,omitempty"`
+	TrackingURL string `json:"tracking_url,omitempty"`
+	Note        string `json:"note,omitempty"`
+}
+
+// OfferEventData is the data of offer.* events: one step of an offer. Read the customer, the items and the invoices with GetOffer.
+type OfferEventData struct {
+	OfferID     string `json:"offer_id"`
+	OfferNumber string `json:"offer_number"`
+	// Status is where the offer stood after the step.
+	Status string `json:"status"`
+	// CustomerExternalID may be empty until somebody accepts an offer made to a name.
+	CustomerExternalID string `json:"customer_external_id"`
+	Currency           string `json:"currency"`
+	TotalMinor         Int64  `json:"total_minor"`
+	DepositMinor       Int64  `json:"deposit_minor"`
+	// AmountMinor is what was paid, is due now or was given back, by the event's type.
+	AmountMinor Int64  `json:"amount_minor,omitempty"`
+	Note        string `json:"note,omitempty"`
 }
 
 // CreditsEventData is the data of credits.purchased, credits.low and credits.over_quota.

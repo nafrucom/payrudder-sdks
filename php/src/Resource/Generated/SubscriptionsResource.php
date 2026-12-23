@@ -20,6 +20,8 @@ use Payrudder\Model\ChangeSubscriptionResponse;
 use Payrudder\Model\CreateSubscriptionCheckoutResponse;
 use Payrudder\Model\CreateSubscriptionRequest;
 use Payrudder\Model\ListSubscriptionsResponse;
+use Payrudder\Model\SetSubscriptionAddonRequest;
+use Payrudder\Model\SetSubscriptionAddonResponse;
 use Payrudder\Model\Subscription;
 use Payrudder\RequestOptions;
 
@@ -248,6 +250,20 @@ final class SubscriptionsResource extends AbstractResource
     public function changeSubscription(string $id, ChangeRequest|array $body, ?RequestOptions $options = null): ChangeSubscriptionResponse
     {
         return ChangeSubscriptionResponse::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/change', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Buy an add-on for a subscription, change how many it has, or remove it (POST /v1/subscriptions/{id}/addons).
+     *
+     * @param string $id
+     * @param SetSubscriptionAddonRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setSubscriptionAddon(string $id, SetSubscriptionAddonRequest|array $body, ?RequestOptions $options = null): SetSubscriptionAddonResponse
+    {
+        return SetSubscriptionAddonResponse::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/addons', [], Cast::body($body), $options));
     }
 
     /**

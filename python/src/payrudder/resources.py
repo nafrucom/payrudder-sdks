@@ -325,6 +325,79 @@ class CustomersResource:
         """
         return cast("m.CustomerMember", self._client._request("POST", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}/make-owner", options=options))
 
+    def get_customer_account(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerAccount:
+        """A customer's account.
+
+        ``GET /v1/customers/{external_id}/account``
+        """
+        return cast("m.CustomerAccount", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account", response_wire='CustomerAccount', options=options))
+
+    def list_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.AccountLineList:
+        """The lines of a customer's account.
+
+        ``GET /v1/customers/{external_id}/account/lines``
+        """
+        return cast("m.AccountLineList", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/lines", query={"currency": currency, "page_size": page_size, "page_token": page_token}, response_wire='AccountLineList', options=options))
+
+    def iter_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AccountLine]:
+        """Every item of ``list_account_lines``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_account_lines(external_id, currency=currency, page_size=page_size, options=options, page_token=token)
+            yield from page.get("lines", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def add_account_entry(self, external_id: str, body: m.AddAccountEntryRequest, *, options: RequestOptions | None = None) -> m.AccountEntry:
+        """Record an opening balance or a correction.
+
+        ``POST /v1/customers/{external_id}/account/entries``
+        """
+        return cast("m.AccountEntry", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/entries", body=body, body_wire='AddAccountEntryRequest', response_wire='AccountEntry', options=options))
+
+    def record_account_payment(self, external_id: str, body: m.RecordAccountPaymentRequest, *, options: RequestOptions | None = None) -> m.AccountPayment:
+        """Record money received outside a provider.
+
+        ``POST /v1/customers/{external_id}/account/payments``
+        """
+        return cast("m.AccountPayment", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payments", body=body, body_wire='RecordAccountPaymentRequest', response_wire='AccountPayment', options=options))
+
+    def download_account_receipt(self, external_id: str, id: str, *, locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
+        """The receipt of a payment on the account.
+
+        ``GET /v1/customers/{external_id}/account/payments/{id}/receipt``
+        """
+        return cast("m.AccountStatementFile", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/payments/{_p(id)}/receipt", query={"locale": locale}, options=options))
+
+    def create_account_payment_link(self, external_id: str, body: m.CreateAccountPaymentLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.AccountPaymentLink:
+        """A link to pay what a customer owes.
+
+        ``POST /v1/customers/{external_id}/account/payment-links``
+        """
+        return cast("m.AccountPaymentLink", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payment-links", body=body, response_wire='AccountPaymentLink', options=options))
+
+    def get_account_statement(self, external_id: str, *, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatement:
+        """The statement of a customer's account.
+
+        ``GET /v1/customers/{external_id}/account/statement``
+        """
+        return cast("m.AccountStatement", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement", query={"from": from_, "to": to, "currency": currency}, response_wire='AccountStatement', options=options))
+
+    def download_account_statement(self, external_id: str, *, format: Literal["pdf", "csv"], locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
+        """The statement as a file.
+
+        ``GET /v1/customers/{external_id}/account/statement/file``
+        """
+        return cast("m.AccountStatementFile", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement/file", query={"format": format, "locale": locale, "from": from_, "to": to, "currency": currency}, options=options))
+
+    def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SendAccountStatementResponse:
+        """Mail the customer their statement.
+
+        ``POST /v1/customers/{external_id}/account/statement/send``
+        """
+        return cast("m.SendAccountStatementResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
+
     def get_credit_balance(self, external_id: str, *, options: RequestOptions | None = None) -> m.CreditBalance:
         """What a customer can spend now.
 
@@ -650,7 +723,7 @@ class PlansResource:
         return cast("m.Plan", self._client._request("POST", "/v1/plans", body=body, options=options))
 
     def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
-        """Hide or list a plan, or name it in other languages.
+        """Change a plan's code, hide or list it, make it internal, or name it in other languages.
 
         ``PATCH /v1/plans/{code}``
         """
@@ -678,6 +751,41 @@ class PlansResource:
         return cast("m.SchedulePriceChangeResponse", self._client._request("POST", f"/v1/plans/{_p(code)}/price-changes", body=body, options=options))
 
 
+class PlanCategoriesResource:
+    """``/v1/plan-categories`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def set_plan_categories(self, body: m.PlanCategories, *, options: RequestOptions | None = None) -> m.PlanCategories:
+        """Replace the categories plans are listed under.
+
+        ``PUT /v1/plan-categories``
+        """
+        return cast("m.PlanCategories", self._client._request("PUT", "/v1/plan-categories", body=body, options=options))
+
+
+class AddonsResource:
+    """``/v1/addons`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_addons(self, *, options: RequestOptions | None = None) -> m.ListAddonsResponse:
+        """The add-ons sold beside the plans.
+
+        ``GET /v1/addons``
+        """
+        return cast("m.ListAddonsResponse", self._client._request("GET", "/v1/addons", response_wire='ListAddonsResponse', options=options))
+
+    def put_addon(self, code: str, body: m.AddonInput, *, options: RequestOptions | None = None) -> m.Addon:
+        """Create an add-on, or replace it as a whole.
+
+        ``PUT /v1/addons/{code}``
+        """
+        return cast("m.Addon", self._client._request("PUT", f"/v1/addons/{_p(code)}", body=body, body_wire='AddonInput', response_wire='Addon', options=options))
+
+
 class SubscriptionsResource:
     """``/v1/subscriptions`` and related operations."""
 
@@ -689,7 +797,7 @@ class SubscriptionsResource:
 
         ``GET /v1/subscriptions``
         """
-        return cast("m.ListSubscriptionsResponse", self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to}, options=options))
+        return cast("m.ListSubscriptionsResponse", self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to}, response_wire='ListSubscriptionsResponse', options=options))
 
     def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, options: RequestOptions | None = None) -> Iterator[m.Subscription]:
         """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
@@ -706,14 +814,14 @@ class SubscriptionsResource:
 
         ``POST /v1/subscriptions``
         """
-        return cast("m.Subscription", self._client._request("POST", "/v1/subscriptions", body=body, options=options))
+        return cast("m.Subscription", self._client._request("POST", "/v1/subscriptions", body=body, response_wire='Subscription', options=options))
 
     def get_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """One subscription with its state.
 
         ``GET /v1/subscriptions/{id}``
         """
-        return cast("m.Subscription", self._client._request("GET", f"/v1/subscriptions/{_p(id)}", options=options))
+        return cast("m.Subscription", self._client._request("GET", f"/v1/subscriptions/{_p(id)}", response_wire='Subscription', options=options))
 
     def cancel_subscription(self, id: str, *, end_time: str | datetime | None = None, credit_unused: bool | None = None, options: RequestOptions | None = None) -> m.CancelSubscriptionResponse:
         """End a subscription (now, or at end_time).
@@ -727,35 +835,35 @@ class SubscriptionsResource:
 
         ``POST /v1/subscriptions/{id}/pause``
         """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/pause", options=options))
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/pause", response_wire='Subscription', options=options))
 
     def resume_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """Resume a paused subscription.
 
         ``POST /v1/subscriptions/{id}/resume``
         """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/resume", options=options))
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/resume", response_wire='Subscription', options=options))
 
     def end_trial(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """End a running trial now.
 
         ``POST /v1/subscriptions/{id}/end-trial``
         """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/end-trial", options=options))
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/end-trial", response_wire='Subscription', options=options))
 
     def schedule_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """End the subscription at the end of its current billing period.
 
         ``POST /v1/subscriptions/{id}/cancel-at-period-end``
         """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", options=options))
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
 
     def withdraw_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """Withdraw a scheduled cancellation.
 
         ``DELETE /v1/subscriptions/{id}/cancel-at-period-end``
         """
-        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", options=options))
+        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
 
     def change_plan(self, id: str, body: m.ChangePlanRequest, *, options: RequestOptions | None = None) -> m.ChangePlanResponse:
         """Move the subscription to another plan version now, prorating the fixed fee.
@@ -778,6 +886,13 @@ class SubscriptionsResource:
         """
         return cast("m.ChangeSubscriptionResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change", body=body, response_wire='ChangeSubscriptionResponse', options=options))
 
+    def set_subscription_addon(self, id: str, body: m.SetSubscriptionAddonRequest, *, options: RequestOptions | None = None) -> m.SetSubscriptionAddonResponse:
+        """Buy an add-on for a subscription, change how many it has, or remove it.
+
+        ``POST /v1/subscriptions/{id}/addons``
+        """
+        return cast("m.SetSubscriptionAddonResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/addons", body=body, response_wire='SetSubscriptionAddonResponse', options=options))
+
     def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.CreateSubscriptionCheckoutResponse:
         """The page where the customer starts a subscription a payment provider renews (Paddle).
 
@@ -790,21 +905,21 @@ class SubscriptionsResource:
 
         ``POST /v1/subscriptions/{id}/coupon``
         """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/coupon", body=body, options=options))
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/coupon", body=body, response_wire='Subscription', options=options))
 
     def remove_coupon(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """Take the coupon off a subscription (the redemption is not given back).
 
         ``DELETE /v1/subscriptions/{id}/coupon``
         """
-        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/coupon", options=options))
+        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/coupon", response_wire='Subscription', options=options))
 
     def cancel_scheduled_change(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """Withdraw the change waiting for the end of the period.
 
         ``DELETE /v1/subscriptions/{id}/scheduled-change``
         """
-        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/scheduled-change", options=options))
+        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/scheduled-change", response_wire='Subscription', options=options))
 
 
 class PriceChangesResource:
@@ -936,6 +1051,148 @@ class CreditPacksResource:
         return cast("m.EmptyObject", self._client._request("POST", f"/v1/credit-packs/{_p(id)}/deactivate", options=options))
 
 
+class DebtsResource:
+    """``/v1/debts`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def get_collection_settings(self, *, options: RequestOptions | None = None) -> m.CollectionSettings:
+        """How the app collects.
+
+        ``GET /v1/debts/settings``
+        """
+        return cast("m.CollectionSettings", self._client._request("GET", "/v1/debts/settings", options=options))
+
+    def update_collection_settings(self, body: m.CollectionSettings, *, options: RequestOptions | None = None) -> m.CollectionSettings:
+        """Change how the app collects.
+
+        ``PUT /v1/debts/settings``
+        """
+        return cast("m.CollectionSettings", self._client._request("PUT", "/v1/debts/settings", body=body, options=options))
+
+    def list_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListDebtorsResponse:
+        """Who owes you, the longest due first.
+
+        ``GET /v1/debts/debtors``
+        """
+        return cast("m.ListDebtorsResponse", self._client._request("GET", "/v1/debts/debtors", query={"currency": currency, "min_days_overdue": min_days_overdue, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListDebtorsResponse', options=options))
+
+    def iter_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Debtor]:
+        """Every item of ``list_debtors``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_debtors(currency=currency, min_days_overdue=min_days_overdue, search=search, page_size=page_size, options=options, page_token=token)
+            yield from page.get("debtors", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def get_collection_totals(self, *, from_: str | date | None = None, to: str | date | None = None, options: RequestOptions | None = None) -> m.CollectionTotalsResponse:
+        """What is owed by age, and what came in.
+
+        ``GET /v1/debts/totals``
+        """
+        return cast("m.CollectionTotalsResponse", self._client._request("GET", "/v1/debts/totals", query={"from": from_, "to": to}, response_wire='CollectionTotalsResponse', options=options))
+
+    def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindDebtorsResponse:
+        """Remind customers of what they owe.
+
+        ``POST /v1/debts/reminders``
+        """
+        return cast("m.RemindDebtorsResponse", self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindDebtorsResponse', options=options))
+
+    def list_account_bank_entries(self, *, status: Literal["matched", "unmatched", "ignored"] | None = None, options: RequestOptions | None = None) -> m.ListBankEntriesResponse:
+        """The credits read from your bank statements.
+
+        ``GET /v1/debts/bank-entries``
+        """
+        return cast("m.ListBankEntriesResponse", self._client._request("GET", "/v1/debts/bank-entries", query={"status": status}, response_wire='ListBankEntriesResponse', options=options))
+
+    def import_account_bank_statement(self, body: m.ImportAccountBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
+        """Upload a bank statement.
+
+        ``POST /v1/debts/bank-entries/import``
+        """
+        return cast("m.BankStatementImportResult", self._client._request("POST", "/v1/debts/bank-entries/import", body=body, options=options))
+
+    def assign_account_bank_entry(self, id: str, body: m.AssignBankEntryRequest, *, options: RequestOptions | None = None) -> m.BankEntry:
+        """Say whose money an unmatched credit is.
+
+        ``POST /v1/debts/bank-entries/{id}/assign``
+        """
+        return cast("m.BankEntry", self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/assign", body=body, response_wire='BankEntry', options=options))
+
+    def ignore_account_bank_entry(self, id: str, *, options: RequestOptions | None = None) -> m.BankEntry:
+        """Set an unmatched credit aside.
+
+        ``POST /v1/debts/bank-entries/{id}/ignore``
+        """
+        return cast("m.BankEntry", self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/ignore", response_wire='BankEntry', options=options))
+
+    def list_debt_imports(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportList:
+        """The uploaded lists of debts.
+
+        ``GET /v1/debts/imports``
+        """
+        return cast("m.DebtImportList", self._client._request("GET", "/v1/debts/imports", query={"page_size": page_size, "page_token": page_token}, response_wire='DebtImportList', options=options))
+
+    def iter_debt_imports(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.DebtImport]:
+        """Every item of ``list_debt_imports``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_debt_imports(page_size=page_size, options=options, page_token=token)
+            yield from page.get("imports", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def create_debt_import(self, body: m.CreateDebtImportRequest, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """Upload a list of debts.
+
+        ``POST /v1/debts/imports``
+        """
+        return cast("m.DebtImport", self._client._request("POST", "/v1/debts/imports", body=body, response_wire='DebtImport', options=options))
+
+    def get_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """An uploaded list of debts.
+
+        ``GET /v1/debts/imports/{id}``
+        """
+        return cast("m.DebtImport", self._client._request("GET", f"/v1/debts/imports/{_p(id)}", response_wire='DebtImport', options=options))
+
+    def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> dict[str, Any]:
+        """Drop a list that was not confirmed.
+
+        ``DELETE /v1/debts/imports/{id}``
+        """
+        return cast("dict[str, Any]", self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
+
+    def list_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportRowList:
+        """The rows of an uploaded list.
+
+        ``GET /v1/debts/imports/{id}/rows``
+        """
+        return cast("m.DebtImportRowList", self._client._request("GET", f"/v1/debts/imports/{_p(id)}/rows", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='DebtImportRowList', options=options))
+
+    def iter_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.DebtImportRow]:
+        """Every item of ``list_debt_import_rows``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_debt_import_rows(id, status=status, page_size=page_size, options=options, page_token=token)
+            yield from page.get("rows", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def confirm_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """Bill the rows that are ready.
+
+        ``POST /v1/debts/imports/{id}/confirm``
+        """
+        return cast("m.DebtImport", self._client._request("POST", f"/v1/debts/imports/{_p(id)}/confirm", response_wire='DebtImport', options=options))
+
+
 class StoreResource:
     """``/v1/store`` and related operations."""
 
@@ -955,6 +1212,48 @@ class StoreResource:
         ``PUT /v1/store``
         """
         return cast("m.StoreSettings", self._client._request("PUT", "/v1/store", body=body, body_wire='StoreSettings', response_wire='StoreSettings', options=options))
+
+    def get_store_look(self, *, options: RequestOptions | None = None) -> m.StoreLook:
+        """How the store looks.
+
+        ``GET /v1/store/look``
+        """
+        return cast("m.StoreLook", self._client._request("GET", "/v1/store/look", options=options))
+
+    def update_store_look(self, body: m.StoreLook, *, options: RequestOptions | None = None) -> m.StoreLook:
+        """Replace how the store looks.
+
+        ``PUT /v1/store/look``
+        """
+        return cast("m.StoreLook", self._client._request("PUT", "/v1/store/look", body=body, options=options))
+
+    def get_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomainState:
+        """The seller's own domain for the store.
+
+        ``GET /v1/store/domain``
+        """
+        return cast("m.StoreDomainState", self._client._request("GET", "/v1/store/domain", options=options))
+
+    def set_store_domain(self, body: m.SetStoreDomainRequest, *, options: RequestOptions | None = None) -> m.StoreDomain:
+        """Show the store at a domain.
+
+        ``PUT /v1/store/domain``
+        """
+        return cast("m.StoreDomain", self._client._request("PUT", "/v1/store/domain", body=body, options=options))
+
+    def remove_store_domain(self, *, options: RequestOptions | None = None) -> None:
+        """Stop showing the store at its domain.
+
+        ``DELETE /v1/store/domain``
+        """
+        self._client._request("DELETE", "/v1/store/domain", returns="none", options=options)
+
+    def check_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomain:
+        """Look at the domain's DNS records now.
+
+        ``POST /v1/store/domain/check``
+        """
+        return cast("m.StoreDomain", self._client._request("POST", "/v1/store/domain/check", options=options))
 
     def list_store_products(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.StoreProductList:
         """The store's products.
@@ -984,18 +1283,18 @@ class StoreResource:
         """
         return cast("m.StoreProduct", self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
 
-    def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+    def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
         """The orders of the store.
 
         ``GET /v1/store/orders``
         """
-        return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='StoreOrderList', options=options))
+        return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='StoreOrderList', options=options))
 
-    def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
+    def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
         """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_store_orders(status=status, page_size=page_size, options=options, page_token=token)
+            page = self.list_store_orders(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
             yield from page.get("orders", [])
             token = page.get("next_page_token") or None
             if token is None:
@@ -1063,6 +1362,79 @@ class StoreResource:
         ``POST /v1/store/orders/{id}/return/receive``
         """
         return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/receive", body=body, body_wire='ReceiveStoreReturnRequest', response_wire='StoreOrder', options=options))
+
+
+class OffersResource:
+    """``/v1/offers`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
+        """The offers made to customers.
+
+        ``GET /v1/offers``
+        """
+        return cast("m.OfferList", self._client._request("GET", "/v1/offers", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='OfferList', options=options))
+
+    def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> Iterator[m.Offer]:
+        """Every item of ``list_offers``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_offers(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
+            yield from page.get("offers", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def create_offer(self, body: m.OfferInput, *, options: RequestOptions | None = None) -> m.OfferCreated:
+        """Make an offer to a customer.
+
+        ``POST /v1/offers``
+        """
+        return cast("m.OfferCreated", self._client._request("POST", "/v1/offers", body=body, body_wire='OfferInput', response_wire='OfferCreated', options=options))
+
+    def get_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
+        """One offer, with its lines, invoices and history.
+
+        ``GET /v1/offers/{id}``
+        """
+        return cast("m.Offer", self._client._request("GET", f"/v1/offers/{_p(id)}", response_wire='Offer', options=options))
+
+    def update_offer(self, id: str, body: m.OfferTerms, *, options: RequestOptions | None = None) -> m.Offer:
+        """Replace what a draft says.
+
+        ``PUT /v1/offers/{id}``
+        """
+        return cast("m.Offer", self._client._request("PUT", f"/v1/offers/{_p(id)}", body=body, body_wire='OfferTerms', response_wire='Offer', options=options))
+
+    def send_offer(self, id: str, *, options: RequestOptions | None = None) -> m.OfferSent:
+        """Send a draft.
+
+        ``POST /v1/offers/{id}/send``
+        """
+        return cast("m.OfferSent", self._client._request("POST", f"/v1/offers/{_p(id)}/send", response_wire='OfferSent', options=options))
+
+    def create_offer_link(self, id: str, *, options: RequestOptions | None = None) -> m.OfferLink:
+        """Another address of an offer that was sent.
+
+        ``POST /v1/offers/{id}/link``
+        """
+        return cast("m.OfferLink", self._client._request("POST", f"/v1/offers/{_p(id)}/link", options=options))
+
+    def finish_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
+        """The work is done.
+
+        ``POST /v1/offers/{id}/finish``
+        """
+        return cast("m.Offer", self._client._request("POST", f"/v1/offers/{_p(id)}/finish", response_wire='Offer', options=options))
+
+    def cancel_offer(self, id: str, body: m.CancelOfferRequest | None = None, *, options: RequestOptions | None = None) -> m.Offer:
+        """Cancel an offer.
+
+        ``POST /v1/offers/{id}/cancel``
+        """
+        return cast("m.Offer", self._client._request("POST", f"/v1/offers/{_p(id)}/cancel", body=body, body_wire='CancelOfferRequest', response_wire='Offer', options=options))
 
 
 class CreditHoldsResource:
@@ -1213,6 +1585,13 @@ class CouponsResource:
         ``POST /v1/coupons``
         """
         return cast("m.Coupon", self._client._request("POST", "/v1/coupons", body=body, body_wire='CouponInput', response_wire='Coupon', options=options))
+
+    def update_coupon(self, code: str, body: m.UpdateCouponRequest, *, options: RequestOptions | None = None) -> m.Coupon:
+        """Change what a coupon is called, and its name in other languages.
+
+        ``PATCH /v1/coupons/{code}``
+        """
+        return cast("m.Coupon", self._client._request("PATCH", f"/v1/coupons/{_p(code)}", body=body, response_wire='Coupon', options=options))
 
     def deactivate_coupon(self, code: str, *, options: RequestOptions | None = None) -> m.Coupon:
         """Stop new redemptions of a coupon (subscriptions that have it keep it).
@@ -2120,12 +2499,16 @@ class Resources:
     e_invoices: EInvoicesResource
     meters: MetersResource
     plans: PlansResource
+    plan_categories: PlanCategoriesResource
+    addons: AddonsResource
     subscriptions: SubscriptionsResource
     price_changes: PriceChangesResource
     tax_rates: TaxRatesResource
     dunning_settings: DunningSettingsResource
     credit_packs: CreditPacksResource
+    debts: DebtsResource
     store: StoreResource
+    offers: OffersResource
     credit_holds: CreditHoldsResource
     credits: CreditsResource
     webhook_endpoints: WebhookEndpointsResource
@@ -2164,12 +2547,16 @@ class Resources:
         self.e_invoices = EInvoicesResource(client)
         self.meters = MetersResource(client)
         self.plans = PlansResource(client)
+        self.plan_categories = PlanCategoriesResource(client)
+        self.addons = AddonsResource(client)
         self.subscriptions = SubscriptionsResource(client)
         self.price_changes = PriceChangesResource(client)
         self.tax_rates = TaxRatesResource(client)
         self.dunning_settings = DunningSettingsResource(client)
         self.credit_packs = CreditPacksResource(client)
+        self.debts = DebtsResource(client)
         self.store = StoreResource(client)
+        self.offers = OffersResource(client)
         self.credit_holds = CreditHoldsResource(client)
         self.credits = CreditsResource(client)
         self.webhook_endpoints = WebhookEndpointsResource(client)
@@ -2507,6 +2894,80 @@ class AsyncCustomersResource:
         """
         return cast("m.CustomerMember", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}/make-owner", options=options))
 
+    async def get_customer_account(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerAccount:
+        """A customer's account.
+
+        ``GET /v1/customers/{external_id}/account``
+        """
+        return cast("m.CustomerAccount", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account", response_wire='CustomerAccount', options=options))
+
+    async def list_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.AccountLineList:
+        """The lines of a customer's account.
+
+        ``GET /v1/customers/{external_id}/account/lines``
+        """
+        return cast("m.AccountLineList", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/lines", query={"currency": currency, "page_size": page_size, "page_token": page_token}, response_wire='AccountLineList', options=options))
+
+    async def iter_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AccountLine]:
+        """Every item of ``list_account_lines``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_account_lines(external_id, currency=currency, page_size=page_size, options=options, page_token=token)
+            for item in page.get("lines", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def add_account_entry(self, external_id: str, body: m.AddAccountEntryRequest, *, options: RequestOptions | None = None) -> m.AccountEntry:
+        """Record an opening balance or a correction.
+
+        ``POST /v1/customers/{external_id}/account/entries``
+        """
+        return cast("m.AccountEntry", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/entries", body=body, body_wire='AddAccountEntryRequest', response_wire='AccountEntry', options=options))
+
+    async def record_account_payment(self, external_id: str, body: m.RecordAccountPaymentRequest, *, options: RequestOptions | None = None) -> m.AccountPayment:
+        """Record money received outside a provider.
+
+        ``POST /v1/customers/{external_id}/account/payments``
+        """
+        return cast("m.AccountPayment", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payments", body=body, body_wire='RecordAccountPaymentRequest', response_wire='AccountPayment', options=options))
+
+    async def download_account_receipt(self, external_id: str, id: str, *, locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
+        """The receipt of a payment on the account.
+
+        ``GET /v1/customers/{external_id}/account/payments/{id}/receipt``
+        """
+        return cast("m.AccountStatementFile", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/payments/{_p(id)}/receipt", query={"locale": locale}, options=options))
+
+    async def create_account_payment_link(self, external_id: str, body: m.CreateAccountPaymentLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.AccountPaymentLink:
+        """A link to pay what a customer owes.
+
+        ``POST /v1/customers/{external_id}/account/payment-links``
+        """
+        return cast("m.AccountPaymentLink", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payment-links", body=body, response_wire='AccountPaymentLink', options=options))
+
+    async def get_account_statement(self, external_id: str, *, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatement:
+        """The statement of a customer's account.
+
+        ``GET /v1/customers/{external_id}/account/statement``
+        """
+        return cast("m.AccountStatement", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement", query={"from": from_, "to": to, "currency": currency}, response_wire='AccountStatement', options=options))
+
+    async def download_account_statement(self, external_id: str, *, format: Literal["pdf", "csv"], locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
+        """The statement as a file.
+
+        ``GET /v1/customers/{external_id}/account/statement/file``
+        """
+        return cast("m.AccountStatementFile", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement/file", query={"format": format, "locale": locale, "from": from_, "to": to, "currency": currency}, options=options))
+
+    async def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SendAccountStatementResponse:
+        """Mail the customer their statement.
+
+        ``POST /v1/customers/{external_id}/account/statement/send``
+        """
+        return cast("m.SendAccountStatementResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
+
     async def get_credit_balance(self, external_id: str, *, options: RequestOptions | None = None) -> m.CreditBalance:
         """What a customer can spend now.
 
@@ -2835,7 +3296,7 @@ class AsyncPlansResource:
         return cast("m.Plan", await self._client._request("POST", "/v1/plans", body=body, options=options))
 
     async def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
-        """Hide or list a plan, or name it in other languages.
+        """Change a plan's code, hide or list it, make it internal, or name it in other languages.
 
         ``PATCH /v1/plans/{code}``
         """
@@ -2863,6 +3324,41 @@ class AsyncPlansResource:
         return cast("m.SchedulePriceChangeResponse", await self._client._request("POST", f"/v1/plans/{_p(code)}/price-changes", body=body, options=options))
 
 
+class AsyncPlanCategoriesResource:
+    """``/v1/plan-categories`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def set_plan_categories(self, body: m.PlanCategories, *, options: RequestOptions | None = None) -> m.PlanCategories:
+        """Replace the categories plans are listed under.
+
+        ``PUT /v1/plan-categories``
+        """
+        return cast("m.PlanCategories", await self._client._request("PUT", "/v1/plan-categories", body=body, options=options))
+
+
+class AsyncAddonsResource:
+    """``/v1/addons`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_addons(self, *, options: RequestOptions | None = None) -> m.ListAddonsResponse:
+        """The add-ons sold beside the plans.
+
+        ``GET /v1/addons``
+        """
+        return cast("m.ListAddonsResponse", await self._client._request("GET", "/v1/addons", response_wire='ListAddonsResponse', options=options))
+
+    async def put_addon(self, code: str, body: m.AddonInput, *, options: RequestOptions | None = None) -> m.Addon:
+        """Create an add-on, or replace it as a whole.
+
+        ``PUT /v1/addons/{code}``
+        """
+        return cast("m.Addon", await self._client._request("PUT", f"/v1/addons/{_p(code)}", body=body, body_wire='AddonInput', response_wire='Addon', options=options))
+
+
 class AsyncSubscriptionsResource:
     """``/v1/subscriptions`` and related operations."""
 
@@ -2874,7 +3370,7 @@ class AsyncSubscriptionsResource:
 
         ``GET /v1/subscriptions``
         """
-        return cast("m.ListSubscriptionsResponse", await self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to}, options=options))
+        return cast("m.ListSubscriptionsResponse", await self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to}, response_wire='ListSubscriptionsResponse', options=options))
 
     async def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Subscription]:
         """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
@@ -2892,14 +3388,14 @@ class AsyncSubscriptionsResource:
 
         ``POST /v1/subscriptions``
         """
-        return cast("m.Subscription", await self._client._request("POST", "/v1/subscriptions", body=body, options=options))
+        return cast("m.Subscription", await self._client._request("POST", "/v1/subscriptions", body=body, response_wire='Subscription', options=options))
 
     async def get_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """One subscription with its state.
 
         ``GET /v1/subscriptions/{id}``
         """
-        return cast("m.Subscription", await self._client._request("GET", f"/v1/subscriptions/{_p(id)}", options=options))
+        return cast("m.Subscription", await self._client._request("GET", f"/v1/subscriptions/{_p(id)}", response_wire='Subscription', options=options))
 
     async def cancel_subscription(self, id: str, *, end_time: str | datetime | None = None, credit_unused: bool | None = None, options: RequestOptions | None = None) -> m.CancelSubscriptionResponse:
         """End a subscription (now, or at end_time).
@@ -2913,35 +3409,35 @@ class AsyncSubscriptionsResource:
 
         ``POST /v1/subscriptions/{id}/pause``
         """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/pause", options=options))
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/pause", response_wire='Subscription', options=options))
 
     async def resume_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """Resume a paused subscription.
 
         ``POST /v1/subscriptions/{id}/resume``
         """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/resume", options=options))
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/resume", response_wire='Subscription', options=options))
 
     async def end_trial(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """End a running trial now.
 
         ``POST /v1/subscriptions/{id}/end-trial``
         """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/end-trial", options=options))
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/end-trial", response_wire='Subscription', options=options))
 
     async def schedule_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """End the subscription at the end of its current billing period.
 
         ``POST /v1/subscriptions/{id}/cancel-at-period-end``
         """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", options=options))
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
 
     async def withdraw_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """Withdraw a scheduled cancellation.
 
         ``DELETE /v1/subscriptions/{id}/cancel-at-period-end``
         """
-        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", options=options))
+        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
 
     async def change_plan(self, id: str, body: m.ChangePlanRequest, *, options: RequestOptions | None = None) -> m.ChangePlanResponse:
         """Move the subscription to another plan version now, prorating the fixed fee.
@@ -2964,6 +3460,13 @@ class AsyncSubscriptionsResource:
         """
         return cast("m.ChangeSubscriptionResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change", body=body, response_wire='ChangeSubscriptionResponse', options=options))
 
+    async def set_subscription_addon(self, id: str, body: m.SetSubscriptionAddonRequest, *, options: RequestOptions | None = None) -> m.SetSubscriptionAddonResponse:
+        """Buy an add-on for a subscription, change how many it has, or remove it.
+
+        ``POST /v1/subscriptions/{id}/addons``
+        """
+        return cast("m.SetSubscriptionAddonResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/addons", body=body, response_wire='SetSubscriptionAddonResponse', options=options))
+
     async def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.CreateSubscriptionCheckoutResponse:
         """The page where the customer starts a subscription a payment provider renews (Paddle).
 
@@ -2976,21 +3479,21 @@ class AsyncSubscriptionsResource:
 
         ``POST /v1/subscriptions/{id}/coupon``
         """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/coupon", body=body, options=options))
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/coupon", body=body, response_wire='Subscription', options=options))
 
     async def remove_coupon(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """Take the coupon off a subscription (the redemption is not given back).
 
         ``DELETE /v1/subscriptions/{id}/coupon``
         """
-        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/coupon", options=options))
+        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/coupon", response_wire='Subscription', options=options))
 
     async def cancel_scheduled_change(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
         """Withdraw the change waiting for the end of the period.
 
         ``DELETE /v1/subscriptions/{id}/scheduled-change``
         """
-        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/scheduled-change", options=options))
+        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/scheduled-change", response_wire='Subscription', options=options))
 
 
 class AsyncPriceChangesResource:
@@ -3123,6 +3626,151 @@ class AsyncCreditPacksResource:
         return cast("m.EmptyObject", await self._client._request("POST", f"/v1/credit-packs/{_p(id)}/deactivate", options=options))
 
 
+class AsyncDebtsResource:
+    """``/v1/debts`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def get_collection_settings(self, *, options: RequestOptions | None = None) -> m.CollectionSettings:
+        """How the app collects.
+
+        ``GET /v1/debts/settings``
+        """
+        return cast("m.CollectionSettings", await self._client._request("GET", "/v1/debts/settings", options=options))
+
+    async def update_collection_settings(self, body: m.CollectionSettings, *, options: RequestOptions | None = None) -> m.CollectionSettings:
+        """Change how the app collects.
+
+        ``PUT /v1/debts/settings``
+        """
+        return cast("m.CollectionSettings", await self._client._request("PUT", "/v1/debts/settings", body=body, options=options))
+
+    async def list_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListDebtorsResponse:
+        """Who owes you, the longest due first.
+
+        ``GET /v1/debts/debtors``
+        """
+        return cast("m.ListDebtorsResponse", await self._client._request("GET", "/v1/debts/debtors", query={"currency": currency, "min_days_overdue": min_days_overdue, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListDebtorsResponse', options=options))
+
+    async def iter_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Debtor]:
+        """Every item of ``list_debtors``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_debtors(currency=currency, min_days_overdue=min_days_overdue, search=search, page_size=page_size, options=options, page_token=token)
+            for item in page.get("debtors", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def get_collection_totals(self, *, from_: str | date | None = None, to: str | date | None = None, options: RequestOptions | None = None) -> m.CollectionTotalsResponse:
+        """What is owed by age, and what came in.
+
+        ``GET /v1/debts/totals``
+        """
+        return cast("m.CollectionTotalsResponse", await self._client._request("GET", "/v1/debts/totals", query={"from": from_, "to": to}, response_wire='CollectionTotalsResponse', options=options))
+
+    async def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindDebtorsResponse:
+        """Remind customers of what they owe.
+
+        ``POST /v1/debts/reminders``
+        """
+        return cast("m.RemindDebtorsResponse", await self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindDebtorsResponse', options=options))
+
+    async def list_account_bank_entries(self, *, status: Literal["matched", "unmatched", "ignored"] | None = None, options: RequestOptions | None = None) -> m.ListBankEntriesResponse:
+        """The credits read from your bank statements.
+
+        ``GET /v1/debts/bank-entries``
+        """
+        return cast("m.ListBankEntriesResponse", await self._client._request("GET", "/v1/debts/bank-entries", query={"status": status}, response_wire='ListBankEntriesResponse', options=options))
+
+    async def import_account_bank_statement(self, body: m.ImportAccountBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
+        """Upload a bank statement.
+
+        ``POST /v1/debts/bank-entries/import``
+        """
+        return cast("m.BankStatementImportResult", await self._client._request("POST", "/v1/debts/bank-entries/import", body=body, options=options))
+
+    async def assign_account_bank_entry(self, id: str, body: m.AssignBankEntryRequest, *, options: RequestOptions | None = None) -> m.BankEntry:
+        """Say whose money an unmatched credit is.
+
+        ``POST /v1/debts/bank-entries/{id}/assign``
+        """
+        return cast("m.BankEntry", await self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/assign", body=body, response_wire='BankEntry', options=options))
+
+    async def ignore_account_bank_entry(self, id: str, *, options: RequestOptions | None = None) -> m.BankEntry:
+        """Set an unmatched credit aside.
+
+        ``POST /v1/debts/bank-entries/{id}/ignore``
+        """
+        return cast("m.BankEntry", await self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/ignore", response_wire='BankEntry', options=options))
+
+    async def list_debt_imports(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportList:
+        """The uploaded lists of debts.
+
+        ``GET /v1/debts/imports``
+        """
+        return cast("m.DebtImportList", await self._client._request("GET", "/v1/debts/imports", query={"page_size": page_size, "page_token": page_token}, response_wire='DebtImportList', options=options))
+
+    async def iter_debt_imports(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.DebtImport]:
+        """Every item of ``list_debt_imports``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_debt_imports(page_size=page_size, options=options, page_token=token)
+            for item in page.get("imports", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def create_debt_import(self, body: m.CreateDebtImportRequest, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """Upload a list of debts.
+
+        ``POST /v1/debts/imports``
+        """
+        return cast("m.DebtImport", await self._client._request("POST", "/v1/debts/imports", body=body, response_wire='DebtImport', options=options))
+
+    async def get_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """An uploaded list of debts.
+
+        ``GET /v1/debts/imports/{id}``
+        """
+        return cast("m.DebtImport", await self._client._request("GET", f"/v1/debts/imports/{_p(id)}", response_wire='DebtImport', options=options))
+
+    async def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> dict[str, Any]:
+        """Drop a list that was not confirmed.
+
+        ``DELETE /v1/debts/imports/{id}``
+        """
+        return cast("dict[str, Any]", await self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
+
+    async def list_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportRowList:
+        """The rows of an uploaded list.
+
+        ``GET /v1/debts/imports/{id}/rows``
+        """
+        return cast("m.DebtImportRowList", await self._client._request("GET", f"/v1/debts/imports/{_p(id)}/rows", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='DebtImportRowList', options=options))
+
+    async def iter_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.DebtImportRow]:
+        """Every item of ``list_debt_import_rows``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_debt_import_rows(id, status=status, page_size=page_size, options=options, page_token=token)
+            for item in page.get("rows", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def confirm_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """Bill the rows that are ready.
+
+        ``POST /v1/debts/imports/{id}/confirm``
+        """
+        return cast("m.DebtImport", await self._client._request("POST", f"/v1/debts/imports/{_p(id)}/confirm", response_wire='DebtImport', options=options))
+
+
 class AsyncStoreResource:
     """``/v1/store`` and related operations."""
 
@@ -3142,6 +3790,48 @@ class AsyncStoreResource:
         ``PUT /v1/store``
         """
         return cast("m.StoreSettings", await self._client._request("PUT", "/v1/store", body=body, body_wire='StoreSettings', response_wire='StoreSettings', options=options))
+
+    async def get_store_look(self, *, options: RequestOptions | None = None) -> m.StoreLook:
+        """How the store looks.
+
+        ``GET /v1/store/look``
+        """
+        return cast("m.StoreLook", await self._client._request("GET", "/v1/store/look", options=options))
+
+    async def update_store_look(self, body: m.StoreLook, *, options: RequestOptions | None = None) -> m.StoreLook:
+        """Replace how the store looks.
+
+        ``PUT /v1/store/look``
+        """
+        return cast("m.StoreLook", await self._client._request("PUT", "/v1/store/look", body=body, options=options))
+
+    async def get_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomainState:
+        """The seller's own domain for the store.
+
+        ``GET /v1/store/domain``
+        """
+        return cast("m.StoreDomainState", await self._client._request("GET", "/v1/store/domain", options=options))
+
+    async def set_store_domain(self, body: m.SetStoreDomainRequest, *, options: RequestOptions | None = None) -> m.StoreDomain:
+        """Show the store at a domain.
+
+        ``PUT /v1/store/domain``
+        """
+        return cast("m.StoreDomain", await self._client._request("PUT", "/v1/store/domain", body=body, options=options))
+
+    async def remove_store_domain(self, *, options: RequestOptions | None = None) -> None:
+        """Stop showing the store at its domain.
+
+        ``DELETE /v1/store/domain``
+        """
+        await self._client._request("DELETE", "/v1/store/domain", returns="none", options=options)
+
+    async def check_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomain:
+        """Look at the domain's DNS records now.
+
+        ``POST /v1/store/domain/check``
+        """
+        return cast("m.StoreDomain", await self._client._request("POST", "/v1/store/domain/check", options=options))
 
     async def list_store_products(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.StoreProductList:
         """The store's products.
@@ -3171,18 +3861,18 @@ class AsyncStoreResource:
         """
         return cast("m.StoreProduct", await self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
 
-    async def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+    async def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
         """The orders of the store.
 
         ``GET /v1/store/orders``
         """
-        return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='StoreOrderList', options=options))
+        return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='StoreOrderList', options=options))
 
-    async def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
+    async def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
         """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_store_orders(status=status, page_size=page_size, options=options, page_token=token)
+            page = await self.list_store_orders(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
             for item in page.get("orders", []):
                 yield item
             token = page.get("next_page_token") or None
@@ -3251,6 +3941,80 @@ class AsyncStoreResource:
         ``POST /v1/store/orders/{id}/return/receive``
         """
         return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/receive", body=body, body_wire='ReceiveStoreReturnRequest', response_wire='StoreOrder', options=options))
+
+
+class AsyncOffersResource:
+    """``/v1/offers`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
+        """The offers made to customers.
+
+        ``GET /v1/offers``
+        """
+        return cast("m.OfferList", await self._client._request("GET", "/v1/offers", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='OfferList', options=options))
+
+    async def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Offer]:
+        """Every item of ``list_offers``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_offers(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
+            for item in page.get("offers", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def create_offer(self, body: m.OfferInput, *, options: RequestOptions | None = None) -> m.OfferCreated:
+        """Make an offer to a customer.
+
+        ``POST /v1/offers``
+        """
+        return cast("m.OfferCreated", await self._client._request("POST", "/v1/offers", body=body, body_wire='OfferInput', response_wire='OfferCreated', options=options))
+
+    async def get_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
+        """One offer, with its lines, invoices and history.
+
+        ``GET /v1/offers/{id}``
+        """
+        return cast("m.Offer", await self._client._request("GET", f"/v1/offers/{_p(id)}", response_wire='Offer', options=options))
+
+    async def update_offer(self, id: str, body: m.OfferTerms, *, options: RequestOptions | None = None) -> m.Offer:
+        """Replace what a draft says.
+
+        ``PUT /v1/offers/{id}``
+        """
+        return cast("m.Offer", await self._client._request("PUT", f"/v1/offers/{_p(id)}", body=body, body_wire='OfferTerms', response_wire='Offer', options=options))
+
+    async def send_offer(self, id: str, *, options: RequestOptions | None = None) -> m.OfferSent:
+        """Send a draft.
+
+        ``POST /v1/offers/{id}/send``
+        """
+        return cast("m.OfferSent", await self._client._request("POST", f"/v1/offers/{_p(id)}/send", response_wire='OfferSent', options=options))
+
+    async def create_offer_link(self, id: str, *, options: RequestOptions | None = None) -> m.OfferLink:
+        """Another address of an offer that was sent.
+
+        ``POST /v1/offers/{id}/link``
+        """
+        return cast("m.OfferLink", await self._client._request("POST", f"/v1/offers/{_p(id)}/link", options=options))
+
+    async def finish_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
+        """The work is done.
+
+        ``POST /v1/offers/{id}/finish``
+        """
+        return cast("m.Offer", await self._client._request("POST", f"/v1/offers/{_p(id)}/finish", response_wire='Offer', options=options))
+
+    async def cancel_offer(self, id: str, body: m.CancelOfferRequest | None = None, *, options: RequestOptions | None = None) -> m.Offer:
+        """Cancel an offer.
+
+        ``POST /v1/offers/{id}/cancel``
+        """
+        return cast("m.Offer", await self._client._request("POST", f"/v1/offers/{_p(id)}/cancel", body=body, body_wire='CancelOfferRequest', response_wire='Offer', options=options))
 
 
 class AsyncCreditHoldsResource:
@@ -3402,6 +4166,13 @@ class AsyncCouponsResource:
         ``POST /v1/coupons``
         """
         return cast("m.Coupon", await self._client._request("POST", "/v1/coupons", body=body, body_wire='CouponInput', response_wire='Coupon', options=options))
+
+    async def update_coupon(self, code: str, body: m.UpdateCouponRequest, *, options: RequestOptions | None = None) -> m.Coupon:
+        """Change what a coupon is called, and its name in other languages.
+
+        ``PATCH /v1/coupons/{code}``
+        """
+        return cast("m.Coupon", await self._client._request("PATCH", f"/v1/coupons/{_p(code)}", body=body, response_wire='Coupon', options=options))
 
     async def deactivate_coupon(self, code: str, *, options: RequestOptions | None = None) -> m.Coupon:
         """Stop new redemptions of a coupon (subscriptions that have it keep it).
@@ -4324,12 +5095,16 @@ class AsyncResources:
     e_invoices: AsyncEInvoicesResource
     meters: AsyncMetersResource
     plans: AsyncPlansResource
+    plan_categories: AsyncPlanCategoriesResource
+    addons: AsyncAddonsResource
     subscriptions: AsyncSubscriptionsResource
     price_changes: AsyncPriceChangesResource
     tax_rates: AsyncTaxRatesResource
     dunning_settings: AsyncDunningSettingsResource
     credit_packs: AsyncCreditPacksResource
+    debts: AsyncDebtsResource
     store: AsyncStoreResource
+    offers: AsyncOffersResource
     credit_holds: AsyncCreditHoldsResource
     credits: AsyncCreditsResource
     webhook_endpoints: AsyncWebhookEndpointsResource
@@ -4368,12 +5143,16 @@ class AsyncResources:
         self.e_invoices = AsyncEInvoicesResource(client)
         self.meters = AsyncMetersResource(client)
         self.plans = AsyncPlansResource(client)
+        self.plan_categories = AsyncPlanCategoriesResource(client)
+        self.addons = AsyncAddonsResource(client)
         self.subscriptions = AsyncSubscriptionsResource(client)
         self.price_changes = AsyncPriceChangesResource(client)
         self.tax_rates = AsyncTaxRatesResource(client)
         self.dunning_settings = AsyncDunningSettingsResource(client)
         self.credit_packs = AsyncCreditPacksResource(client)
+        self.debts = AsyncDebtsResource(client)
         self.store = AsyncStoreResource(client)
+        self.offers = AsyncOffersResource(client)
         self.credit_holds = AsyncCreditHoldsResource(client)
         self.credits = AsyncCreditsResource(client)
         self.webhook_endpoints = AsyncWebhookEndpointsResource(client)

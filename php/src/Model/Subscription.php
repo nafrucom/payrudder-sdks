@@ -12,6 +12,7 @@ use Payrudder\Enum\SubscriptionFeeTiming;
 use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Enum\SubscriptionOwner;
 use Payrudder\Enum\SubscriptionState;
+use Payrudder\Enum\SubscriptionTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -44,6 +45,9 @@ final class Subscription implements Model
      * @param int|null $quantity
      * @param string|null $changedFromId
      * @param string|null $trialSkipped
+     * @param bool|null $planInternal
+     * @param SubscriptionTaxBehavior|string|null $taxBehavior
+     * @param list<SubscriptionAddon>|null $addons
      * @param SubscriptionAccessState|string|null $accessState
      */
     public function __construct(
@@ -71,6 +75,9 @@ final class Subscription implements Model
         public readonly ?int $quantity = null,
         public readonly ?string $changedFromId = null,
         public readonly ?string $trialSkipped = null,
+        public readonly ?bool $planInternal = null,
+        public readonly SubscriptionTaxBehavior|string|null $taxBehavior = null,
+        public readonly ?array $addons = null,
         public readonly SubscriptionAccessState|string|null $accessState = null,
     ) {}
 
@@ -104,6 +111,9 @@ final class Subscription implements Model
             quantity: Cast::int($data['quantity'] ?? null),
             changedFromId: Cast::string($data['changed_from_id'] ?? null),
             trialSkipped: Cast::string($data['trial_skipped'] ?? null),
+            planInternal: Cast::bool($data['plan_internal'] ?? null),
+            taxBehavior: Cast::enum(SubscriptionTaxBehavior::class, $data['tax_behavior'] ?? null),
+            addons: Cast::models(SubscriptionAddon::class, $data['addons'] ?? null),
             accessState: Cast::enum(SubscriptionAccessState::class, $data['access_state'] ?? null),
         );
     }
@@ -138,6 +148,9 @@ final class Subscription implements Model
             'quantity' => $this->quantity,
             'changed_from_id' => $this->changedFromId,
             'trial_skipped' => $this->trialSkipped,
+            'plan_internal' => $this->planInternal,
+            'tax_behavior' => Cast::wire($this->taxBehavior),
+            'addons' => Cast::wire($this->addons),
             'access_state' => Cast::wire($this->accessState),
         ]);
     }

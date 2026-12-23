@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\CreditPackTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -23,6 +24,7 @@ final class CreditPack implements Model
      * @param bool|null $active
      * @param string|null $createTime
      * @param int|null $validityDays
+     * @param CreditPackTaxBehavior|string|null $taxBehavior
      * @param array<string,mixed>|null $translations
      */
     public function __construct(
@@ -34,6 +36,7 @@ final class CreditPack implements Model
         public readonly ?bool $active = null,
         public readonly ?string $createTime = null,
         public readonly ?int $validityDays = null,
+        public readonly CreditPackTaxBehavior|string|null $taxBehavior = null,
         public readonly ?array $translations = null,
     ) {}
 
@@ -51,6 +54,7 @@ final class CreditPack implements Model
             active: Cast::bool($data['active'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
             validityDays: Cast::int($data['validity_days'] ?? null),
+            taxBehavior: Cast::enum(CreditPackTaxBehavior::class, $data['tax_behavior'] ?? null),
             translations: Cast::map($data['translations'] ?? null),
         );
     }
@@ -69,6 +73,7 @@ final class CreditPack implements Model
             'active' => $this->active,
             'create_time' => $this->createTime,
             'validity_days' => $this->validityDays,
+            'tax_behavior' => Cast::wire($this->taxBehavior),
             'translations' => Cast::wireMap($this->translations),
         ]);
     }

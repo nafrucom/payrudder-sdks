@@ -570,6 +570,7 @@ class Translation(TypedDict, total=False):
     name: str
     description: str
     unit_label: str
+    features: list[str]
 
 
 class _MeterRequired(TypedDict):
@@ -750,10 +751,28 @@ class _PlanRequired(TypedDict):
 class Plan(_PlanRequired, total=False):
     hidden: bool
     translations: dict[str, Translation]
+    internal: bool
+    previous_codes: list[str]
+    description: str
+    features: list[str]
+    category_id: str
 
 
-class ListPlansResponse(TypedDict):
+class _PlanCategoryRequired(TypedDict):
+    name: str
+
+
+class PlanCategory(_PlanCategoryRequired, total=False):
+    id: str
+    translations: dict[str, Translation]
+
+
+class _ListPlansResponseRequired(TypedDict):
     plans: list[Plan]
+
+
+class ListPlansResponse(_ListPlansResponseRequired, total=False):
+    categories: list[PlanCategory]
 
 
 class _CreatePlanRequestRequired(TypedDict):
@@ -764,11 +783,69 @@ class _CreatePlanRequestRequired(TypedDict):
 class CreatePlanRequest(_CreatePlanRequestRequired, total=False):
     hidden: bool
     translations: dict[str, Translation]
+    internal: bool
+    description: str
+    features: list[str]
+    category_id: str
+
+
+class PlanCategories(TypedDict):
+    categories: list[PlanCategory]
+
+
+class AddonPrice(TypedDict):
+    interval: Literal["SUBSCRIPTION_INTERVAL_MONTH", "SUBSCRIPTION_INTERVAL_YEAR"]
+    currency: str
+    amount_minor: int
+
+
+class AddonLimit(TypedDict):
+    meter_code: str
+    amount: str
+
+
+class Addon(TypedDict):
+    id: str
+    code: str
+    name: str
+    description: str
+    translations: dict[str, Translation]
+    prices: list[AddonPrice]
+    tax_behavior: Literal["", "inclusive", "exclusive"]
+    max_quantity: int
+    plan_codes: list[str]
+    limits: list[AddonLimit]
+    archived: bool
+
+
+class ListAddonsResponse(TypedDict):
+    addons: list[Addon]
+
+
+class _AddonInputRequired(TypedDict):
+    name: str
+
+
+class AddonInput(_AddonInputRequired, total=False):
+    description: str
+    translations: dict[str, Translation]
+    prices: list[AddonPrice]
+    tax_behavior: Literal["", "inclusive", "exclusive"]
+    max_quantity: int
+    plan_codes: list[str]
+    limits: list[AddonLimit]
+    archived: bool
 
 
 class UpdatePlanRequest(TypedDict, total=False):
     hidden: bool
     translations: dict[str, Translation]
+    internal: bool
+    new_code: str
+    name: str
+    description: str
+    features: list[str]
+    category_id: str
 
 
 class CurrencyFeeInput(TypedDict, total=False):
@@ -829,6 +906,7 @@ class PublishPlanVersionRequest(TypedDict, total=False):
     trial_entitlements: list[EntitlementInput]
     included_credits: int
     credit_rollover_cap: int
+    tax_behavior: Literal["inclusive", "exclusive"]
 
 
 class PricePerUnit(TypedDict):
@@ -875,7 +953,7 @@ class CurrencyFee(TypedDict):
     interval: Literal["SUBSCRIPTION_INTERVAL_MONTH", "SUBSCRIPTION_INTERVAL_YEAR"]
 
 
-class PlanVersion(TypedDict):
+class _PlanVersionRequired(TypedDict):
     id: str
     plan_id: str
     plan_code: str
@@ -893,12 +971,32 @@ class PlanVersion(TypedDict):
     fees: list[CurrencyFee]
 
 
+class PlanVersion(_PlanVersionRequired, total=False):
+    previous_plan_codes: list[str]
+    tax_behavior: Literal["", "inclusive", "exclusive"]
+
+
 class ScheduledChange(TypedDict):
     plan_code: str
     plan_version: int
     interval: Literal["SUBSCRIPTION_INTERVAL_MONTH", "SUBSCRIPTION_INTERVAL_YEAR"]
     effective_time: str | None
     quantity: int
+
+
+class _SubscriptionAddonRequired(TypedDict):
+    code: str
+    name: str
+    quantity: int
+    unit_price_minor: int
+
+
+class SubscriptionAddon(_SubscriptionAddonRequired, total=False):
+    """An add-on a subscription has, at the price and with the limits it was bought at"""
+    translations: dict[str, Translation]
+    next_quantity: int
+    tax_behavior: Literal["", "inclusive", "exclusive"]
+    limits: list[AddonLimit]
 
 
 class _SubscriptionRequired(TypedDict):
@@ -929,6 +1027,9 @@ class _SubscriptionRequired(TypedDict):
 
 
 class Subscription(_SubscriptionRequired, total=False):
+    plan_internal: bool
+    tax_behavior: Literal["", "inclusive", "exclusive"]
+    addons: list[SubscriptionAddon]
     access_state: Literal["", "awaiting_payment", "trialing", "active", "past_due", "suspended", "paused", "cancelled"]
 
 
@@ -939,6 +1040,14 @@ class _ListSubscriptionsResponseRequired(TypedDict):
 
 class ListSubscriptionsResponse(_ListSubscriptionsResponseRequired, total=False):
     total: int
+
+
+class _CreateSubscriptionRequestAddonsItemRequired(TypedDict):
+    code: str
+
+
+class CreateSubscriptionRequestAddonsItem(_CreateSubscriptionRequestAddonsItemRequired, total=False):
+    quantity: int
 
 
 class _CreateSubscriptionRequestRequired(TypedDict):
@@ -956,6 +1065,7 @@ class CreateSubscriptionRequest(_CreateSubscriptionRequestRequired, total=False)
     coupon_code: str
     quantity: int
     fee_timing: Literal["FEE_TIMING_ADVANCE", "FEE_TIMING_ARREARS"]
+    addons: list[CreateSubscriptionRequestAddonsItem]
 
 
 class CancelSubscriptionResponse(TypedDict):
@@ -988,7 +1098,20 @@ class ChangeRequest(TypedDict, total=False):
     quantity: int
 
 
-class ChangeQuote(TypedDict):
+class _AddonLineRequired(TypedDict):
+    code: str
+    name: str
+    quantity: int
+    amount_minor: int
+
+
+class AddonLine(_AddonLineRequired, total=False):
+    """The money of one add-on in a quote; below zero it is unused time given back"""
+    translations: dict[str, Translation]
+    tax_behavior: Literal["", "inclusive", "exclusive"]
+
+
+class _ChangeQuoteRequired(TypedDict):
     timing: Literal["CHANGE_TIMING_IMMEDIATELY", "CHANGE_TIMING_PERIOD_END"]
     proration: Literal["CHANGE_PRORATION_PRORATE", "CHANGE_PRORATION_FULL", "CHANGE_PRORATION_NONE"]
     effective_time: str | None
@@ -1004,6 +1127,16 @@ class ChangeQuote(TypedDict):
     plan_version: int
     interval: Literal["SUBSCRIPTION_INTERVAL_MONTH", "SUBSCRIPTION_INTERVAL_YEAR"]
     quantity: int
+
+
+class ChangeQuote(_ChangeQuoteRequired, total=False):
+    tax_behavior: Literal["", "inclusive", "exclusive"]
+    tax_name: str
+    tax_rate_bps: int
+    tax_minor: int
+    total_minor: int
+    addons: list[AddonLine]
+    ending_addons: list[SubscriptionAddon]
 
 
 class _SchedulePriceChangeRequestRequired(TypedDict):
@@ -1087,6 +1220,38 @@ class ChangeSubscriptionResponse(TypedDict):
     scheduled: bool
 
 
+class _SetSubscriptionAddonRequestRequired(TypedDict):
+    code: str
+    quantity: int
+
+
+class SetSubscriptionAddonRequest(_SetSubscriptionAddonRequestRequired, total=False):
+    preview: bool
+
+
+class _AddonQuoteRequired(TypedDict):
+    timing: Literal["CHANGE_TIMING_IMMEDIATELY", "CHANGE_TIMING_PERIOD_END"]
+    amount_minor: int
+    tax_minor: int
+    total_minor: int
+    renewal_minor: int
+    currency: str
+    interval: Literal["SUBSCRIPTION_INTERVAL_MONTH", "SUBSCRIPTION_INTERVAL_YEAR"]
+
+
+class AddonQuote(_AddonQuoteRequired, total=False):
+    """What buying, changing or removing an add-on does"""
+    effective_time: str | None
+    tax_behavior: Literal["", "inclusive", "exclusive"]
+    tax_name: str
+    tax_rate_bps: int
+
+
+class SetSubscriptionAddonResponse(TypedDict):
+    subscription: Subscription | None
+    quote: AddonQuote | None
+
+
 class CreateSubscriptionCheckoutResponse(TypedDict):
     url: str
     expires_at: str
@@ -1102,8 +1267,12 @@ class TaxRatesRatesItem(TypedDict):
     rate_bps: int
 
 
-class TaxRates(TypedDict):
+class _TaxRatesRequired(TypedDict):
     rates: list[TaxRatesRatesItem]
+
+
+class TaxRates(_TaxRatesRequired, total=False):
+    tax_behavior: Literal["", "inclusive", "exclusive"]
 
 
 class TaxRatesInputRatesItem(TypedDict, total=False):
@@ -1114,6 +1283,7 @@ class TaxRatesInputRatesItem(TypedDict, total=False):
 
 class TaxRatesInput(TypedDict, total=False):
     rates: list[TaxRatesInputRatesItem]
+    tax_behavior: Literal["inclusive", "exclusive"]
 
 
 class _DunningSettingsRequired(TypedDict):
@@ -1143,6 +1313,7 @@ class _CreditPackRequired(TypedDict):
 
 
 class CreditPack(_CreditPackRequired, total=False):
+    tax_behavior: Literal["", "inclusive", "exclusive"]
     translations: dict[str, Translation]
 
 
@@ -1159,6 +1330,7 @@ class _CreditPackInputRequired(TypedDict):
 
 class CreditPackInput(_CreditPackInputRequired, total=False):
     validity_days: int
+    tax_behavior: Literal["inclusive", "exclusive"]
     translations: dict[str, Translation]
 
 
@@ -1167,6 +1339,312 @@ class CreditPackUpdate(TypedDict, total=False):
 
 
 EmptyObject = dict[str, Any]
+
+
+class AccountAgeing(TypedDict, total=False):
+    """What is open, by how many days ago it was due"""
+    not_due_minor: int
+    days_1_30_minor: int
+    days_31_60_minor: int
+    days_61_90_minor: int
+    days_over_90_minor: int
+
+
+class AccountBalance(TypedDict, total=False):
+    currency: str
+    currency_exponent: int
+    balance_minor: int
+    open_minor: int
+    overdue_minor: int
+    credit_minor: int
+    ageing: AccountAgeing
+
+
+class OpenDebt(TypedDict, total=False):
+    invoice_id: str
+    kind: str
+    number: str
+    currency: str
+    description: str
+    reference: str
+    total_minor: int
+    open_minor: int
+    due_on: str
+    days_overdue: int
+    issue_time: str
+
+
+class CustomerAccount(TypedDict, total=False):
+    customer_external_id: str
+    customer_name: str
+    currency: str
+    balances: list[AccountBalance]
+    debts: list[OpenDebt]
+
+
+class AccountLine(TypedDict, total=False):
+    at: str
+    kind: Literal["invoice", "claim", "opening", "correction", "payment", "credit_note", "refund", "cancelled", "credit"]
+    id: str
+    invoice_id: str
+    number: str
+    description: str
+    amount_minor: int
+    balance_minor: int
+    due_on: str
+    method: str
+
+
+class AccountLineList(TypedDict, total=False):
+    currency: str
+    lines: list[AccountLine]
+    next_page_token: str
+
+
+class _AddAccountEntryRequestRequired(TypedDict):
+    id: str
+    kind: Literal["opening", "correction"]
+    amount_minor: int
+    reason: str
+
+
+class AddAccountEntryRequest(_AddAccountEntryRequestRequired, total=False):
+    currency: str
+    entry_date: str | date
+    due_on: str | date
+
+
+class AccountEntry(TypedDict, total=False):
+    id: str
+    kind: Literal["opening", "correction"]
+    amount_minor: int
+    currency: str
+    reason: str
+    entry_time: str
+    created_by: str
+    create_time: str
+    invoice_id: str
+
+
+class _RecordAccountPaymentRequestRequired(TypedDict):
+    id: str
+    method: Literal["cash", "bank_transfer", "other"]
+    amount_minor: int
+
+
+class RecordAccountPaymentRequest(_RecordAccountPaymentRequestRequired, total=False):
+    currency: str
+    received_on: str | date
+    reference: str
+    note: str
+    invoice_ids: list[str]
+    no_mail: bool
+
+
+class PaidDebt(TypedDict, total=False):
+    invoice_id: str
+    number: str
+    description: str
+    amount_minor: int
+
+
+class AccountPayment(TypedDict, total=False):
+    id: str
+    number: str
+    customer_external_id: str
+    method: Literal["cash", "bank_transfer", "other", "online"]
+    amount_minor: int
+    currency: str
+    received_time: str
+    reference: str
+    note: str
+    recorded_by: str
+    create_time: str
+    paid: list[PaidDebt]
+    credit_minor: int
+
+
+class AccountStatementFile(TypedDict, total=False):
+    filename: str
+    content_type: str
+    content: str
+
+
+class CreateAccountPaymentLinkRequest(TypedDict, total=False):
+    invoice_ids: list[str]
+    currency: str
+    expires_in_days: int
+
+
+class AccountPaymentLink(TypedDict, total=False):
+    url: str
+    expires_at: str
+    amount_minor: int
+    currency: str
+
+
+class CollectionSettings(TypedDict, total=False):
+    part_payment: bool
+    reminders: bool
+    reminder_days: list[int]
+
+
+class Debtor(TypedDict, total=False):
+    customer_external_id: str
+    customer_name: str
+    customer_email: str
+    currency: str
+    currency_exponent: int
+    open_minor: int
+    overdue_minor: int
+    ageing: AccountAgeing
+    debts: int
+    oldest_due_on: str
+    days_overdue: int
+    reminded_on: str
+
+
+class ListDebtorsResponse(TypedDict, total=False):
+    debtors: list[Debtor]
+    currency: str
+    next_page_token: str
+
+
+class CollectionTotals(TypedDict, total=False):
+    currency: str
+    currency_exponent: int
+    open_minor: int
+    overdue_minor: int
+    ageing: AccountAgeing
+    debtors: int
+    overdue_debtors: int
+    collected_minor: int
+    payments: int
+
+
+# CollectionTotalsResponse: a field is a Python keyword, so the functional form is used and every key is optional.
+CollectionTotalsResponse = TypedDict("CollectionTotalsResponse", {"totals": "list[CollectionTotals]", "from": "str", "to": "str"}, total=False)
+
+
+class RemindDebtorsRequest(TypedDict, total=False):
+    customer_external_ids: list[str]
+    min_days_overdue: int
+
+
+class RemindDebtorsResponse(TypedDict, total=False):
+    queued: int
+
+
+class _BankEntryRequired(TypedDict):
+    id: int
+    source: Literal["camt053", "mt940"]
+    entry_ref: str
+    booked_at: str
+    amount_minor: int
+    currency: str
+    reference: str
+    status: Literal["matched", "unmatched", "ignored"]
+    updated_at: str
+
+
+class BankEntry(_BankEntryRequired, total=False):
+    counterparty: str
+    reason: str
+    invoice_id: str
+    customer_external_id: str
+    actor: str
+
+
+class ListBankEntriesResponse(TypedDict):
+    entries: list[BankEntry]
+
+
+class ImportAccountBankStatementRequest(TypedDict):
+    content: str
+
+
+class BankStatementImportResult(TypedDict):
+    format: Literal["camt053", "mt940"]
+    credits: int
+    matched: int
+    unmatched: int
+    duplicates: int
+
+
+class AssignBankEntryRequest(TypedDict, total=False):
+    """One of the two"""
+    invoice_id: str
+    customer_external_id: str
+
+
+class DebtTotal(TypedDict, total=False):
+    currency: str
+    currency_exponent: int
+    total_minor: int
+
+
+class DebtImport(TypedDict, total=False):
+    id: str
+    filename: str
+    status: Literal["draft", "running", "done"]
+    ready_rows: int
+    bad_rows: int
+    existing_rows: int
+    billed_rows: int
+    new_customers: int
+    totals: list[DebtTotal]
+    seen_before: bool
+    created_by: str
+    create_time: str
+    confirmed_by: str
+    confirm_time: str
+
+
+class DebtImportList(TypedDict, total=False):
+    imports: list[DebtImport]
+    next_page_token: str
+
+
+class CreateDebtImportRequest(TypedDict):
+    filename: str
+    content: str
+
+
+class DebtImportRow(TypedDict, total=False):
+    line: int
+    status: Literal["ready", "bad", "exists", "billed"]
+    problem: Literal["no_customer", "bad_amount", "bad_currency", "bad_date", "no_description", "text_too_long", "repeated_in_file", "reference_used", "customer_ambiguous", "customer_blocked", "customer_quota", "bad_name", "bad_email", "bad_phone", "bad_customer_number"]
+    customer_external_id: str
+    customer_name: str
+    new_customer: bool
+    amount_minor: int
+    currency: str
+    currency_exponent: int
+    due_on: str
+    description: str
+    reference: str
+    amount_text: str
+    due_text: str
+    email: str
+    phone: str
+    invoice_id: str
+
+
+class DebtImportRowList(TypedDict, total=False):
+    rows: list[DebtImportRow]
+    next_page_token: str
+
+
+# AccountStatement: a field is a Python keyword, so the functional form is used and every key is optional.
+AccountStatement = TypedDict("AccountStatement", {"customer_external_id": "str", "customer_name": "str", "seller_name": "str", "currency": "str", "currency_exponent": "int", "from": "str", "to": "str", "opening_minor": "int", "closing_minor": "int", "debit_minor": "int", "credit_minor": "int", "lines": "list[AccountLine]", "time_zone": "str"}, total=False)
+
+
+# SendAccountStatementRequest: a field is a Python keyword, so the functional form is used and every key is optional.
+SendAccountStatementRequest = TypedDict("SendAccountStatementRequest", {"from": "str | date", "to": "str | date", "currency": "str"}, total=False)
+
+
+class SendAccountStatementResponse(TypedDict, total=False):
+    email: str
 
 
 class StoreSettings(TypedDict, total=False):
@@ -1186,6 +1664,56 @@ class StoreSettings(TypedDict, total=False):
     return_carrier: str
     hide_products: bool
     url: str
+    domain: str
+
+
+class StoreSocial(TypedDict, total=False):
+    """User names, or addresses on the network, which are saved as the user name"""
+    instagram: str
+    tiktok: str
+    facebook: str
+    youtube: str
+    x: str
+    whatsapp: str
+
+
+class StoreLook(TypedDict, total=False):
+    """How the public store looks. Texts are plain text: no HTML and no script"""
+    theme: Literal["plain", "soft", "bold"]
+    photo_shape: Literal["square", "tall"]
+    accent: str
+    logo_asset_id: str
+    cover_asset_id: str
+    announcement: str
+    sections: list[Literal["cover", "featured", "products", "about"]]
+    featured_product_ids: list[str]
+    about_text: str
+    returns_text: str
+    contact_text: str
+    social: StoreSocial
+    seo_title: str
+    seo_description: str
+    language: Literal["tr", "en", "de", "fr", "es", "ar"]
+    site_url: str
+
+
+class StoreDomain(TypedDict, total=False):
+    domain: str
+    status: Literal["waiting", "verifying", "active", "failed"]
+    reason: str
+    txt_name: str
+    txt_value: str
+    cname_target: str
+    apex: bool
+
+
+class StoreDomainState(TypedDict, total=False):
+    available: bool
+    domain: StoreDomain
+
+
+class SetStoreDomainRequest(TypedDict):
+    domain: str
 
 
 class _StoreProductFileRequired(TypedDict):
@@ -1438,6 +1966,196 @@ class ReceiveStoreReturnRequest(TypedDict, total=False):
     refunded_by_hand: bool
 
 
+class OfferItem(TypedDict):
+    name: str
+    quantity: int
+    unit_amount_minor: int
+    vat_rate_bps: int
+
+
+class _OfferInvoiceRequired(TypedDict):
+    id: str
+    status: Literal["draft", "open", "paid", "uncollectible", "void"]
+    part: Literal["all", "deposit", "rest"]
+
+
+class OfferInvoice(_OfferInvoiceRequired, total=False):
+    number: str
+    total_minor: int
+    refunded_minor: int
+
+
+class _OfferEventRequired(TypedDict):
+    step: Literal["created", "sent", "seen", "reminded", "accepted", "declined", "expired", "deposit_paid", "work_done", "rest_due", "paid", "cancelled", "refund_requested", "refunded", "refund_failed", "paid_late", "invoice_voided", "credited"]
+    at: str
+    actor_type: Literal["user", "api_key", "operator", "system", "buyer"]
+
+
+class OfferEvent(_OfferEventRequired, total=False):
+    actor: str
+    note: str
+    amount_minor: int
+
+
+class _OfferRequired(TypedDict):
+    id: str
+    number: str
+    status: Literal["draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"]
+
+
+class Offer(_OfferRequired, total=False):
+    customer_external_id: str
+    name: str
+    email: str
+    phone: str
+    locale: str
+    items: list[OfferItem]
+    note: str
+    currency: str
+    total_minor: int
+    deposit_minor: int
+    deposit_bps: int
+    rest_due: Literal["", "completion", "date"]
+    rest_due_on: str
+    valid_until: str
+    due_minor: int
+    paid_minor: int
+    refunded_minor: int
+    refund_state: Literal["", "requested", "refunded", "failed"]
+    invoices: list[OfferInvoice]
+    create_time: str
+    sent_time: str
+    accept_time: str
+    finish_time: str
+    paid_time: str
+    close_time: str
+    events: list[OfferEvent]
+
+
+class OfferListTodo(TypedDict, total=False):
+    """On the first page: how many offers wait for what, whatever status you asked for"""
+    waiting: int
+    work: int
+    payment: int
+
+
+class OfferList(TypedDict, total=False):
+    offers: list[Offer]
+    next_page_token: str
+    todo: OfferListTodo
+
+
+class _OfferTermsRequired(TypedDict):
+    items: list[OfferItem]
+
+
+class OfferTerms(_OfferTermsRequired, total=False):
+    """The customer is one of yours (customer_external_id), or a name with an e-mail address or a phone number"""
+    customer_external_id: str
+    name: str
+    email: str
+    phone: str
+    locale: Literal["", "en", "tr", "de", "fr", "es", "ar"]
+    note: str
+    valid_until: str
+    deposit_minor: int
+    deposit_bps: int
+    rest_due: Literal["", "completion", "date"]
+    rest_due_on: str
+
+
+class _OfferInputRequired(TypedDict):
+    terms: OfferTerms
+
+
+class OfferInput(_OfferInputRequired, total=False):
+    send: bool
+    idempotency_key: str
+
+
+class _OfferCreatedRequired(TypedDict):
+    id: str
+    number: str
+    status: Literal["draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"]
+    url: str
+    replayed: bool
+
+
+class OfferCreated(_OfferCreatedRequired, total=False):
+    customer_external_id: str
+    name: str
+    email: str
+    phone: str
+    locale: str
+    items: list[OfferItem]
+    note: str
+    currency: str
+    total_minor: int
+    deposit_minor: int
+    deposit_bps: int
+    rest_due: Literal["", "completion", "date"]
+    rest_due_on: str
+    valid_until: str
+    due_minor: int
+    paid_minor: int
+    refunded_minor: int
+    refund_state: Literal["", "requested", "refunded", "failed"]
+    invoices: list[OfferInvoice]
+    create_time: str
+    sent_time: str
+    accept_time: str
+    finish_time: str
+    paid_time: str
+    close_time: str
+    events: list[OfferEvent]
+
+
+class _OfferSentRequired(TypedDict):
+    id: str
+    number: str
+    status: Literal["draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"]
+    url: str
+
+
+class OfferSent(_OfferSentRequired, total=False):
+    customer_external_id: str
+    name: str
+    email: str
+    phone: str
+    locale: str
+    items: list[OfferItem]
+    note: str
+    currency: str
+    total_minor: int
+    deposit_minor: int
+    deposit_bps: int
+    rest_due: Literal["", "completion", "date"]
+    rest_due_on: str
+    valid_until: str
+    due_minor: int
+    paid_minor: int
+    refunded_minor: int
+    refund_state: Literal["", "requested", "refunded", "failed"]
+    invoices: list[OfferInvoice]
+    create_time: str
+    sent_time: str
+    accept_time: str
+    finish_time: str
+    paid_time: str
+    close_time: str
+    events: list[OfferEvent]
+
+
+class OfferLink(TypedDict):
+    url: str
+
+
+class CancelOfferRequest(TypedDict, total=False):
+    reason: str
+    refund_minor: int
+    refunded_by_hand: bool
+
+
 class CreditLot(TypedDict):
     id: str
     granted: int
@@ -1573,7 +2291,7 @@ class ListWebhookEndpointsResponse(TypedDict):
     endpoints: list[WebhookEndpoint]
 
 
-WebhookEventType = Literal["invoice.finalized", "invoice.paid", "invoice.voided", "invoice.uncollectible", "credit_note.created", "credit_note.refunded", "credit_note.refund_failed", "subscription.created", "subscription.changed", "subscription.change_scheduled", "subscription.cancelled", "subscription.cancellation_scheduled", "subscription.cancellation_withdrawn", "subscription.paused", "subscription.resumed", "subscription.moved_to_provider", "subscription.trial_will_end", "subscription.updated", "payment_link.created", "payment_link.paid", "payment_link.expired", "payment.disputed", "credits.purchased", "credits.low", "credits.over_quota", "customer.blocked", "customer.unblocked", "entitlement.updated", "price_change.scheduled", "campaign.started", "campaign.ended", "contract.accepted", "contract.version_published", "contract.withdrawal_requested", "contract.withdrawal_decided", "plan.created", "plan.version_published"]
+WebhookEventType = Literal["invoice.finalized", "invoice.paid", "invoice.payment_failed", "invoice.voided", "invoice.uncollectible", "e_invoice.issued", "e_invoice.failed", "e_invoice.cancelled", "credit_note.created", "credit_note.refunded", "credit_note.refund_failed", "subscription.created", "subscription.changed", "subscription.change_scheduled", "subscription.cancelled", "subscription.cancellation_scheduled", "subscription.cancellation_withdrawn", "subscription.paused", "subscription.resumed", "subscription.moved_to_provider", "subscription.trial_will_end", "subscription.updated", "payment_link.created", "payment_link.paid", "payment_link.expired", "payment.disputed", "store_order.placed", "store_order.paid", "store_order.preparing", "store_order.shipped", "store_order.tracking_changed", "store_order.delivered", "store_order.cancelled", "store_order.expired", "store_order.return_asked", "store_order.return_accepted", "store_order.return_refused", "store_order.return_received", "store_order.refunded", "store_order.refund_failed", "offer.sent", "offer.seen", "offer.accepted", "offer.declined", "offer.expired", "offer.deposit_paid", "offer.work_done", "offer.rest_due", "offer.paid", "offer.cancelled", "offer.refunded", "offer.refund_failed", "credits.purchased", "credits.low", "credits.over_quota", "customer.blocked", "customer.unblocked", "entitlement.updated", "price_change.scheduled", "campaign.started", "campaign.ended", "contract.accepted", "contract.version_published", "contract.withdrawal_requested", "contract.withdrawal_decided", "plan.created", "plan.version_published"]
 
 
 class _CreateWebhookEndpointRequestRequired(TypedDict):
@@ -1614,7 +2332,7 @@ class ListWebhookDeliveriesResponse(TypedDict):
     next_page_token: str
 
 
-class Coupon(TypedDict):
+class _CouponRequired(TypedDict):
     code: str
     name: str
     id: str
@@ -1632,6 +2350,10 @@ class Coupon(TypedDict):
     create_time: str | None
     promotion_code_count: int
     without_default_code: bool
+
+
+class Coupon(_CouponRequired, total=False):
+    translations: dict[str, Translation]
 
 
 class ListCouponsResponse(TypedDict):
@@ -1659,6 +2381,12 @@ class CouponInput(_CouponInputRequired, total=False):
     create_time: str | datetime
     promotion_code_count: int
     without_default_code: bool
+    translations: dict[str, Translation]
+
+
+class UpdateCouponRequest(TypedDict, total=False):
+    name: str
+    translations: dict[str, Translation]
 
 
 class PromotionCodeInput(TypedDict, total=False):
@@ -1771,6 +2499,7 @@ class CampaignInput(_CampaignInputRequired, total=False):
     max_redemptions: int
     first_purchase_only: bool
     one_per_customer: bool
+    translations: dict[str, Translation]
 
 
 class CouponRedemption(TypedDict):
@@ -2269,7 +2998,7 @@ class _InvoiceRequired(TypedDict):
     customer_id: str
     customer_external_id: str
     period_id: str
-    kind: Literal["REGULAR", "CORRECTION", "FEE", "LINK"]
+    kind: Literal["REGULAR", "CORRECTION", "FEE", "LINK", "CLAIM", "ON_ACCOUNT"]
     number: str
     currency: str
     subtotal_minor: int
@@ -2287,6 +3016,9 @@ class _InvoiceRequired(TypedDict):
 
 class Invoice(_InvoiceRequired, total=False):
     customer_name: str
+    due_on: str
+    received_minor: int
+    addon_purchase_id: str
 
 
 class _ListInvoicesResponseRequired(TypedDict):
@@ -2382,6 +3114,7 @@ class PaymentLink(_PaymentLinkRequired, total=False):
     items: list[LinkItem]
     customer_email: str
     order_ref: str
+    tax_behavior: Literal["", "inclusive", "exclusive"]
     buyer: LinkBuyer
 
 
@@ -2408,6 +3141,7 @@ class CreatePaymentLinkRequest(TypedDict, total=False):
     items: list[LinkItem]
     customer_email: str
     order_ref: str
+    tax_behavior: Literal["inclusive", "exclusive"]
     buyer: LinkBuyer
     shipping_address: AddressInput
 

@@ -34,6 +34,146 @@ type AccessNotice struct {
 	At        *time.Time `json:"at"`
 }
 
+// AccountAgeing: What is open, by how many days ago it was due
+type AccountAgeing struct {
+	NotDueMinor     Int64 `json:"not_due_minor,omitempty"`
+	Days130Minor    Int64 `json:"days_1_30_minor,omitempty"`
+	Days3160Minor   Int64 `json:"days_31_60_minor,omitempty"`
+	Days6190Minor   Int64 `json:"days_61_90_minor,omitempty"`
+	DaysOver90Minor Int64 `json:"days_over_90_minor,omitempty"`
+}
+
+// AccountBalance is an object of the API; see components.schemas.AccountBalance in api/openapi/v1.yaml.
+type AccountBalance struct {
+	Currency         string `json:"currency,omitempty"`
+	CurrencyExponent int    `json:"currency_exponent,omitempty"`
+	// Above 0: the customer owes it. Below 0: they have it to their credit
+	BalanceMinor Int64 `json:"balance_minor,omitempty"`
+	// The sum of the open debts
+	OpenMinor    Int64 `json:"open_minor,omitempty"`
+	OverdueMinor Int64 `json:"overdue_minor,omitempty"`
+	// Credit no debt has used yet
+	CreditMinor Int64         `json:"credit_minor,omitempty"`
+	Ageing      AccountAgeing `json:"ageing,omitempty"`
+}
+
+// AccountEntry is an object of the API; see components.schemas.AccountEntry in api/openapi/v1.yaml.
+type AccountEntry struct {
+	ID string `json:"id,omitempty"`
+	// One of: opening, correction.
+	Kind        string    `json:"kind,omitempty"`
+	AmountMinor Int64     `json:"amount_minor,omitempty"`
+	Currency    string    `json:"currency,omitempty"`
+	Reason      string    `json:"reason,omitempty"`
+	EntryTime   time.Time `json:"entry_time,omitempty"`
+	CreatedBy   string    `json:"created_by,omitempty"`
+	CreateTime  time.Time `json:"create_time,omitempty"`
+	// The debt an amount above 0 made
+	InvoiceID string `json:"invoice_id,omitempty"`
+}
+
+// AccountLine is an object of the API; see components.schemas.AccountLine in api/openapi/v1.yaml.
+type AccountLine struct {
+	At time.Time `json:"at,omitempty"`
+	// claim: a debt brought in from elsewhere. credit: credit the customer was given (a re-rating, a plan change).
+	// One of: invoice, claim, opening, correction, payment, credit_note, refund, cancelled, credit.
+	Kind string `json:"kind,omitempty"`
+	ID   string `json:"id,omitempty"`
+	// The invoice or debt it is about; absent when it is about the account as a whole
+	InvoiceID   string `json:"invoice_id,omitempty"`
+	Number      string `json:"number,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Above 0: the customer owes this much more. Below 0: this much less
+	AmountMinor Int64 `json:"amount_minor,omitempty"`
+	// The balance after the line
+	BalanceMinor Int64  `json:"balance_minor,omitempty"`
+	DueOn        string `json:"due_on,omitempty"`
+	// Of a payment: online, bank_transfer, cash or other
+	Method string `json:"method,omitempty"`
+}
+
+// AccountLineList is an object of the API; see components.schemas.AccountLineList in api/openapi/v1.yaml.
+type AccountLineList struct {
+	Currency      string        `json:"currency,omitempty"`
+	Lines         []AccountLine `json:"lines,omitempty"`
+	NextPageToken string        `json:"next_page_token,omitempty"`
+}
+
+// AccountPayment is an object of the API; see components.schemas.AccountPayment in api/openapi/v1.yaml.
+type AccountPayment struct {
+	ID string `json:"id,omitempty"`
+	// The number of its receipt
+	Number             string `json:"number,omitempty"`
+	CustomerExternalID string `json:"customer_external_id,omitempty"`
+	// One of: cash, bank_transfer, other, online.
+	Method       string    `json:"method,omitempty"`
+	AmountMinor  Int64     `json:"amount_minor,omitempty"`
+	Currency     string    `json:"currency,omitempty"`
+	ReceivedTime time.Time `json:"received_time,omitempty"`
+	Reference    string    `json:"reference,omitempty"`
+	Note         string    `json:"note,omitempty"`
+	RecordedBy   string    `json:"recorded_by,omitempty"`
+	CreateTime   time.Time `json:"create_time,omitempty"`
+	// The debts it paid
+	Paid []PaidDebt `json:"paid,omitempty"`
+	// What is left of it as the customer's credit
+	CreditMinor Int64 `json:"credit_minor,omitempty"`
+}
+
+// AccountPaymentLink is an object of the API; see components.schemas.AccountPaymentLink in api/openapi/v1.yaml.
+type AccountPaymentLink struct {
+	URL         string    `json:"url,omitempty"`
+	ExpiresAt   time.Time `json:"expires_at,omitempty"`
+	AmountMinor Int64     `json:"amount_minor,omitempty"`
+	Currency    string    `json:"currency,omitempty"`
+}
+
+// AccountStatement is an object of the API; see components.schemas.AccountStatement in api/openapi/v1.yaml.
+type AccountStatement struct {
+	CustomerExternalID string `json:"customer_external_id,omitempty"`
+	CustomerName       string `json:"customer_name,omitempty"`
+	SellerName         string `json:"seller_name,omitempty"`
+	Currency           string `json:"currency,omitempty"`
+	CurrencyExponent   int    `json:"currency_exponent,omitempty"`
+	From               string `json:"from,omitempty"`
+	To                 string `json:"to,omitempty"`
+	OpeningMinor       Int64  `json:"opening_minor,omitempty"`
+	ClosingMinor       Int64  `json:"closing_minor,omitempty"`
+	// What was added to the balance
+	DebitMinor Int64 `json:"debit_minor,omitempty"`
+	// What was taken off it
+	CreditMinor Int64         `json:"credit_minor,omitempty"`
+	Lines       []AccountLine `json:"lines,omitempty"`
+	TimeZone    string        `json:"time_zone,omitempty"`
+}
+
+// AccountStatementFile is an object of the API; see components.schemas.AccountStatementFile in
+// api/openapi/v1.yaml.
+type AccountStatementFile struct {
+	Filename    string `json:"filename,omitempty"`
+	ContentType string `json:"content_type,omitempty"`
+	// The file in base64
+	Content string `json:"content,omitempty"`
+}
+
+// AddAccountEntryRequest is the request body of AddAccountEntry.
+type AddAccountEntryRequest struct {
+	// Made by the caller: the same id again returns the entry that was recorded (`409
+	// billing.collections.entry_reused` with other values)
+	ID string `json:"id"`
+	// One of: opening, correction.
+	Kind string `json:"kind"`
+	// Above 0: the customer owes it. Below 0: it is in their favour
+	AmountMinor Int64 `json:"amount_minor"`
+	// The environment's own when absent
+	Currency string `json:"currency,omitempty"`
+	Reason   string `json:"reason"`
+	// The day the entry is dated; today when absent
+	EntryDate string `json:"entry_date,omitempty"`
+	// Of an amount above 0: the last day to pay
+	DueOn string `json:"due_on,omitempty"`
+}
+
 // AddBlocklistEntryRequest is the request body of AddBlocklistEntry.
 type AddBlocklistEntryRequest struct {
 	// One of: email, tax_id, external_id.
@@ -45,6 +185,101 @@ type AddBlocklistEntryRequest struct {
 // AddDisputeNoteRequest is the request body of AddDisputeNote.
 type AddDisputeNoteRequest struct {
 	Note string `json:"note"`
+}
+
+// Addon is an object of the API; see components.schemas.Addon in api/openapi/v1.yaml.
+type Addon struct {
+	ID          string `json:"id"`
+	Code        string `json:"code"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	// name and description in other languages by language (en, tr, de, fr, es, ar)
+	Translations map[string]Translation `json:"translations"`
+	// What one unit costs for a period, one per currency and interval. A subscription in another currency or
+	// interval cannot buy it
+	Prices []AddonPrice `json:"prices"`
+	// inclusive: the prices have the tax in them. exclusive (or empty): it is added. One of: , inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior"`
+	// 1 (or 0): on or off. More: sold by quantity, up to this many
+	MaxQuantity int `json:"max_quantity"`
+	// The plans it is sold with; empty: every plan but the internal one
+	PlanCodes []string `json:"plan_codes"`
+	// What one unit adds to the plan's limits. A meter the plan does not limit stays without a limit, and a
+	// customer's own limit wins
+	Limits []AddonLimit `json:"limits"`
+	// Not sold any more; subscriptions that have it keep it
+	Archived bool `json:"archived"`
+}
+
+// AddonInput is an object of the API; see components.schemas.AddonInput in api/openapi/v1.yaml.
+type AddonInput struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	// name and description in other languages by language (en, tr, de, fr, es, ar)
+	Translations map[string]Translation `json:"translations,omitempty"`
+	// What one unit costs for a period, one per currency and interval. A subscription in another currency or
+	// interval cannot buy it
+	Prices []AddonPrice `json:"prices,omitempty"`
+	// inclusive: the prices have the tax in them. exclusive (or empty): it is added. One of: , inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
+	// 1 (or 0): on or off. More: sold by quantity, up to this many
+	MaxQuantity *int `json:"max_quantity,omitempty"`
+	// The plans it is sold with; empty: every plan but the internal one
+	PlanCodes []string `json:"plan_codes,omitempty"`
+	// What one unit adds to the plan's limits. A meter the plan does not limit stays without a limit, and a
+	// customer's own limit wins
+	Limits []AddonLimit `json:"limits,omitempty"`
+	// Not sold any more; subscriptions that have it keep it
+	Archived *bool `json:"archived,omitempty"`
+}
+
+// AddonLimit is an object of the API; see components.schemas.AddonLimit in api/openapi/v1.yaml.
+type AddonLimit struct {
+	MeterCode string `json:"meter_code"`
+	// A decimal in the meter's unit
+	Amount string `json:"amount"`
+}
+
+// AddonLine: The money of one add-on in a quote; below zero it is unused time given back
+type AddonLine struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+	// The name in other languages by language
+	Translations map[string]Translation `json:"translations,omitempty"`
+	Quantity     int                    `json:"quantity"`
+	AmountMinor  Int64                  `json:"amount_minor"`
+	// inclusive: the prices have the tax in them. exclusive (or empty): it is added. One of: , inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
+}
+
+// AddonPrice is an object of the API; see components.schemas.AddonPrice in api/openapi/v1.yaml.
+type AddonPrice struct {
+	// One of: SUBSCRIPTION_INTERVAL_MONTH, SUBSCRIPTION_INTERVAL_YEAR.
+	Interval    string `json:"interval"`
+	Currency    string `json:"currency"`
+	AmountMinor Int64  `json:"amount_minor"`
+}
+
+// AddonQuote: What buying, changing or removing an add-on does
+type AddonQuote struct {
+	// One of: CHANGE_TIMING_IMMEDIATELY, CHANGE_TIMING_PERIOD_END.
+	Timing        string     `json:"timing"`
+	EffectiveTime *time.Time `json:"effective_time,omitempty"`
+	// Charged now for the days left of the period
+	AmountMinor Int64 `json:"amount_minor"`
+	// The tax of amount_minor: inside it when the price is inclusive, else added
+	TaxMinor Int64 `json:"tax_minor"`
+	// What is invoiced now, with tax
+	TotalMinor Int64 `json:"total_minor"`
+	// What the add-on costs each period from the next one on, in the terms of its price
+	RenewalMinor Int64  `json:"renewal_minor"`
+	Currency     string `json:"currency"`
+	// One of: SUBSCRIPTION_INTERVAL_MONTH, SUBSCRIPTION_INTERVAL_YEAR.
+	Interval string `json:"interval"`
+	// inclusive: the prices have the tax in them. exclusive (or empty): it is added. One of: , inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
+	TaxName     string `json:"tax_name,omitempty"`
+	TaxRateBps  int    `json:"tax_rate_bps,omitempty"`
 }
 
 // Address: A postal address as printed on an invoice. Every part is optional.
@@ -293,6 +528,12 @@ type Asset struct {
 	CompleteTime *time.Time `json:"complete_time"`
 }
 
+// AssignBankEntryRequest: One of the two
+type AssignBankEntryRequest struct {
+	InvoiceID          string `json:"invoice_id,omitempty"`
+	CustomerExternalID string `json:"customer_external_id,omitempty"`
+}
+
 // AttributeCustomerRequest is the request body of AttributeCustomer.
 type AttributeCustomerRequest struct {
 	Code string `json:"code"`
@@ -332,6 +573,46 @@ type AuditEvent struct {
 	SourceIP   string     `json:"source_ip"`
 	RequestID  string     `json:"request_id"`
 	CreateTime *time.Time `json:"create_time"`
+}
+
+// BankEntry is an object of the API; see components.schemas.BankEntry in api/openapi/v1.yaml.
+type BankEntry struct {
+	ID Int64 `json:"id"`
+	// One of: camt053, mt940.
+	Source string `json:"source"`
+	// The bank's reference of the credit, or one made of what the statement says about it; the bank_reference of
+	// its receipt
+	EntryRef    string    `json:"entry_ref"`
+	BookedAt    time.Time `json:"booked_at"`
+	AmountMinor Int64     `json:"amount_minor"`
+	Currency    string    `json:"currency"`
+	// What the sender wrote
+	Reference string `json:"reference"`
+	// The sender's name, when the statement has it
+	Counterparty string `json:"counterparty,omitempty"`
+	// One of: matched, unmatched, ignored.
+	Status string `json:"status"`
+	// Why it is unmatched: no_reference, ambiguous, currency_mismatch, group_amount or the key of the refused
+	// receipt
+	Reason string `json:"reason,omitempty"`
+	// The invoice it paid, or the one it pointed at when the receipt was refused
+	InvoiceID string `json:"invoice_id,omitempty"`
+	// The customer whose account it was recorded on
+	CustomerExternalID string    `json:"customer_external_id,omitempty"`
+	Actor              string    `json:"actor,omitempty"`
+	UpdatedAt          time.Time `json:"updated_at"`
+}
+
+// BankStatementImportResult is an object of the API; see components.schemas.BankStatementImportResult in
+// api/openapi/v1.yaml.
+type BankStatementImportResult struct {
+	// One of: camt053, mt940.
+	Format    string `json:"format"`
+	Credits   int    `json:"credits"`
+	Matched   int    `json:"matched"`
+	Unmatched int    `json:"unmatched"`
+	// Credits kept by an earlier import
+	Duplicates int `json:"duplicates"`
 }
 
 // BankTransferInstructions is an object of the API; see components.schemas.BankTransferInstructions in
@@ -447,6 +728,18 @@ type CampaignInput struct {
 	// Only a customer who has paid for nothing yet
 	FirstPurchaseOnly *bool `json:"first_purchase_only,omitempty"`
 	OnePerCustomer    *bool `json:"one_per_customer,omitempty"`
+	// The name in other languages by language (en, tr, de, fr, es, ar), at most 200 characters each; only name is
+	// read
+	Translations map[string]Translation `json:"translations,omitempty"`
+}
+
+// CancelOfferRequest is the request body of CancelOffer.
+type CancelOfferRequest struct {
+	// Told to the customer
+	Reason string `json:"reason,omitempty"`
+	// How much of what was paid goes back; 0 is nothing
+	RefundMinor    *Int64 `json:"refund_minor,omitempty"`
+	RefundedByHand *bool  `json:"refunded_by_hand,omitempty"`
 }
 
 // CancelStoreOrderRequest is the request body of CancelStoreOrder.
@@ -496,16 +789,33 @@ type ChangeQuote struct {
 	// What the new plan costs from the change, format: int64
 	ChargeMinor Int64 `json:"charge_minor"`
 	// charge - credit: positive is invoiced, negative becomes a credit balance
-	NetMinor         Int64      `json:"net_minor"`
-	Currency         string     `json:"currency"`
-	NextRenewalTime  *time.Time `json:"next_renewal_time"`
-	NextRenewalMinor Int64      `json:"next_renewal_minor"`
-	PlanCode         string     `json:"plan_code"`
-	PlanVersion      int        `json:"plan_version"`
+	NetMinor        Int64      `json:"net_minor"`
+	Currency        string     `json:"currency"`
+	NextRenewalTime *time.Time `json:"next_renewal_time"`
+	// The fixed fee of the plan; the add-ons are charged beside it
+	NextRenewalMinor Int64  `json:"next_renewal_minor"`
+	PlanCode         string `json:"plan_code"`
+	PlanVersion      int    `json:"plan_version"`
 	// One of: SUBSCRIPTION_INTERVAL_MONTH, SUBSCRIPTION_INTERVAL_YEAR.
 	Interval string `json:"interval"`
 	// The seats after the change
 	Quantity int `json:"quantity"`
+	// Whether the new price has the tax in it; credit, charge and net are in its terms. One of: , inclusive,
+	// exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
+	// The tax of the customer's country; empty when none applies
+	TaxName string `json:"tax_name,omitempty"`
+	// 2000 is 20 %
+	TaxRateBps int `json:"tax_rate_bps,omitempty"`
+	// The tax of net_minor: inside it when the price is inclusive, else added
+	TaxMinor Int64 `json:"tax_minor,omitempty"`
+	// What is invoiced (> 0) or credited (< 0) now, with tax and the add-ons
+	TotalMinor Int64 `json:"total_minor,omitempty"`
+	// What the change moves for add-ons: unused time of the ones that end, and in a new billing cycle the first
+	// period of the ones that go on. In tax_minor and total_minor, not in net_minor
+	Addons []AddonLine `json:"addons,omitempty"`
+	// The add-ons that end with the change: they are not sold with the new plan, or have no price for its interval
+	EndingAddons []SubscriptionAddon `json:"ending_addons,omitempty"`
 }
 
 // ChangeRequest is the request body of Change.
@@ -540,6 +850,37 @@ type ChangeSubscriptionResponse struct {
 // ClearInvoiceLogoResponse is the response of ClearInvoiceLogo.
 type ClearInvoiceLogoResponse struct {
 	InvoiceLogoAssetID string `json:"invoice_logo_asset_id"`
+}
+
+// CollectionSettings is an object of the API; see components.schemas.CollectionSettings in api/openapi/v1.yaml.
+type CollectionSettings struct {
+	// Customers may pay a part of their balance on their page
+	PartPayment *bool `json:"part_payment,omitempty"`
+	Reminders   *bool `json:"reminders,omitempty"`
+	// Days from the due date: -3 is three days before it, 0 the day itself, 7 a week late
+	ReminderDays []int `json:"reminder_days,omitempty"`
+}
+
+// CollectionTotals is an object of the API; see components.schemas.CollectionTotals in api/openapi/v1.yaml.
+type CollectionTotals struct {
+	Currency         string        `json:"currency,omitempty"`
+	CurrencyExponent int           `json:"currency_exponent,omitempty"`
+	OpenMinor        Int64         `json:"open_minor,omitempty"`
+	OverdueMinor     Int64         `json:"overdue_minor,omitempty"`
+	Ageing           AccountAgeing `json:"ageing,omitempty"`
+	// Customers who owe something
+	Debtors        string `json:"debtors,omitempty"`
+	OverdueDebtors string `json:"overdue_debtors,omitempty"`
+	// The payments of the period, whatever they paid; what was given back is not taken off
+	CollectedMinor Int64  `json:"collected_minor,omitempty"`
+	Payments       string `json:"payments,omitempty"`
+}
+
+// CollectionTotalsResponse is the response of CollectionTotals.
+type CollectionTotalsResponse struct {
+	Totals []CollectionTotals `json:"totals,omitempty"`
+	From   string             `json:"from,omitempty"`
+	To     string             `json:"to,omitempty"`
 }
 
 // CompleteUploadFilePart is an object of the API; see components.schemas.CompleteUploadFilePart in
@@ -789,6 +1130,9 @@ type Coupon struct {
 	PromotionCodeCount int        `json:"promotion_code_count"`
 	// Do not make the promotion code with the coupon's own text that a new coupon gets
 	WithoutDefaultCode bool `json:"without_default_code"`
+	// The name in other languages by language (en, tr, de, fr, es, ar), at most 200 characters each; only name is
+	// read
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // CouponInput is an object of the API; see components.schemas.CouponInput in api/openapi/v1.yaml.
@@ -821,6 +1165,9 @@ type CouponInput struct {
 	PromotionCodeCount *int       `json:"promotion_code_count,omitempty"`
 	// Do not make the promotion code with the coupon's own text that a new coupon gets
 	WithoutDefaultCode *bool `json:"without_default_code,omitempty"`
+	// The name in other languages by language (en, tr, de, fr, es, ar), at most 200 characters each; only name is
+	// read
+	Translations map[string]Translation `json:"translations,omitempty"`
 }
 
 // CouponRedemption is an object of the API; see components.schemas.CouponRedemption in api/openapi/v1.yaml.
@@ -842,6 +1189,14 @@ type CouponRedemption struct {
 	CreateTime    *time.Time `json:"create_time"`
 	// Set when a void or a full refund reversed it, nullable: true
 	ReverseTime time.Time `json:"reverse_time"`
+}
+
+// CreateAccountPaymentLinkRequest is the request body of CreateAccountPaymentLink.
+type CreateAccountPaymentLinkRequest struct {
+	InvoiceIds []string `json:"invoice_ids,omitempty"`
+	// ISO 4217 code; the app's own when absent
+	Currency      string `json:"currency,omitempty"`
+	ExpiresInDays *int   `json:"expires_in_days,omitempty"`
 }
 
 // CreateAffiliatePayoutsRequest is the request body of CreateAffiliatePayouts.
@@ -920,6 +1275,13 @@ type CreateCustomerRequest struct {
 	ReferralCode string `json:"referral_code,omitempty"`
 	// When the visitor followed that link; default now
 	ReferralTouchTime *time.Time `json:"referral_touch_time,omitempty"`
+}
+
+// CreateDebtImportRequest is the request body of CreateDebtImport.
+type CreateDebtImportRequest struct {
+	Filename string `json:"filename"`
+	// The file in base64
+	Content string `json:"content"`
 }
 
 // CreateInvoiceLinkRequest is the request body of CreateInvoiceLink.
@@ -1016,8 +1378,12 @@ type CreatePaymentLinkRequest struct {
 	// kind adhoc: the buyer's e-mail; finds or makes the customer when customer_external_id is not given
 	CustomerEmail string `json:"customer_email,omitempty"`
 	// kind adhoc: the shop's own reference for the order; goes to the invoice, the webhook events and the return URL
-	OrderRef string     `json:"order_ref,omitempty"`
-	Buyer    *LinkBuyer `json:"buyer,omitempty"`
+	OrderRef string `json:"order_ref,omitempty"`
+	// kind adhoc, without items: whether amount_minor has the tax in it. Left out: what the app chose (PUT
+	// /v1/tax-rates). The rate is the customer's country's, for a payer who is not a customer the seller's own. 400
+	// billing.tax.bad_behavior with items. One of: inclusive, exclusive.
+	TaxBehavior string     `json:"tax_behavior,omitempty"`
+	Buyer       *LinkBuyer `json:"buyer,omitempty"`
 	// Needed when an item is physical, with line1, city and a two-letter country (400
 	// billing.link.shipping_required); passed to the payment provider, never stored after payment, expiry or
 	// revocation, and never returned
@@ -1038,8 +1404,18 @@ type CreatePlanRequest struct {
 	Name string `json:"name"`
 	// Unlisted: subscribed to through the API only, never shown or offered on the customer page.
 	Hidden *bool `json:"hidden,omitempty"`
-	// The name in other languages (en, tr, de, fr, es, ar), at most 200 characters each
+	// The name, description and features in other languages (en, tr, de, fr, es, ar), with the limits of the plan's
+	// own
 	Translations map[string]Translation `json:"translations,omitempty"`
+	// The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or
+	// limit, and a customer on it is moved to no other plan (`plans.change.internal_plan`).
+	Internal *bool `json:"internal,omitempty"`
+	// One or two sentences about the plan, for the customer page
+	Description string `json:"description,omitempty"`
+	// What the plan gives, a line each, shown before its limits on the customer page
+	Features []string `json:"features,omitempty"`
+	// The category it is listed under
+	CategoryID string `json:"category_id,omitempty"`
 }
 
 // CreatePortalLinkRequest is the request body of CreatePortalLink.
@@ -1112,6 +1488,16 @@ type CreateSubscriptionRequest struct {
 	// Arrears (monthly only) bills the fee with the month's usage. A provider that renews subscriptions itself
 	// bills the fee. One of: FEE_TIMING_ADVANCE, FEE_TIMING_ARREARS.
 	FeeTiming string `json:"fee_timing,omitempty"`
+	// Add-ons sold together with the plan, on its first invoice (GET /v1/addons)
+	Addons []CreateSubscriptionRequestAddons `json:"addons,omitempty"`
+}
+
+// CreateSubscriptionRequestAddons is an object of the API; see
+// components.schemas.CreateSubscriptionRequestAddons in api/openapi/v1.yaml.
+type CreateSubscriptionRequestAddons struct {
+	Code string `json:"code"`
+	// Default 1
+	Quantity *int `json:"quantity,omitempty"`
 }
 
 // CreateUploadSessionFile is an object of the API; see components.schemas.CreateUploadSessionFile in
@@ -1356,6 +1742,9 @@ type CreditPack struct {
 	CreateTime *time.Time `json:"create_time"`
 	// 0: the credits bought never expire
 	ValidityDays int `json:"validity_days"`
+	// inclusive: the tax is in the price. exclusive: tax is added when it is bought. Empty: a pack from before the
+	// choice existed, sold without tax. One of: , inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
 	// The name in other languages by language; only name is read
 	Translations map[string]Translation `json:"translations,omitempty"`
 }
@@ -1370,6 +1759,9 @@ type CreditPackInput struct {
 	Currency   string `json:"currency"`
 	// The credits bought expire after this many days; 0 or absent: they never expire
 	ValidityDays *int `json:"validity_days,omitempty"`
+	// Whether the price has the tax in it. Left out: what the app chose (PUT /v1/tax-rates). It cannot change
+	// later. One of: inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
 	// The name in other languages (en, tr, de, fr, es, ar), at most 80 characters each
 	Translations map[string]Translation `json:"translations,omitempty"`
 }
@@ -1515,6 +1907,17 @@ type CustomerAccessSubscription struct {
 	CancelAtPeriodEnd bool       `json:"cancel_at_period_end"`
 }
 
+// CustomerAccount is an object of the API; see components.schemas.CustomerAccount in api/openapi/v1.yaml.
+type CustomerAccount struct {
+	CustomerExternalID string `json:"customer_external_id,omitempty"`
+	CustomerName       string `json:"customer_name,omitempty"`
+	// The environment's own, or the first the customer has when they have none in it
+	Currency string           `json:"currency,omitempty"`
+	Balances []AccountBalance `json:"balances,omitempty"`
+	// The open debts, the oldest due first (at most 200)
+	Debts []OpenDebt `json:"debts,omitempty"`
+}
+
 // CustomerBlockAppeal is an object of the API; see components.schemas.CustomerBlockAppeal in
 // api/openapi/v1.yaml.
 type CustomerBlockAppeal struct {
@@ -1607,6 +2010,101 @@ type CustomerTax struct {
 	TaxOffice string `json:"tax_office,omitempty"`
 	// The customer is registered for e-fatura
 	EInvoiceRegistered *bool `json:"e_invoice_registered,omitempty"`
+}
+
+// DebtImport is an object of the API; see components.schemas.DebtImport in api/openapi/v1.yaml.
+type DebtImport struct {
+	ID       string `json:"id,omitempty"`
+	Filename string `json:"filename,omitempty"`
+	// draft: nobody owes anything yet. One of: draft, running, done.
+	Status string `json:"status,omitempty"`
+	// Rows that become debts when the list is confirmed
+	ReadyRows string `json:"ready_rows,omitempty"`
+	// Rows that cannot be billed; each says why
+	BadRows string `json:"bad_rows,omitempty"`
+	// Rows whose debt the customer has already
+	ExistingRows string `json:"existing_rows,omitempty"`
+	// Rows that became debts
+	BilledRows string `json:"billed_rows,omitempty"`
+	// Customers the list would add
+	NewCustomers string `json:"new_customers,omitempty"`
+	// What the ready and the billed rows come to
+	Totals []DebtTotal `json:"totals,omitempty"`
+	// The same file was confirmed before
+	SeenBefore  bool      `json:"seen_before,omitempty"`
+	CreatedBy   string    `json:"created_by,omitempty"`
+	CreateTime  time.Time `json:"create_time,omitempty"`
+	ConfirmedBy string    `json:"confirmed_by,omitempty"`
+	ConfirmTime time.Time `json:"confirm_time,omitempty"`
+}
+
+// DebtImportList is an object of the API; see components.schemas.DebtImportList in api/openapi/v1.yaml.
+type DebtImportList struct {
+	Imports       []DebtImport `json:"imports,omitempty"`
+	NextPageToken string       `json:"next_page_token,omitempty"`
+}
+
+// DebtImportRow is an object of the API; see components.schemas.DebtImportRow in api/openapi/v1.yaml.
+type DebtImportRow struct {
+	// The line in the file
+	Line int `json:"line,omitempty"`
+	// One of: ready, bad, exists, billed.
+	Status string `json:"status,omitempty"`
+	// Why a bad row cannot be billed. One of: no_customer, bad_amount, bad_currency, bad_date, no_description,
+	// text_too_long, repeated_in_file, reference_used, customer_ambiguous, customer_blocked, customer_quota,
+	// bad_name, bad_email, bad_phone, bad_customer_number.
+	Problem            string `json:"problem,omitempty"`
+	CustomerExternalID string `json:"customer_external_id,omitempty"`
+	CustomerName       string `json:"customer_name,omitempty"`
+	// The customer is added with the debt
+	NewCustomer      bool   `json:"new_customer,omitempty"`
+	AmountMinor      Int64  `json:"amount_minor,omitempty"`
+	Currency         string `json:"currency,omitempty"`
+	CurrencyExponent int    `json:"currency_exponent,omitempty"`
+	DueOn            string `json:"due_on,omitempty"`
+	Description      string `json:"description,omitempty"`
+	Reference        string `json:"reference,omitempty"`
+	// The amount as the file has it
+	AmountText string `json:"amount_text,omitempty"`
+	// The due date as the file has it
+	DueText string `json:"due_text,omitempty"`
+	Email   string `json:"email,omitempty"`
+	Phone   string `json:"phone,omitempty"`
+	// The debt the row became
+	InvoiceID string `json:"invoice_id,omitempty"`
+}
+
+// DebtImportRowList is an object of the API; see components.schemas.DebtImportRowList in api/openapi/v1.yaml.
+type DebtImportRowList struct {
+	Rows          []DebtImportRow `json:"rows,omitempty"`
+	NextPageToken string          `json:"next_page_token,omitempty"`
+}
+
+// DebtTotal is an object of the API; see components.schemas.DebtTotal in api/openapi/v1.yaml.
+type DebtTotal struct {
+	Currency         string `json:"currency,omitempty"`
+	CurrencyExponent int    `json:"currency_exponent,omitempty"`
+	TotalMinor       Int64  `json:"total_minor,omitempty"`
+}
+
+// Debtor is an object of the API; see components.schemas.Debtor in api/openapi/v1.yaml.
+type Debtor struct {
+	CustomerExternalID string        `json:"customer_external_id,omitempty"`
+	CustomerName       string        `json:"customer_name,omitempty"`
+	CustomerEmail      string        `json:"customer_email,omitempty"`
+	Currency           string        `json:"currency,omitempty"`
+	CurrencyExponent   int           `json:"currency_exponent,omitempty"`
+	OpenMinor          Int64         `json:"open_minor,omitempty"`
+	OverdueMinor       Int64         `json:"overdue_minor,omitempty"`
+	Ageing             AccountAgeing `json:"ageing,omitempty"`
+	// How many debts are open
+	Debts string `json:"debts,omitempty"`
+	// The day the oldest was due; one without a due date was due on the day it was issued
+	OldestDueOn string `json:"oldest_due_on,omitempty"`
+	// How many days ago that was
+	DaysOverdue int `json:"days_overdue,omitempty"`
+	// The day of the last reminder; absent when there was none
+	RemindedOn string `json:"reminded_on,omitempty"`
 }
 
 // DecideCustomerBlockAppealRequest is the request body of DecideCustomerBlockAppeal.
@@ -2052,6 +2550,12 @@ type GrantCustomerCouponResponse struct {
 	Granted bool `json:"granted"`
 }
 
+// ImportAccountBankStatementRequest is the request body of ImportAccountBankStatement.
+type ImportAccountBankStatementRequest struct {
+	// The file in base64
+	Content string `json:"content"`
+}
+
 // IncomingEvent is an object of the API; see components.schemas.IncomingEvent in api/openapi/v1.yaml.
 type IncomingEvent struct {
 	// Required for live keys. Optional in sandbox (then no dedup).
@@ -2087,8 +2591,15 @@ type Invoice struct {
 	CustomerName string `json:"customer_name,omitempty"`
 	PeriodID     string `json:"period_id"`
 	// FEE: a fixed fee invoiced in advance for one period, or what a plan change moved. LINK: made from an ad-hoc
-	// payment link. One of: REGULAR, CORRECTION, FEE, LINK.
-	Kind          string `json:"kind"`
+	// payment link. CLAIM: a debt brought in from elsewhere, and ON_ACCOUNT: a payment towards a customer's
+	// account; neither is a tax document, and the list has them only when `kind` asks for them. One of: REGULAR,
+	// CORRECTION, FEE, LINK, CLAIM, ON_ACCOUNT.
+	Kind string `json:"kind"`
+	// The last day to pay; absent when none was agreed
+	DueOn string `json:"due_on,omitempty"`
+	// What was received outside a provider, or paid from the customer's account. On an unpaid invoice `total_minor`
+	// less this is what is still open
+	ReceivedMinor Int64  `json:"received_minor,omitempty"`
 	Number        string `json:"number"`
 	Currency      string `json:"currency"`
 	SubtotalMinor Int64  `json:"subtotal_minor"`
@@ -2108,6 +2619,8 @@ type Invoice struct {
 	// total is never negative, so this was added to the customer's credit balance instead, once per invoice, and
 	// their next invoices use it. 0 for every other invoice
 	CreditSurplusMinor Int64 `json:"credit_surplus_minor"`
+	// Set on the invoice of an add-on bought in the middle of a period, for the days that were left; empty otherwise
+	AddonPurchaseID string `json:"addon_purchase_id,omitempty"`
 }
 
 // InvoiceLine is an object of the API; see components.schemas.InvoiceLine in api/openapi/v1.yaml.
@@ -2206,6 +2719,11 @@ type LinkItem struct {
 	Physical *bool `json:"physical,omitempty"`
 }
 
+// ListAddonsResponse is the response of ListAddons.
+type ListAddonsResponse struct {
+	Addons []Addon `json:"addons"`
+}
+
 // ListAffiliateCommissionsResponse is the response of ListAffiliateCommissions.
 type ListAffiliateCommissionsResponse struct {
 	Commissions   []AffiliateCommission `json:"commissions"`
@@ -2263,6 +2781,11 @@ type ListAuditEventsResponse struct {
 	// A service that keeps part of the log did not answer: the page may lack its entries
 	Incomplete         bool     `json:"incomplete"`
 	UnavailableSources []string `json:"unavailable_sources"`
+}
+
+// ListBankEntriesResponse is the response of ListBankEntries.
+type ListBankEntriesResponse struct {
+	Entries []BankEntry `json:"entries"`
 }
 
 // ListBlocklistResponse is the response of ListBlocklist.
@@ -2339,6 +2862,13 @@ type ListCustomersResponse struct {
 	NextPageToken string     `json:"next_page_token"`
 }
 
+// ListDebtorsResponse is the response of ListDebtors.
+type ListDebtorsResponse struct {
+	Debtors       []Debtor `json:"debtors,omitempty"`
+	Currency      string   `json:"currency,omitempty"`
+	NextPageToken string   `json:"next_page_token,omitempty"`
+}
+
 // ListDisputeEventsResponse is the response of ListDisputeEvents.
 type ListDisputeEventsResponse struct {
 	Events []DisputeEvent `json:"events"`
@@ -2410,6 +2940,8 @@ type ListPaymentsResponse struct {
 // ListPlansResponse is the response of ListPlans.
 type ListPlansResponse struct {
 	Plans []Plan `json:"plans"`
+	// The categories in the order the pages list them
+	Categories []PlanCategory `json:"categories,omitempty"`
 }
 
 // ListPriceChangesResponse is the response of ListPriceChanges.
@@ -2536,6 +3068,169 @@ type MeterFilterValue struct {
 	Values []string `json:"values"`
 }
 
+// Offer is an object of the API; see components.schemas.Offer in api/openapi/v1.yaml.
+type Offer struct {
+	ID string `json:"id"`
+	// T1001, T1002...
+	Number string `json:"number"`
+	// One of: draft, sent, seen, accepted, declined, expired, deposit_paid, work_done, paid, cancelled.
+	Status string `json:"status"`
+	// Of an offer made to a name: the customer who accepted it
+	CustomerExternalID string      `json:"customer_external_id,omitempty"`
+	Name               string      `json:"name,omitempty"`
+	Email              string      `json:"email,omitempty"`
+	Phone              string      `json:"phone,omitempty"`
+	Locale             string      `json:"locale,omitempty"`
+	Items              []OfferItem `json:"items,omitempty"`
+	Note               string      `json:"note,omitempty"`
+	Currency           string      `json:"currency,omitempty"`
+	TotalMinor         Int64       `json:"total_minor,omitempty"`
+	DepositMinor       Int64       `json:"deposit_minor,omitempty"`
+	DepositBps         int         `json:"deposit_bps,omitempty"`
+	// One of: , completion, date.
+	RestDue    string `json:"rest_due,omitempty"`
+	RestDueOn  string `json:"rest_due_on,omitempty"`
+	ValidUntil string `json:"valid_until,omitempty"`
+	// What the customer has to pay now
+	DueMinor  Int64 `json:"due_minor,omitempty"`
+	PaidMinor Int64 `json:"paid_minor,omitempty"`
+	// What was refunded or is on its way back
+	RefundedMinor Int64 `json:"refunded_minor,omitempty"`
+	// One of: , requested, refunded, failed.
+	RefundState string         `json:"refund_state,omitempty"`
+	Invoices    []OfferInvoice `json:"invoices,omitempty"`
+	CreateTime  time.Time      `json:"create_time,omitempty"`
+	SentTime    time.Time      `json:"sent_time,omitempty"`
+	AcceptTime  time.Time      `json:"accept_time,omitempty"`
+	FinishTime  time.Time      `json:"finish_time,omitempty"`
+	PaidTime    time.Time      `json:"paid_time,omitempty"`
+	CloseTime   time.Time      `json:"close_time,omitempty"`
+	// The history, oldest first; empty in a list
+	Events []OfferEvent `json:"events,omitempty"`
+}
+
+// OfferEvent is an object of the API; see components.schemas.OfferEvent in api/openapi/v1.yaml.
+type OfferEvent struct {
+	// rest_due: the day agreed for the rest came. paid_late: the customer paid at the provider after the offer had
+	// ended, and the money goes back. One of: created, sent, seen, reminded, accepted, declined, expired,
+	// deposit_paid, work_done, rest_due, paid, cancelled, refund_requested, refunded, refund_failed, paid_late,
+	// invoice_voided, credited.
+	Step string    `json:"step"`
+	At   time.Time `json:"at"`
+	// One of: user, api_key, operator, system, buyer.
+	ActorType string `json:"actor_type"`
+	// The e-mail address of the signed-in person who did it
+	Actor       string `json:"actor,omitempty"`
+	Note        string `json:"note,omitempty"`
+	AmountMinor Int64  `json:"amount_minor,omitempty"`
+}
+
+// OfferInput is an object of the API; see components.schemas.OfferInput in api/openapi/v1.yaml.
+type OfferInput struct {
+	Terms OfferTerms `json:"terms"`
+	// Send it at once
+	Send           *bool  `json:"send,omitempty"`
+	IdempotencyKey string `json:"idempotency_key,omitempty"`
+}
+
+// OfferInvoice is an object of the API; see components.schemas.OfferInvoice in api/openapi/v1.yaml.
+type OfferInvoice struct {
+	ID     string `json:"id"`
+	Number string `json:"number,omitempty"`
+	// One of: draft, open, paid, uncollectible, void.
+	Status     string `json:"status"`
+	TotalMinor Int64  `json:"total_minor,omitempty"`
+	// One of: all, deposit, rest.
+	Part          string `json:"part"`
+	RefundedMinor Int64  `json:"refunded_minor,omitempty"`
+}
+
+// OfferItem is an object of the API; see components.schemas.OfferItem in api/openapi/v1.yaml.
+type OfferItem struct {
+	Name string `json:"name"`
+	// 1 or more
+	Quantity string `json:"quantity"`
+	// With the VAT inside
+	UnitAmountMinor Int64 `json:"unit_amount_minor"`
+	// 2000 is 20 %. A line without VAT is not supported
+	VATRateBps int `json:"vat_rate_bps"`
+}
+
+// OfferLink is an object of the API; see components.schemas.OfferLink in api/openapi/v1.yaml.
+type OfferLink struct {
+	URL string `json:"url"`
+}
+
+// OfferList is an object of the API; see components.schemas.OfferList in api/openapi/v1.yaml.
+type OfferList struct {
+	Offers        []Offer `json:"offers,omitempty"`
+	NextPageToken string  `json:"next_page_token,omitempty"`
+	// On the first page: how many offers wait for what, whatever status you asked for
+	Todo OfferListTodo `json:"todo,omitempty"`
+}
+
+// OfferListTodo: On the first page: how many offers wait for what, whatever status you asked for
+type OfferListTodo struct {
+	// For the customer's answer
+	Waiting int `json:"waiting,omitempty"`
+	// Paid for so far, and the work is not done
+	Work int `json:"work,omitempty"`
+	// A payment is due
+	Payment int `json:"payment,omitempty"`
+}
+
+// OfferTerms: The customer is one of yours (customer_external_id), or a name with an e-mail address or a phone
+// number
+type OfferTerms struct {
+	CustomerExternalID string `json:"customer_external_id,omitempty"`
+	Name               string `json:"name,omitempty"`
+	Email              string `json:"email,omitempty"`
+	// International (+90...)
+	Phone string `json:"phone,omitempty"`
+	// The language of the customer's page and mails; empty: the customer's own, else yours. One of: , en, tr, de,
+	// fr, es, ar.
+	Locale string      `json:"locale,omitempty"`
+	Items  []OfferItem `json:"items"`
+	Note   string      `json:"note,omitempty"`
+	// The last day it can be accepted on (YYYY-MM-DD, your time zone), at most a year from now; 14 days from now
+	// when left out
+	ValidUntil string `json:"valid_until,omitempty"`
+	// What is due when it is accepted; left out with deposit_bps: all of it
+	DepositMinor *Int64 `json:"deposit_minor,omitempty"`
+	// The deposit as a share of the total: 3000 is 30 %
+	DepositBps *int `json:"deposit_bps,omitempty"`
+	// With a deposit, when the rest is due: when you say that the work is done (completion, the default), or on
+	// rest_due_on. One of: , completion, date.
+	RestDue string `json:"rest_due,omitempty"`
+	// YYYY-MM-DD, after today
+	RestDueOn string `json:"rest_due_on,omitempty"`
+}
+
+// OpenDebt is an object of the API; see components.schemas.OpenDebt in api/openapi/v1.yaml.
+type OpenDebt struct {
+	InvoiceID string `json:"invoice_id,omitempty"`
+	// As an invoice's
+	Kind        string `json:"kind,omitempty"`
+	Number      string `json:"number,omitempty"`
+	Currency    string `json:"currency,omitempty"`
+	Description string `json:"description,omitempty"`
+	// The seller's own reference
+	Reference   string    `json:"reference,omitempty"`
+	TotalMinor  Int64     `json:"total_minor,omitempty"`
+	OpenMinor   Int64     `json:"open_minor,omitempty"`
+	DueOn       string    `json:"due_on,omitempty"`
+	DaysOverdue int       `json:"days_overdue,omitempty"`
+	IssueTime   time.Time `json:"issue_time,omitempty"`
+}
+
+// PaidDebt is an object of the API; see components.schemas.PaidDebt in api/openapi/v1.yaml.
+type PaidDebt struct {
+	InvoiceID   string `json:"invoice_id,omitempty"`
+	Number      string `json:"number,omitempty"`
+	Description string `json:"description,omitempty"`
+	AmountMinor Int64  `json:"amount_minor,omitempty"`
+}
+
 // Payment is an object of the API; see components.schemas.Payment in api/openapi/v1.yaml.
 type Payment struct {
 	// The ledger row that carries the outcome
@@ -2606,8 +3301,12 @@ type PaymentLink struct {
 	// kind adhoc: the buyer's e-mail; finds or makes the customer when customer_external_id is not given
 	CustomerEmail string `json:"customer_email,omitempty"`
 	// kind adhoc: the shop's own reference for the order; goes to the invoice, the webhook events and the return URL
-	OrderRef string    `json:"order_ref,omitempty"`
-	Buyer    LinkBuyer `json:"buyer,omitempty"`
+	OrderRef string `json:"order_ref,omitempty"`
+	// Whether amount_minor has the tax in it; the page shows the total and the tax of the payer's country. A link
+	// for credits has its pack's. Empty: no tax is worked out (a link with items has the VAT in its unit prices).
+	// One of: , inclusive, exclusive.
+	TaxBehavior string    `json:"tax_behavior,omitempty"`
+	Buyer       LinkBuyer `json:"buyer,omitempty"`
 }
 
 // PaymentMethodSetup is an object of the API; see components.schemas.PaymentMethodSetup in api/openapi/v1.yaml.
@@ -2647,6 +3346,31 @@ type Plan struct {
 	CreateTime    *time.Time `json:"create_time"`
 	// Unlisted: never shown or offered on the customer page.
 	Hidden bool `json:"hidden,omitempty"`
+	// The name in other languages by language (en, tr, de, fr, es, ar); name, description and features are read
+	Translations map[string]Translation `json:"translations,omitempty"`
+	// The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or
+	// limit, and a customer on it is moved to no other plan (`plans.change.internal_plan`).
+	Internal bool `json:"internal,omitempty"`
+	// The codes the plan had before, oldest first. Each still names the plan.
+	PreviousCodes []string `json:"previous_codes,omitempty"`
+	// One or two sentences about the plan, for the customer page
+	Description string `json:"description,omitempty"`
+	// What the plan gives, a line each, shown before its limits on the customer page
+	Features []string `json:"features,omitempty"`
+	// The category it is listed under; empty for none
+	CategoryID string `json:"category_id,omitempty"`
+}
+
+// PlanCategories is an object of the API; see components.schemas.PlanCategories in api/openapi/v1.yaml.
+type PlanCategories struct {
+	Categories []PlanCategory `json:"categories"`
+}
+
+// PlanCategory is an object of the API; see components.schemas.PlanCategory in api/openapi/v1.yaml.
+type PlanCategory struct {
+	// Left out for a new one
+	ID   string `json:"id,omitempty"`
+	Name string `json:"name"`
 	// The name in other languages by language (en, tr, de, fr, es, ar); only name is read
 	Translations map[string]Translation `json:"translations,omitempty"`
 }
@@ -2675,6 +3399,12 @@ type PlanVersion struct {
 	IncludedCredits string `json:"included_credits"`
 	// The most plan credits a customer keeps after a period's grant; 0: no cap
 	CreditRolloverCap string `json:"credit_rollover_cap"`
+	// The codes the plan had before plan_code, oldest first
+	PreviousPlanCodes []string `json:"previous_plan_codes,omitempty"`
+	// inclusive: the fees and prices of this version have the tax in them, the customer pays exactly the price.
+	// exclusive: tax is added when they are invoiced. Empty: a version from before the choice existed, tax is
+	// added. One of: , inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
 	// Fixed fees other than the tenant currency's monthly one, per currency and interval
 	Fees []CurrencyFee `json:"fees"`
 }
@@ -2990,6 +3720,9 @@ type PublishPlanVersionRequest struct {
 	// off (never what a hold set aside, never purchased or granted credits). 0 or left out: no cap; else at least
 	// included_credits
 	CreditRolloverCap string `json:"credit_rollover_cap,omitempty"`
+	// Whether the fees and prices have the tax in them. Left out: what the app chose (PUT /v1/tax-rates). It cannot
+	// change later: publish a new version. One of: inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
 }
 
 // ReceiveStoreReturnRequest is the request body of ReceiveStoreReturn.
@@ -2997,6 +3730,25 @@ type ReceiveStoreReturnRequest struct {
 	// Zero or more, at most what is left of the payment
 	RefundMinor    *Int64 `json:"refund_minor,omitempty"`
 	RefundedByHand *bool  `json:"refunded_by_hand,omitempty"`
+}
+
+// RecordAccountPaymentRequest is the request body of RecordAccountPayment.
+type RecordAccountPaymentRequest struct {
+	ID string `json:"id"`
+	// One of: cash, bank_transfer, other.
+	Method string `json:"method"`
+	// Above 0
+	AmountMinor Int64 `json:"amount_minor"`
+	// ISO 4217 code; the app's own when absent
+	Currency string `json:"currency,omitempty"`
+	// The day the money came; today when absent
+	ReceivedOn string `json:"received_on,omitempty"`
+	// A transfer's or a till's own number: one reference of a customer and a method is taken once
+	Reference string `json:"reference,omitempty"`
+	Note      string `json:"note,omitempty"`
+	// Debts to pay first
+	InvoiceIds []string `json:"invoice_ids,omitempty"`
+	NoMail     *bool    `json:"no_mail,omitempty"`
 }
 
 // RecordContractAcceptanceRequest is the request body of RecordContractAcceptance.
@@ -3076,6 +3828,18 @@ type RejectedEventSummaryHourly struct {
 	// The start of the hour (UTC)
 	Hour     time.Time `json:"hour"`
 	Rejected int       `json:"rejected"`
+}
+
+// RemindDebtorsRequest is the request body of RemindDebtors.
+type RemindDebtorsRequest struct {
+	CustomerExternalIds []string `json:"customer_external_ids,omitempty"`
+	MinDaysOverdue      *int     `json:"min_days_overdue,omitempty"`
+}
+
+// RemindDebtorsResponse is the response of RemindDebtors.
+type RemindDebtorsResponse struct {
+	// Customers who will be mailed
+	Queued string `json:"queued,omitempty"`
 }
 
 // RenderedMail is an object of the API; see components.schemas.RenderedMail in api/openapi/v1.yaml.
@@ -3241,6 +4005,19 @@ type ScheduledChange struct {
 	Quantity int `json:"quantity"`
 }
 
+// SendAccountStatementRequest is the request body of SendAccountStatement.
+type SendAccountStatementRequest struct {
+	From     string `json:"from,omitempty"`
+	To       string `json:"to,omitempty"`
+	Currency string `json:"currency,omitempty"`
+}
+
+// SendAccountStatementResponse is the response of SendAccountStatement.
+type SendAccountStatementResponse struct {
+	// Where it was sent
+	Email string `json:"email,omitempty"`
+}
+
 // SetContractSettingsRequest is the request body of SetContractSettings.
 type SetContractSettingsRequest struct {
 	RequiredKinds  []string `json:"required_kinds,omitempty"`
@@ -3301,6 +4078,26 @@ type SetPaymentScenarioRequest struct {
 	Scenario string `json:"scenario"`
 }
 
+// SetStoreDomainRequest is the request body of SetStoreDomain.
+type SetStoreDomainRequest struct {
+	Domain string `json:"domain"`
+}
+
+// SetSubscriptionAddonRequest is the request body of SetSubscriptionAddon.
+type SetSubscriptionAddonRequest struct {
+	Code string `json:"code"`
+	// How many the subscription is to have; 0 removes it
+	Quantity int `json:"quantity"`
+	// Only work out what it does
+	Preview *bool `json:"preview,omitempty"`
+}
+
+// SetSubscriptionAddonResponse is the response of SetSubscriptionAddon.
+type SetSubscriptionAddonResponse struct {
+	Subscription *Subscription `json:"subscription"`
+	Quote        *AddonQuote   `json:"quote"`
+}
+
 // ShipStoreOrderRequest is the request body of ShipStoreOrder.
 type ShipStoreOrderRequest struct {
 	Carrier     string `json:"carrier,omitempty"`
@@ -3314,6 +4111,62 @@ type SignedUrl struct {
 	URL string `json:"url"`
 	// RFC 3339, UTC
 	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// StoreDomain is an object of the API; see components.schemas.StoreDomain in api/openapi/v1.yaml.
+type StoreDomain struct {
+	Domain string `json:"domain,omitempty"`
+	// waiting for the TXT record; verifying the CNAME record and the certificate. One of: waiting, verifying,
+	// active, failed.
+	Status string `json:"status,omitempty"`
+	// Why it waits or failed, left out when there is nothing to say: `txt_missing`, `held` (another store shows it;
+	// it moves once that store's TXT record is gone), `cname_missing`, `moved`, `blocked`, `timed_out`, `gone`,
+	// `refused`
+	Reason      string `json:"reason,omitempty"`
+	TxtName     string `json:"txt_name,omitempty"`
+	TxtValue    string `json:"txt_value,omitempty"`
+	CnameTarget string `json:"cname_target,omitempty"`
+	// The domain is the root of a zone (example.com): it needs a DNS provider that flattens a CNAME there, else use
+	// www or shop
+	Apex bool `json:"apex,omitempty"`
+}
+
+// StoreDomainState is an object of the API; see components.schemas.StoreDomainState in api/openapi/v1.yaml.
+type StoreDomainState struct {
+	// Whether this installation can show stores at other domains
+	Available bool        `json:"available,omitempty"`
+	Domain    StoreDomain `json:"domain,omitempty"`
+}
+
+// StoreLook: How the public store looks. Texts are plain text: no HTML and no script
+type StoreLook struct {
+	// Default plain. One of: plain, soft, bold.
+	Theme string `json:"theme,omitempty"`
+	// How product photos are cut in lists (default square). One of: square, tall.
+	PhotoShape string `json:"photo_shape,omitempty"`
+	// The colour of buttons and links; empty: the theme's
+	Accent string `json:"accent,omitempty"`
+	// A `product_image` asset; empty: the organisation's logo
+	LogoAssetID string `json:"logo_asset_id,omitempty"`
+	// A `product_image` asset: the wide photo at the top of the store
+	CoverAssetID string `json:"cover_asset_id,omitempty"`
+	// One line above every page
+	Announcement string `json:"announcement,omitempty"`
+	// The parts of the first page, in order; products is always one of them
+	Sections []string `json:"sections,omitempty"`
+	// One that is not on sale is not shown
+	FeaturedProductIds []string     `json:"featured_product_ids,omitempty"`
+	AboutText          string       `json:"about_text,omitempty"`
+	ReturnsText        string       `json:"returns_text,omitempty"`
+	ContactText        string       `json:"contact_text,omitempty"`
+	Social             *StoreSocial `json:"social,omitempty"`
+	// The title of the first page in search results; empty: the store's name and tagline
+	SeoTitle       string `json:"seo_title,omitempty"`
+	SeoDescription string `json:"seo_description,omitempty"`
+	// The language of the store when its address names none (default tr). One of: tr, en, de, fr, es, ar.
+	Language string `json:"language,omitempty"`
+	// The https address of a store site you run yourself: buyers who came from it go back to it after paying
+	SiteURL string `json:"site_url,omitempty"`
 }
 
 // StoreOrder is an object of the API; see components.schemas.StoreOrder in api/openapi/v1.yaml.
@@ -3527,8 +4380,21 @@ type StoreSettings struct {
 	// The store lists no products: its address says that orders come by link, and only what a link names
 	// (checkout?items=<product id>:<quantity>,... or a payment link) can be bought (default false)
 	HideProducts *bool `json:"hide_products,omitempty"`
-	// The store's public address, when it has a handle
+	// The store's public address, when it has a handle: the seller's own domain once it is active
 	URL string `json:"url,omitempty"`
+	// The seller's own domain the store is shown at; empty until it is active (GET /v1/store/domain)
+	Domain string `json:"domain,omitempty"`
+}
+
+// StoreSocial: User names, or addresses on the network, which are saved as the user name
+type StoreSocial struct {
+	Instagram string `json:"instagram,omitempty"`
+	Tiktok    string `json:"tiktok,omitempty"`
+	Facebook  string `json:"facebook,omitempty"`
+	Youtube   string `json:"youtube,omitempty"`
+	X         string `json:"x,omitempty"`
+	// An international number (+90...)
+	Whatsapp string `json:"whatsapp,omitempty"`
 }
 
 // StoreVariant is an object of the API; see components.schemas.StoreVariant in api/openapi/v1.yaml.
@@ -3603,6 +4469,12 @@ type Subscription struct {
 	// one. already_used: the version gives one trial per customer and this customer has had one, so it starts
 	// active and is billed now. Empty otherwise
 	TrialSkipped string `json:"trial_skipped"`
+	// The plan is an internal one (Plan.internal): the subscription moves to no other plan
+	PlanInternal bool `json:"plan_internal,omitempty"`
+	// Whether its prices have the tax in them (PlanVersion.tax_behavior). One of: , inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
+	// The add-ons it has, sold beside the plan (POST /v1/subscriptions/{id}/addons)
+	Addons []SubscriptionAddon `json:"addons,omitempty"`
 	// In GET /v1/subscriptions and GET /v1/subscriptions/{id}: where the subscription stands with its payments, as
 	// getCustomerAccess decides it (a block of the customer aside). awaiting_payment: the first payment is not
 	// made, no access. past_due: a renewal is not paid yet and access goes on (dunning retries it, or the tenant's
@@ -3612,14 +4484,35 @@ type Subscription struct {
 	AccessState string `json:"access_state,omitempty"`
 }
 
+// SubscriptionAddon: An add-on a subscription has, at the price and with the limits it was bought at
+type SubscriptionAddon struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+	// The name in other languages by language
+	Translations map[string]Translation `json:"translations,omitempty"`
+	Quantity     int                    `json:"quantity"`
+	// The quantity from the next period on, when it differs; 0 ends the add-on
+	NextQuantity   int   `json:"next_quantity,omitempty"`
+	UnitPriceMinor Int64 `json:"unit_price_minor"`
+	// inclusive: the prices have the tax in them. exclusive (or empty): it is added. One of: , inclusive, exclusive.
+	TaxBehavior string       `json:"tax_behavior,omitempty"`
+	Limits      []AddonLimit `json:"limits,omitempty"`
+}
+
 // TaxRates is an object of the API; see components.schemas.TaxRates in api/openapi/v1.yaml.
 type TaxRates struct {
 	Rates []TaxRatesRates `json:"rates"`
+	// What a new price starts with when it does not say: inclusive (the tax is in it) or exclusive (tax is added).
+	// Prices that are there keep their own. Empty: not chosen, new prices behave as they always have. One of: ,
+	// inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
 }
 
 // TaxRatesInput is an object of the API; see components.schemas.TaxRatesInput in api/openapi/v1.yaml.
 type TaxRatesInput struct {
 	Rates []TaxRatesInputRates `json:"rates,omitempty"`
+	// What a new price starts with when it does not say. Left out: kept as it is. One of: inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
 }
 
 // TaxRatesInputRates is an object of the API; see components.schemas.TaxRatesInputRates in api/openapi/v1.yaml.
@@ -3673,6 +4566,8 @@ type Translation struct {
 	Name        string `json:"name,omitempty"`
 	Description string `json:"description,omitempty"`
 	UnitLabel   string `json:"unit_label,omitempty"`
+	// A plan's feature lines, in place of all of the plan's own
+	Features []string `json:"features,omitempty"`
 }
 
 // UpcomingInvoice is an object of the API; see components.schemas.UpcomingInvoice in api/openapi/v1.yaml.
@@ -3713,13 +4608,34 @@ type UpdateAffiliateRequest struct {
 	Status string `json:"status,omitempty"`
 }
 
+// UpdateCouponRequest is the request body of UpdateCoupon.
+type UpdateCouponRequest struct {
+	Name string `json:"name,omitempty"`
+	// Sets the name in the languages it names; a language sent with an empty name is removed and a language left
+	// out is kept
+	Translations map[string]Translation `json:"translations,omitempty"`
+}
+
 // UpdatePlanRequest is the request body of UpdatePlan.
 type UpdatePlanRequest struct {
 	// Unlisted: subscribed to through the API only, never shown or offered on the customer page.
 	Hidden *bool `json:"hidden,omitempty"`
-	// Sets the name in the languages it names; a language sent with an empty name is removed and a language left
-	// out is kept
+	// Sets the texts in the languages it names; a language sent with no text is removed and a language left out is
+	// kept
 	Translations map[string]Translation `json:"translations,omitempty"`
+	// The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or
+	// limit, and a customer on it is moved to no other plan (`plans.change.internal_plan`).
+	Internal *bool `json:"internal,omitempty"`
+	// A new code for the plan: lowercase letters, digits, _ and -, starting with a letter. The old one keeps
+	// working.
+	NewCode string `json:"new_code,omitempty"`
+	// Invoices already made keep the name they were made with
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
+	// All the feature lines; an empty list removes them
+	Features []string `json:"features,omitempty"`
+	// Empty takes the plan out of its category
+	CategoryID string `json:"category_id,omitempty"`
 }
 
 // UploadAssetsResponse is the response of UploadAssets.
@@ -4515,6 +5431,112 @@ func (p *GetCustomerAccessParams) values() url.Values {
 	return v
 }
 
+// ListAccountLinesParams are the query parameters of ListAccountLines.
+type ListAccountLinesParams struct {
+	// ISO 4217 code; the environment's own when absent
+	Currency  string
+	PageSize  *int
+	PageToken string
+}
+
+func (p *ListAccountLinesParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.Currency != "" {
+		v.Set("currency", p.Currency)
+	}
+	if p.PageSize != nil {
+		v.Set("page_size", strconv.Itoa(*p.PageSize))
+	}
+	if p.PageToken != "" {
+		v.Set("page_token", p.PageToken)
+	}
+	return v
+}
+
+// DownloadAccountReceiptParams are the query parameters of DownloadAccountReceipt.
+type DownloadAccountReceiptParams struct {
+	// One of: en, tr, de, fr, es, ar.
+	Locale string
+}
+
+func (p *DownloadAccountReceiptParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.Locale != "" {
+		v.Set("locale", p.Locale)
+	}
+	return v
+}
+
+// GetAccountStatementParams are the query parameters of GetAccountStatement.
+type GetAccountStatementParams struct {
+	// The first day, in the environment's time zone; the first of this month when absent
+	From string
+	// The last day; today when absent
+	To string
+	// ISO 4217 code
+	Currency string
+}
+
+func (p *GetAccountStatementParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.From != "" {
+		v.Set("from", p.From)
+	}
+	if p.To != "" {
+		v.Set("to", p.To)
+	}
+	if p.Currency != "" {
+		v.Set("currency", p.Currency)
+	}
+	return v
+}
+
+// DownloadAccountStatementParams are the query parameters of DownloadAccountStatement.
+type DownloadAccountStatementParams struct {
+	// One of: pdf, csv.
+	Format string
+	// One of: en, tr, de, fr, es, ar.
+	Locale string
+	// The first day, in the environment's time zone; the first of this month when absent
+	From string
+	// The last day; today when absent
+	To string
+	// ISO 4217 code
+	Currency string
+}
+
+func (p *DownloadAccountStatementParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.Format != "" {
+		v.Set("format", p.Format)
+	}
+	if p.Locale != "" {
+		v.Set("locale", p.Locale)
+	}
+	if p.From != "" {
+		v.Set("from", p.From)
+	}
+	if p.To != "" {
+		v.Set("to", p.To)
+	}
+	if p.Currency != "" {
+		v.Set("currency", p.Currency)
+	}
+	return v
+}
+
 // ListContractAcceptancesParams are the query parameters of ListContractAcceptances.
 type ListContractAcceptancesParams struct {
 	// One of: distance_sales, pre_info, tos, privacy.
@@ -4703,6 +5725,125 @@ func (p *GetCustomerUsageParams) values() url.Values {
 	return v
 }
 
+// ListAccountBankEntriesParams are the query parameters of ListAccountBankEntries.
+type ListAccountBankEntriesParams struct {
+	// One status; all when absent. One of: matched, unmatched, ignored.
+	Status string
+}
+
+func (p *ListAccountBankEntriesParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.Status != "" {
+		v.Set("status", p.Status)
+	}
+	return v
+}
+
+// ListDebtorsParams are the query parameters of ListDebtors.
+type ListDebtorsParams struct {
+	// Your own currency when absent
+	Currency string
+	// Only who has a debt at least this many days late
+	MinDaysOverdue *int
+	// Part of the customer's name, number, e-mail or tax id
+	Search    string
+	PageSize  *int
+	PageToken string
+}
+
+func (p *ListDebtorsParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.Currency != "" {
+		v.Set("currency", p.Currency)
+	}
+	if p.MinDaysOverdue != nil {
+		v.Set("min_days_overdue", strconv.Itoa(*p.MinDaysOverdue))
+	}
+	if p.Search != "" {
+		v.Set("search", p.Search)
+	}
+	if p.PageSize != nil {
+		v.Set("page_size", strconv.Itoa(*p.PageSize))
+	}
+	if p.PageToken != "" {
+		v.Set("page_token", p.PageToken)
+	}
+	return v
+}
+
+// ListDebtImportsParams are the query parameters of ListDebtImports.
+type ListDebtImportsParams struct {
+	PageSize  *int
+	PageToken string
+}
+
+func (p *ListDebtImportsParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.PageSize != nil {
+		v.Set("page_size", strconv.Itoa(*p.PageSize))
+	}
+	if p.PageToken != "" {
+		v.Set("page_token", p.PageToken)
+	}
+	return v
+}
+
+// ListDebtImportRowsParams are the query parameters of ListDebtImportRows.
+type ListDebtImportRowsParams struct {
+	// One of: ready, bad, exists, billed.
+	Status    string
+	PageSize  *int
+	PageToken string
+}
+
+func (p *ListDebtImportRowsParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.Status != "" {
+		v.Set("status", p.Status)
+	}
+	if p.PageSize != nil {
+		v.Set("page_size", strconv.Itoa(*p.PageSize))
+	}
+	if p.PageToken != "" {
+		v.Set("page_token", p.PageToken)
+	}
+	return v
+}
+
+// GetCollectionTotalsParams are the query parameters of GetCollectionTotals.
+type GetCollectionTotalsParams struct {
+	// The first day of what came in; the first of this month when absent
+	From string
+	// Its last day; today when absent
+	To string
+}
+
+func (p *GetCollectionTotalsParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.From != "" {
+		v.Set("from", p.From)
+	}
+	if p.To != "" {
+		v.Set("to", p.To)
+	}
+	return v
+}
+
 // ListDisputesParams are the query parameters of ListDisputes.
 type ListDisputesParams struct {
 	// Only the disputes of this invoice
@@ -4857,6 +5998,38 @@ func (p *ListMailSuppressionsParams) values() url.Values {
 	}
 	if p.PageToken != "" {
 		v.Set("page_token", p.PageToken)
+	}
+	return v
+}
+
+// ListOffersParams are the query parameters of ListOffers.
+type ListOffersParams struct {
+	// What is to be done: `waiting` for the customer's answer, `work` to be done, a `payment` that is due, or
+	// `closed`; or one status. One of: waiting, work, payment, closed, draft, sent, seen, accepted, declined,
+	// expired, deposit_paid, work_done, paid, cancelled.
+	Status    string
+	PageSize  *int
+	PageToken string
+	// The customer's external id
+	Customer string
+}
+
+func (p *ListOffersParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.Status != "" {
+		v.Set("status", p.Status)
+	}
+	if p.PageSize != nil {
+		v.Set("page_size", strconv.Itoa(*p.PageSize))
+	}
+	if p.PageToken != "" {
+		v.Set("page_token", p.PageToken)
+	}
+	if p.Customer != "" {
+		v.Set("customer", p.Customer)
 	}
 	return v
 }
@@ -5141,6 +6314,8 @@ type ListStoreOrdersParams struct {
 	Status    string
 	PageSize  *int
 	PageToken string
+	// The customer's external id
+	Customer string
 }
 
 func (p *ListStoreOrdersParams) values() url.Values {
@@ -5156,6 +6331,9 @@ func (p *ListStoreOrdersParams) values() url.Values {
 	}
 	if p.PageToken != "" {
 		v.Set("page_token", p.PageToken)
+	}
+	if p.Customer != "" {
+		v.Set("customer", p.Customer)
 	}
 	return v
 }
