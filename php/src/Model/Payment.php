@@ -28,6 +28,7 @@ final class Payment implements Model
      * @param string|null $invoiceNumber
      * @param string|null $customerExternalId
      * @param string|null $customerName
+     * @param string|null $declineCode
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -41,6 +42,7 @@ final class Payment implements Model
         public readonly ?string $invoiceNumber = null,
         public readonly ?string $customerExternalId = null,
         public readonly ?string $customerName = null,
+        public readonly ?string $declineCode = null,
     ) {}
 
     /**
@@ -60,6 +62,7 @@ final class Payment implements Model
             invoiceNumber: Cast::string($data['invoice_number'] ?? null),
             customerExternalId: Cast::string($data['customer_external_id'] ?? null),
             customerName: Cast::string($data['customer_name'] ?? null),
+            declineCode: Cast::string($data['decline_code'] ?? null),
         );
     }
 
@@ -80,6 +83,7 @@ final class Payment implements Model
             'invoice_number' => $this->invoiceNumber,
             'customer_external_id' => $this->customerExternalId,
             'customer_name' => $this->customerName,
+            'decline_code' => $this->declineCode,
         ]);
     }
 }

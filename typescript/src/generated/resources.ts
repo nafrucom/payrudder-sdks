@@ -2012,7 +2012,7 @@ export class PaymentsResource {
   /**
    * The tenant's payments (charges and refunds), newest first (or searched, narrowed and sorted)
    *
-   * Reads the tenant's whole payment ledger from the payment service and folds it: the rows one provider reference left behind (a charge that was pending and then succeeded) are one payment with its most settled outcome. Amounts are minor-unit strings, each in its own currency; they are never summed across currencies. The list is searched, narrowed and sorted on the server, pages by position (`page_token` is the `next_page_token` of the page before) and reports `total`. Provider references and decline details are not part of the answer. `503` when the payment service does not answer.
+   * Reads the tenant's whole payment ledger from the payment service and folds it: the rows one provider reference left behind (a charge that was pending and then succeeded) are one payment with its most settled outcome. Amounts are minor-unit strings, each in its own currency; they are never summed across currencies. The list is searched, narrowed and sorted on the server, pages by position (`page_token` is the `next_page_token` of the page before) and reports `total`. Provider references are not part of the answer; a refused charge carries a `decline_code`. `503` when the payment service does not answer.
    *
    * `GET /v1/payments`
    */

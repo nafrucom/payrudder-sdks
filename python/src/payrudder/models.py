@@ -2670,6 +2670,7 @@ class Payment(_PaymentRequired, total=False):
     invoice_number: str
     customer_external_id: str
     customer_name: str
+    decline_code: str
 
 
 class _ListPaymentsResponseRequired(TypedDict):

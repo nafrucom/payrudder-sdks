@@ -2796,6 +2796,8 @@ export interface Payment {
   customer_external_id?: string;
   /** The customer's name as frozen on the invoice; absent when none was recorded */
   customer_name?: string;
+  /** Why a failed charge was refused, when the provider said so: insufficient_funds, expired_card, do_not_honor, authentication_failed, ... New words may appear */
+  decline_code?: string;
 }
 
 export interface PaymentLink {
