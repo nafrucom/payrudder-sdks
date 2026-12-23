@@ -43,6 +43,8 @@ final class StoreOrder implements Model
      * @param string|null $invoiceNumber
      * @param int|null $refundedMinor
      * @param StoreOrderRefundState|string|null $refundState
+     * @param int|null $discountMinor
+     * @param bool|null $awaitsTransfer
      * @param list<StoreReturn>|null $returns
      * @param list<StoreOrderEvent>|null $events
      */
@@ -73,6 +75,8 @@ final class StoreOrder implements Model
         public readonly ?string $invoiceNumber = null,
         public readonly ?int $refundedMinor = null,
         public readonly StoreOrderRefundState|string|null $refundState = null,
+        public readonly ?int $discountMinor = null,
+        public readonly ?bool $awaitsTransfer = null,
         public readonly ?array $returns = null,
         public readonly ?array $events = null,
     ) {}
@@ -109,6 +113,8 @@ final class StoreOrder implements Model
             invoiceNumber: Cast::string($data['invoice_number'] ?? null),
             refundedMinor: Cast::int($data['refunded_minor'] ?? null),
             refundState: Cast::enum(StoreOrderRefundState::class, $data['refund_state'] ?? null),
+            discountMinor: Cast::int($data['discount_minor'] ?? null),
+            awaitsTransfer: Cast::bool($data['awaits_transfer'] ?? null),
             returns: Cast::models(StoreReturn::class, $data['returns'] ?? null),
             events: Cast::models(StoreOrderEvent::class, $data['events'] ?? null),
         );
@@ -146,6 +152,8 @@ final class StoreOrder implements Model
             'invoice_number' => $this->invoiceNumber,
             'refunded_minor' => Cast::int64($this->refundedMinor),
             'refund_state' => Cast::wire($this->refundState),
+            'discount_minor' => Cast::int64($this->discountMinor),
+            'awaits_transfer' => $this->awaitsTransfer,
             'returns' => Cast::wire($this->returns),
             'events' => Cast::wire($this->events),
         ]);

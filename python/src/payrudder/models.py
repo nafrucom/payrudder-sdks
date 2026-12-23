@@ -1681,6 +1681,11 @@ class StoreSocial(TypedDict, total=False):
     whatsapp: str
 
 
+class StoreLookTranslationsValue(TypedDict, total=False):
+    tagline: str
+    announcement: str
+
+
 class StoreLook(TypedDict, total=False):
     """How the public store looks. Texts are plain text: no HTML and no script"""
     theme: Literal["plain", "soft", "bold"]
@@ -1699,6 +1704,7 @@ class StoreLook(TypedDict, total=False):
     seo_description: str
     language: Literal["tr", "en", "de", "fr", "es", "ar"]
     site_url: str
+    translations: dict[str, StoreLookTranslationsValue]
 
 
 class StoreDomain(TypedDict, total=False):
@@ -1740,6 +1746,10 @@ class StoreVariant(_StoreVariantRequired, total=False):
     sku: str
 
 
+class StoreProductOptionTranslationsValue(TypedDict, total=False):
+    words: dict[str, str]
+
+
 class _StoreProductRequired(TypedDict):
     name: str
     price_minor: int
@@ -1762,12 +1772,18 @@ class StoreProduct(_StoreProductRequired, total=False):
     delivery_text: str
     options: list[str]
     variants: list[StoreVariant]
+    option_translations: dict[str, StoreProductOptionTranslationsValue]
+    image_choices: dict[str, str]
     create_time: str
     update_time: str
 
 
 class StoreProductList(TypedDict, total=False):
     products: list[StoreProduct]
+
+
+class StoreProductInputOptionTranslationsValue(TypedDict, total=False):
+    words: dict[str, str]
 
 
 class _StoreProductInputRequired(TypedDict):
@@ -1790,6 +1806,8 @@ class StoreProductInput(_StoreProductInputRequired, total=False):
     delivery_text: str
     options: list[str]
     variants: list[StoreVariant]
+    option_translations: dict[str, StoreProductInputOptionTranslationsValue]
+    image_choices: dict[str, str]
 
 
 class StoreOrderItem(TypedDict, total=False):
@@ -1867,6 +1885,8 @@ class StoreOrder(_StoreOrderRequired, total=False):
     invoice_number: str
     refunded_minor: int
     refund_state: Literal["", "requested", "refunded", "failed"]
+    discount_minor: int
+    awaits_transfer: bool
     returns: list[StoreReturn]
     events: list[StoreOrderEvent]
 
@@ -1876,6 +1896,7 @@ class StoreOrderListTodo(TypedDict, total=False):
     prepare: int
     send: int
     returns: int
+    transfers: int
 
 
 class StoreOrderList(TypedDict, total=False):
@@ -1937,6 +1958,8 @@ class StoreOrderCreated(_StoreOrderCreatedRequired, total=False):
     invoice_number: str
     refunded_minor: int
     refund_state: Literal["", "requested", "refunded", "failed"]
+    discount_minor: int
+    awaits_transfer: bool
     returns: list[StoreReturn]
     events: list[StoreOrderEvent]
 

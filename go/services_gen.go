@@ -3728,8 +3728,8 @@ type StoreService service
 
 // GetStore: The hosted store's settings (GET /v1/store).
 //
-// A tenant that never saved them gets the defaults (not published, no handle). The store is at `/s/{handle}` on
-// the public address.
+// A tenant that never saved them gets the defaults (not published, no handle). `url` is its address,
+// `/{handle}` on the address of the stores or the seller's own domain.
 func (s *StoreService) GetStore(ctx context.Context, opts ...RequestOption) (*StoreSettings, error) {
 	var out StoreSettings
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store", query: nil, body: nil}, &out, opts); err != nil {

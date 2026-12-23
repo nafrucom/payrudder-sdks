@@ -2419,6 +2419,8 @@ export interface GetContractStarterQuery {
   kind: ContractKind;
   locale: "tr" | "en";
   audience?: ContractAudience;
+  /** The text for a seller of goods (`pre_info` and `distance_sales`) rather than of a service */
+  goods?: boolean;
 }
 
 export interface GetContractStarterResponse {
@@ -3243,12 +3245,14 @@ export interface ListRejectedEventsResponse {
 }
 
 export interface ListStoreOrdersQuery {
-  /** `returns`: the orders with a return to answer or to receive */
-  status?: "pending" | "paid" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned" | "returns";
+  /** `returns`: the orders with a return to answer or to receive; `transfer`: the unpaid ones whose buyer said they would pay by bank transfer */
+  status?: "pending" | "paid" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned" | "returns" | "transfer";
   page_size?: number;
   page_token?: string;
   /** The customer's external id */
   customer?: string;
+  /** Orders whose number, buyer (name, e-mail, phone), tracking number or product names have this text; accents and case do not matter */
+  search?: string;
 }
 
 export interface ListStoreProductsQuery {
@@ -4475,6 +4479,11 @@ export interface StoreLook {
   language?: "tr" | "en" | "de" | "fr" | "es" | "ar";
   /** The https address of a store site you run yourself: buyers who came from it go back to it after paying */
   site_url?: string;
+  /** The store's tagline and announcement in other languages (en, tr, de, fr, es, ar) */
+  translations?: Record<string, {
+    tagline?: string;
+    announcement?: string;
+  }>;
 }
 
 export interface StoreOrder {
@@ -4488,6 +4497,7 @@ export interface StoreOrder {
   address?: Address;
   items?: Array<StoreOrderItem>;
   shipping_minor?: Int64;
+  /** The price of the order, before discount_minor */
   total_minor?: Int64;
   currency?: string;
   payment_link_id?: string;
@@ -4508,6 +4518,10 @@ export interface StoreOrder {
   /** What was refunded or is on its way back */
   refunded_minor?: Int64;
   refund_state?: "" | "requested" | "refunded" | "failed";
+  /** What a promotion code took off total_minor; the buyer paid the difference */
+  discount_minor?: Int64;
+  /** Unpaid, and its buyer was shown how to pay by bank transfer */
+  awaits_transfer?: boolean;
   returns?: Array<StoreReturn>;
   /** The history, oldest first; empty in a list */
   events?: Array<StoreOrderEvent>;
@@ -4573,6 +4587,8 @@ export interface StoreOrderList {
     send?: number;
     /** With a return to answer or to receive (status returns) */
     returns?: number;
+    /** Waiting for a bank transfer (status transfer) */
+    transfers?: number;
   };
 }
 
@@ -4619,6 +4635,12 @@ export interface StoreProductInput {
   options?: Array<string>;
   /** The choices on sale; replaced with the rest of the product, so one that is left out is no longer sold */
   variants?: Array<StoreVariant>;
+  /** The names and values of the options in other languages (en, tr, de, fr, es, ar), by the word they translate: `{"en": {"words": {"Siyah": "Black"}}}` */
+  option_translations?: Record<string, {
+    words?: Record<string, string>;
+  }>;
+  /** Which photo shows which choice: an asset of `image_asset_ids` to a value of an option (`Black`). The store shows it once the buyer picks that value, and in the cart and the order */
+  image_choices?: Record<string, string>;
 }
 
 export interface StoreProductInputParams {
@@ -4650,6 +4672,12 @@ export interface StoreProductInputParams {
   options?: Array<string>;
   /** The choices on sale; replaced with the rest of the product, so one that is left out is no longer sold */
   variants?: Array<StoreVariantParams>;
+  /** The names and values of the options in other languages (en, tr, de, fr, es, ar), by the word they translate: `{"en": {"words": {"Siyah": "Black"}}}` */
+  option_translations?: Record<string, {
+    words?: Record<string, string>;
+  }>;
+  /** Which photo shows which choice: an asset of `image_asset_ids` to a value of an option (`Black`). The store shows it once the buyer picks that value, and in the cart and the order */
+  image_choices?: Record<string, string>;
 }
 
 export interface StoreProductList {

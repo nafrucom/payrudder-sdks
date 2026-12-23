@@ -31,6 +31,8 @@ final class StoreProductInput implements RequestBody
      * @param string|null $deliveryText
      * @param list<string>|null $options
      * @param list<StoreVariant>|null $variants
+     * @param array<string,mixed>|null $optionTranslations
+     * @param array<string,string>|null $imageChoices
      */
     public function __construct(
         public readonly string $name,
@@ -49,6 +51,8 @@ final class StoreProductInput implements RequestBody
         public readonly ?string $deliveryText = null,
         public readonly ?array $options = null,
         public readonly ?array $variants = null,
+        public readonly ?array $optionTranslations = null,
+        public readonly ?array $imageChoices = null,
     ) {}
 
     /**
@@ -73,6 +77,8 @@ final class StoreProductInput implements RequestBody
             'delivery_text' => $this->deliveryText,
             'options' => Cast::wire($this->options),
             'variants' => Cast::wire($this->variants),
+            'option_translations' => Cast::wireMap($this->optionTranslations),
+            'image_choices' => Cast::wireMap($this->imageChoices),
         ]);
     }
 }

@@ -31,6 +31,8 @@ final class StoreProduct implements Model
      * @param string|null $deliveryText
      * @param list<string>|null $options
      * @param list<StoreVariant>|null $variants
+     * @param array<string,mixed>|null $optionTranslations
+     * @param array<string,string>|null $imageChoices
      * @param string|null $id
      * @param string|null $currency
      * @param string|null $createTime
@@ -53,6 +55,8 @@ final class StoreProduct implements Model
         public readonly ?string $deliveryText = null,
         public readonly ?array $options = null,
         public readonly ?array $variants = null,
+        public readonly ?array $optionTranslations = null,
+        public readonly ?array $imageChoices = null,
         public readonly ?string $id = null,
         public readonly ?string $currency = null,
         public readonly ?string $createTime = null,
@@ -81,6 +85,8 @@ final class StoreProduct implements Model
             deliveryText: Cast::string($data['delivery_text'] ?? null),
             options: Cast::strings($data['options'] ?? null),
             variants: Cast::models(StoreVariant::class, $data['variants'] ?? null),
+            optionTranslations: Cast::map($data['option_translations'] ?? null),
+            imageChoices: Cast::stringMap($data['image_choices'] ?? null),
             id: Cast::string($data['id'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
@@ -110,6 +116,8 @@ final class StoreProduct implements Model
             'delivery_text' => $this->deliveryText,
             'options' => Cast::wire($this->options),
             'variants' => Cast::wire($this->variants),
+            'option_translations' => Cast::wireMap($this->optionTranslations),
+            'image_choices' => Cast::wireMap($this->imageChoices),
             'id' => $this->id,
             'currency' => $this->currency,
             'create_time' => $this->createTime,

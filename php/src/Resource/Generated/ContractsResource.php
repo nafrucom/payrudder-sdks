@@ -83,13 +83,14 @@ final class ContractsResource extends AbstractResource
      * @param string $kind
      * @param string $locale
      * @param string|null $audience
+     * @param bool|null $goods
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function getContractStarter(string $kind, string $locale, ?string $audience = null, ?RequestOptions $options = null): GetContractStarterResponse
+    public function getContractStarter(string $kind, string $locale, ?string $audience = null, ?bool $goods = null, ?RequestOptions $options = null): GetContractStarterResponse
     {
-        return GetContractStarterResponse::fromArray($this->call('GET', '/v1/contracts/starter', ['kind' => $kind, 'locale' => $locale, 'audience' => $audience], null, $options));
+        return GetContractStarterResponse::fromArray($this->call('GET', '/v1/contracts/starter', ['kind' => $kind, 'locale' => $locale, 'audience' => $audience, 'goods' => $goods], null, $options));
     }
 
     /**

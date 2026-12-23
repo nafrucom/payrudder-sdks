@@ -4187,6 +4187,15 @@ type StoreLook struct {
 	Language string `json:"language,omitempty"`
 	// The https address of a store site you run yourself: buyers who came from it go back to it after paying
 	SiteURL string `json:"site_url,omitempty"`
+	// The store's tagline and announcement in other languages (en, tr, de, fr, es, ar)
+	Translations map[string]StoreLookTranslationsValue `json:"translations,omitempty"`
+}
+
+// StoreLookTranslationsValue is an object of the API; see components.schemas.StoreLookTranslationsValue in
+// api/openapi/v1.yaml.
+type StoreLookTranslationsValue struct {
+	Tagline      string `json:"tagline,omitempty"`
+	Announcement string `json:"announcement,omitempty"`
 }
 
 // StoreOrder is an object of the API; see components.schemas.StoreOrder in api/openapi/v1.yaml.
@@ -4202,16 +4211,17 @@ type StoreOrder struct {
 	Address       Address          `json:"address,omitempty"`
 	Items         []StoreOrderItem `json:"items,omitempty"`
 	ShippingMinor Int64            `json:"shipping_minor,omitempty"`
-	TotalMinor    Int64            `json:"total_minor,omitempty"`
-	Currency      string           `json:"currency,omitempty"`
-	PaymentLinkID string           `json:"payment_link_id,omitempty"`
-	Carrier       string           `json:"carrier,omitempty"`
-	Tracking      string           `json:"tracking,omitempty"`
-	CreateTime    time.Time        `json:"create_time,omitempty"`
-	PaidTime      time.Time        `json:"paid_time,omitempty"`
-	ShipTime      time.Time        `json:"ship_time,omitempty"`
-	DeliverTime   time.Time        `json:"deliver_time,omitempty"`
-	CancelTime    time.Time        `json:"cancel_time,omitempty"`
+	// The price of the order, before discount_minor
+	TotalMinor    Int64     `json:"total_minor,omitempty"`
+	Currency      string    `json:"currency,omitempty"`
+	PaymentLinkID string    `json:"payment_link_id,omitempty"`
+	Carrier       string    `json:"carrier,omitempty"`
+	Tracking      string    `json:"tracking,omitempty"`
+	CreateTime    time.Time `json:"create_time,omitempty"`
+	PaidTime      time.Time `json:"paid_time,omitempty"`
+	ShipTime      time.Time `json:"ship_time,omitempty"`
+	DeliverTime   time.Time `json:"deliver_time,omitempty"`
+	CancelTime    time.Time `json:"cancel_time,omitempty"`
 	// Until when an unpaid order holds its stock; it is cancelled then
 	ExpireTime         time.Time `json:"expire_time,omitempty"`
 	TrackingURL        string    `json:"tracking_url,omitempty"`
@@ -4222,8 +4232,12 @@ type StoreOrder struct {
 	// What was refunded or is on its way back
 	RefundedMinor Int64 `json:"refunded_minor,omitempty"`
 	// One of: , requested, refunded, failed.
-	RefundState string        `json:"refund_state,omitempty"`
-	Returns     []StoreReturn `json:"returns,omitempty"`
+	RefundState string `json:"refund_state,omitempty"`
+	// What a promotion code took off total_minor; the buyer paid the difference
+	DiscountMinor Int64 `json:"discount_minor,omitempty"`
+	// Unpaid, and its buyer was shown how to pay by bank transfer
+	AwaitsTransfer bool          `json:"awaits_transfer,omitempty"`
+	Returns        []StoreReturn `json:"returns,omitempty"`
 	// The history, oldest first; empty in a list
 	Events []StoreOrderEvent `json:"events,omitempty"`
 }
@@ -4299,6 +4313,8 @@ type StoreOrderListTodo struct {
 	Send int `json:"send,omitempty"`
 	// With a return to answer or to receive (status returns)
 	Returns int `json:"returns,omitempty"`
+	// Waiting for a bank transfer (status transfer)
+	Transfers int `json:"transfers,omitempty"`
 }
 
 // StoreProductFile is an object of the API; see components.schemas.StoreProductFile in api/openapi/v1.yaml.
@@ -4343,6 +4359,18 @@ type StoreProductInput struct {
 	Options []string `json:"options,omitempty"`
 	// The choices on sale; replaced with the rest of the product, so one that is left out is no longer sold
 	Variants []StoreVariant `json:"variants,omitempty"`
+	// The names and values of the options in other languages (en, tr, de, fr, es, ar), by the word they translate:
+	// `{"en": {"words": {"Siyah": "Black"}}}`
+	OptionTranslations map[string]StoreProductInputOptionTranslationsValue `json:"option_translations,omitempty"`
+	// Which photo shows which choice: an asset of `image_asset_ids` to a value of an option (`Black`). The store
+	// shows it once the buyer picks that value, and in the cart and the order
+	ImageChoices map[string]string `json:"image_choices,omitempty"`
+}
+
+// StoreProductInputOptionTranslationsValue is an object of the API; see
+// components.schemas.StoreProductInputOptionTranslationsValue in api/openapi/v1.yaml.
+type StoreProductInputOptionTranslationsValue struct {
+	Words map[string]string `json:"words,omitempty"`
 }
 
 // StoreProductList is an object of the API; see components.schemas.StoreProductList in api/openapi/v1.yaml.
@@ -5258,6 +5286,8 @@ type GetContractStarterParams struct {
 	Locale string
 	// One of: consumer, business.
 	Audience string
+	// The text for a seller of goods (`pre_info` and `distance_sales`) rather than of a service
+	Goods *bool
 }
 
 func (p *GetContractStarterParams) values() url.Values {
@@ -5273,6 +5303,9 @@ func (p *GetContractStarterParams) values() url.Values {
 	}
 	if p.Audience != "" {
 		v.Set("audience", p.Audience)
+	}
+	if p.Goods != nil {
+		v.Set("goods", strconv.FormatBool(*p.Goods))
 	}
 	return v
 }
@@ -6332,13 +6365,17 @@ func (p *GetSubscriptionReportParams) values() url.Values {
 
 // ListStoreOrdersParams are the query parameters of ListStoreOrders.
 type ListStoreOrdersParams struct {
-	// `returns`: the orders with a return to answer or to receive. One of: pending, paid, preparing, shipped,
-	// delivered, cancelled, returned, returns.
+	// `returns`: the orders with a return to answer or to receive; `transfer`: the unpaid ones whose buyer said
+	// they would pay by bank transfer. One of: pending, paid, preparing, shipped, delivered, cancelled, returned,
+	// returns, transfer.
 	Status    string
 	PageSize  *int
 	PageToken string
 	// The customer's external id
 	Customer string
+	// Orders whose number, buyer (name, e-mail, phone), tracking number or product names have this text; accents
+	// and case do not matter
+	Search string
 }
 
 func (p *ListStoreOrdersParams) values() url.Values {
@@ -6357,6 +6394,9 @@ func (p *ListStoreOrdersParams) values() url.Values {
 	}
 	if p.Customer != "" {
 		v.Set("customer", p.Customer)
+	}
+	if p.Search != "" {
+		v.Set("search", p.Search)
 	}
 	return v
 }

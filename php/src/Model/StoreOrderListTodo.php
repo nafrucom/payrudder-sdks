@@ -18,11 +18,13 @@ final class StoreOrderListTodo implements Model
      * @param int|null $prepare
      * @param int|null $send
      * @param int|null $returns
+     * @param int|null $transfers
      */
     public function __construct(
         public readonly ?int $prepare = null,
         public readonly ?int $send = null,
         public readonly ?int $returns = null,
+        public readonly ?int $transfers = null,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final class StoreOrderListTodo implements Model
             prepare: Cast::int($data['prepare'] ?? null),
             send: Cast::int($data['send'] ?? null),
             returns: Cast::int($data['returns'] ?? null),
+            transfers: Cast::int($data['transfers'] ?? null),
         );
     }
 
@@ -46,6 +49,7 @@ final class StoreOrderListTodo implements Model
             'prepare' => $this->prepare,
             'send' => $this->send,
             'returns' => $this->returns,
+            'transfers' => $this->transfers,
         ]);
     }
 }

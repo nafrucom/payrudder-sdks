@@ -2801,7 +2801,7 @@ export class StoreResource {
   /**
    * The hosted store's settings
    *
-   * A tenant that never saved them gets the defaults (not published, no handle). The store is at `/s/{handle}` on the public address.
+   * A tenant that never saved them gets the defaults (not published, no handle). `url` is its address, `/{handle}` on the address of the stores or the seller's own domain.
    *
    * `GET /v1/store`
    */

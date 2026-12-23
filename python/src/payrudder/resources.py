@@ -572,12 +572,12 @@ class ContractsResource:
         """
         return cast("m.PreviewContractResponse", self._client._request("POST", "/v1/contracts/preview", body=body, options=options))
 
-    def get_contract_starter(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"], locale: Literal["tr", "en"], audience: Literal["consumer", "business"] | None = None, options: RequestOptions | None = None) -> m.GetContractStarterResponse:
+    def get_contract_starter(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"], locale: Literal["tr", "en"], audience: Literal["consumer", "business"] | None = None, goods: bool | None = None, options: RequestOptions | None = None) -> m.GetContractStarterResponse:
         """The starter text of an agreement in Turkish or English.
 
         ``GET /v1/contracts/starter``
         """
-        return cast("m.GetContractStarterResponse", self._client._request("GET", "/v1/contracts/starter", query={"kind": kind, "locale": locale, "audience": audience}, options=options))
+        return cast("m.GetContractStarterResponse", self._client._request("GET", "/v1/contracts/starter", query={"kind": kind, "locale": locale, "audience": audience, "goods": goods}, options=options))
 
     def get_contract_settings(self, *, options: RequestOptions | None = None) -> m.ContractSettings:
         """Which agreements are required, whether the service starts at once, and how long evidence is kept.
@@ -1283,18 +1283,18 @@ class StoreResource:
         """
         return cast("m.StoreProduct", self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
 
-    def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+    def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
         """The orders of the store.
 
         ``GET /v1/store/orders``
         """
-        return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='StoreOrderList', options=options))
+        return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer, "search": search}, response_wire='StoreOrderList', options=options))
 
-    def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
+    def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
         """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_store_orders(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
+            page = self.list_store_orders(status=status, page_size=page_size, customer=customer, search=search, options=options, page_token=token)
             yield from page.get("orders", [])
             token = page.get("next_page_token") or None
             if token is None:
@@ -3144,12 +3144,12 @@ class AsyncContractsResource:
         """
         return cast("m.PreviewContractResponse", await self._client._request("POST", "/v1/contracts/preview", body=body, options=options))
 
-    async def get_contract_starter(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"], locale: Literal["tr", "en"], audience: Literal["consumer", "business"] | None = None, options: RequestOptions | None = None) -> m.GetContractStarterResponse:
+    async def get_contract_starter(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"], locale: Literal["tr", "en"], audience: Literal["consumer", "business"] | None = None, goods: bool | None = None, options: RequestOptions | None = None) -> m.GetContractStarterResponse:
         """The starter text of an agreement in Turkish or English.
 
         ``GET /v1/contracts/starter``
         """
-        return cast("m.GetContractStarterResponse", await self._client._request("GET", "/v1/contracts/starter", query={"kind": kind, "locale": locale, "audience": audience}, options=options))
+        return cast("m.GetContractStarterResponse", await self._client._request("GET", "/v1/contracts/starter", query={"kind": kind, "locale": locale, "audience": audience, "goods": goods}, options=options))
 
     async def get_contract_settings(self, *, options: RequestOptions | None = None) -> m.ContractSettings:
         """Which agreements are required, whether the service starts at once, and how long evidence is kept.
@@ -3861,18 +3861,18 @@ class AsyncStoreResource:
         """
         return cast("m.StoreProduct", await self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
 
-    async def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+    async def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
         """The orders of the store.
 
         ``GET /v1/store/orders``
         """
-        return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='StoreOrderList', options=options))
+        return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer, "search": search}, response_wire='StoreOrderList', options=options))
 
-    async def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
+    async def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
         """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_store_orders(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
+            page = await self.list_store_orders(status=status, page_size=page_size, customer=customer, search=search, options=options, page_token=token)
             for item in page.get("orders", []):
                 yield item
             token = page.get("next_page_token") or None

@@ -35,6 +35,7 @@ final class StoreLook implements Model
      * @param string|null $seoDescription
      * @param StoreLookLanguage|string|null $language
      * @param string|null $siteUrl
+     * @param array<string,mixed>|null $translations
      */
     public function __construct(
         public readonly StoreLookTheme|string|null $theme = null,
@@ -53,6 +54,7 @@ final class StoreLook implements Model
         public readonly ?string $seoDescription = null,
         public readonly StoreLookLanguage|string|null $language = null,
         public readonly ?string $siteUrl = null,
+        public readonly ?array $translations = null,
     ) {}
 
     /**
@@ -77,6 +79,7 @@ final class StoreLook implements Model
             seoDescription: Cast::string($data['seo_description'] ?? null),
             language: Cast::enum(StoreLookLanguage::class, $data['language'] ?? null),
             siteUrl: Cast::string($data['site_url'] ?? null),
+            translations: Cast::map($data['translations'] ?? null),
         );
     }
 
@@ -102,6 +105,7 @@ final class StoreLook implements Model
             'seo_description' => $this->seoDescription,
             'language' => Cast::wire($this->language),
             'site_url' => $this->siteUrl,
+            'translations' => Cast::wireMap($this->translations),
         ]);
     }
 }
