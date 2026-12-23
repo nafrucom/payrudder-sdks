@@ -112,6 +112,7 @@ OPERATIONS: dict[str, tuple[str, str, str]] = {
     "remindDebtors": ("debts", "remind_debtors", "POST /v1/debts/reminders"),
     "listAccountBankEntries": ("debts", "list_account_bank_entries", "GET /v1/debts/bank-entries"),
     "importAccountBankStatement": ("debts", "import_account_bank_statement", "POST /v1/debts/bank-entries/import"),
+    "readAccountBankCsv": ("debts", "read_account_bank_csv", "POST /v1/debts/bank-entries/columns"),
     "assignAccountBankEntry": ("debts", "assign_account_bank_entry", "POST /v1/debts/bank-entries/{id}/assign"),
     "ignoreAccountBankEntry": ("debts", "ignore_account_bank_entry", "POST /v1/debts/bank-entries/{id}/ignore"),
     "listDebtImports": ("debts", "list_debt_imports", "GET /v1/debts/imports"),

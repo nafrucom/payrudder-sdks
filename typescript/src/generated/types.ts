@@ -544,6 +544,43 @@ export interface AuditEvent {
   create_time: string | null;
 }
 
+/**
+ * Which column of a bank's CSV is what, counted from 0. `date_column`, `amount_column`, `text_column`, `date_format`, `decimal` and one of `currency` and `currency_column` are needed. When the bank has a column for each direction, `amount_column` is the one of incoming money. Outgoing money is never imported.
+ *
+ */
+export interface BankCsvColumns {
+  date_column?: number;
+  /** Without a sign it came in, with a minus it went out */
+  amount_column?: number;
+  /** What the sender wrote */
+  text_column?: number;
+  /** The sender's name */
+  sender_column?: number;
+  /** The bank's own number of the movement. Without it no row confirms a transfer by itself; each waits for you. */
+  id_column?: number;
+  /** Says credit or debit (A/B, +/-, C/D), for a bank that writes no sign */
+  direction_column?: number;
+  currency_column?: number;
+  /** The currency of all rows, when no column says it */
+  currency?: string;
+  date_format?: "dmy" | "mdy" | "ymd";
+  /** What stands before the decimals */
+  decimal?: "," | ".";
+}
+
+export interface BankCsvRow {
+  cells: Array<string>;
+}
+
+export interface BankCsvTable {
+  headings: Array<string>;
+  /** The first five */
+  rows: Array<BankCsvRow>;
+  columns: BankCsvColumns;
+  /** Whether columns are the ones you chose for files with these headings; else they are a guess, and never have an `id_column` */
+  known: boolean;
+}
+
 export interface BankEntry {
   id: Int64;
   /** in for a credit; out for a credit the bank took back */
@@ -572,7 +609,7 @@ export interface BankEntry {
 }
 
 export interface BankStatementImportResult {
-  format: "camt053" | "mt940";
+  format: "camt053" | "mt940" | "csv";
   credits: number;
   matched: number;
   unmatched: number;
@@ -580,6 +617,8 @@ export interface BankStatementImportResult {
   duplicates: number;
   /** Credits the bank took back; each waits for you */
   reversed: number;
+  /** Rows of a CSV that have an amount and no date that can be read: totals, or movements to look at */
+  skipped: number;
 }
 
 export interface BankTransferInstructions {
@@ -2594,6 +2633,7 @@ export interface GrantCustomerCouponResponse {
 export interface ImportAccountBankStatementRequest {
   /** The file in base64 */
   content: string;
+  columns?: BankCsvColumns;
 }
 
 export interface IncomingEvent {
@@ -4077,6 +4117,11 @@ export type QuotaMode = "QUOTA_MODE_UNSPECIFIED" | "QUOTA_MODE_HARD" | "QUOTA_MO
 
 /** What a limit counts over, in the tenant's time zone. Unspecified is the month (the billing period). A year is the calendar year (twelve billing periods); a lifetime limit never starts again. */
 export type QuotaWindow = "QUOTA_WINDOW_UNSPECIFIED" | "QUOTA_WINDOW_MONTH" | "QUOTA_WINDOW_HOUR" | "QUOTA_WINDOW_DAY" | "QUOTA_WINDOW_WEEK" | "QUOTA_WINDOW_YEAR" | "QUOTA_WINDOW_LIFETIME";
+
+export interface ReadAccountBankCsvRequest {
+  /** The file in base64 */
+  content: string;
+}
 
 export interface ReceiveStoreReturnRequest {
   /** Zero or more, at most what is left of the payment */

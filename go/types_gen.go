@@ -575,6 +575,47 @@ type AuditEvent struct {
 	CreateTime *time.Time `json:"create_time"`
 }
 
+// BankCsvColumns: Which column of a bank's CSV is what, counted from 0. `date_column`, `amount_column`,
+// `text_column`, `date_format`, `decimal` and one of `currency` and `currency_column` are needed. When the bank
+// has a column for each direction, `amount_column` is the one of incoming money. Outgoing money is never
+// imported.
+type BankCsvColumns struct {
+	DateColumn *int `json:"date_column,omitempty"`
+	// Without a sign it came in, with a minus it went out
+	AmountColumn *int `json:"amount_column,omitempty"`
+	// What the sender wrote
+	TextColumn *int `json:"text_column,omitempty"`
+	// The sender's name
+	SenderColumn *int `json:"sender_column,omitempty"`
+	// The bank's own number of the movement. Without it no row confirms a transfer by itself; each waits for you.
+	IDColumn *int `json:"id_column,omitempty"`
+	// Says credit or debit (A/B, +/-, C/D), for a bank that writes no sign
+	DirectionColumn *int `json:"direction_column,omitempty"`
+	CurrencyColumn  *int `json:"currency_column,omitempty"`
+	// The currency of all rows, when no column says it
+	Currency string `json:"currency,omitempty"`
+	// One of: dmy, mdy, ymd.
+	DateFormat string `json:"date_format,omitempty"`
+	// What stands before the decimals. One of: ,, ..
+	Decimal string `json:"decimal,omitempty"`
+}
+
+// BankCsvRow is an object of the API; see components.schemas.BankCsvRow in api/openapi/v1.yaml.
+type BankCsvRow struct {
+	Cells []string `json:"cells"`
+}
+
+// BankCsvTable is an object of the API; see components.schemas.BankCsvTable in api/openapi/v1.yaml.
+type BankCsvTable struct {
+	Headings []string `json:"headings"`
+	// The first five
+	Rows    []BankCsvRow   `json:"rows"`
+	Columns BankCsvColumns `json:"columns"`
+	// Whether columns are the ones you chose for files with these headings; else they are a guess, and never have
+	// an `id_column`
+	Known bool `json:"known"`
+}
+
 // BankEntry is an object of the API; see components.schemas.BankEntry in api/openapi/v1.yaml.
 type BankEntry struct {
 	ID Int64 `json:"id"`
@@ -610,7 +651,7 @@ type BankEntry struct {
 // BankStatementImportResult is an object of the API; see components.schemas.BankStatementImportResult in
 // api/openapi/v1.yaml.
 type BankStatementImportResult struct {
-	// One of: camt053, mt940.
+	// One of: camt053, mt940, csv.
 	Format    string `json:"format"`
 	Credits   int    `json:"credits"`
 	Matched   int    `json:"matched"`
@@ -619,6 +660,8 @@ type BankStatementImportResult struct {
 	Duplicates int `json:"duplicates"`
 	// Credits the bank took back; each waits for you
 	Reversed int `json:"reversed"`
+	// Rows of a CSV that have an amount and no date that can be read: totals, or movements to look at
+	Skipped int `json:"skipped"`
 }
 
 // BankTransferInstructions is an object of the API; see components.schemas.BankTransferInstructions in
@@ -2559,7 +2602,8 @@ type GrantCustomerCouponResponse struct {
 // ImportAccountBankStatementRequest is the request body of ImportAccountBankStatement.
 type ImportAccountBankStatementRequest struct {
 	// The file in base64
-	Content string `json:"content"`
+	Content string          `json:"content"`
+	Columns *BankCsvColumns `json:"columns,omitempty"`
 }
 
 // IncomingEvent is an object of the API; see components.schemas.IncomingEvent in api/openapi/v1.yaml.
@@ -3743,6 +3787,12 @@ type PublishPlanVersionRequest struct {
 	// Whether the fees and prices have the tax in them. Left out: what the app chose (PUT /v1/tax-rates). It cannot
 	// change later: publish a new version. One of: inclusive, exclusive.
 	TaxBehavior string `json:"tax_behavior,omitempty"`
+}
+
+// ReadAccountBankCsvRequest is the request body of ReadAccountBankCsv.
+type ReadAccountBankCsvRequest struct {
+	// The file in base64
+	Content string `json:"content"`
 }
 
 // ReceiveStoreReturnRequest is the request body of ReceiveStoreReturn.

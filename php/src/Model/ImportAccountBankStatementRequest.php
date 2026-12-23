@@ -16,9 +16,11 @@ final class ImportAccountBankStatementRequest implements RequestBody
 {
     /**
      * @param string $content
+     * @param BankCsvColumns|null $columns
      */
     public function __construct(
         public readonly string $content,
+        public readonly ?BankCsvColumns $columns = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ImportAccountBankStatementRequest implements RequestBody
     {
         return Cast::compact([
             'content' => $this->content,
+            'columns' => Cast::wire($this->columns),
         ]);
     }
 }

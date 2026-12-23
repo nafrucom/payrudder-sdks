@@ -25,6 +25,7 @@ import type {
   AssignBankEntryRequest,
   AttributeCustomerRequest,
   AttributeCustomerResponse,
+  BankCsvTable,
   BankEntry,
   BankStatementImportResult,
   BillingRun,
@@ -268,6 +269,7 @@ import type {
   PromotionQuoteRequestParams,
   PublishContractVersionRequest,
   PublishPlanVersionRequestParams,
+  ReadAccountBankCsvRequest,
   ReceiveStoreReturnRequest,
   RecordAccountPaymentRequest,
   RecordContractAcceptanceRequest,
@@ -1827,12 +1829,23 @@ export class DebtsResource {
   /**
    * Upload a bank statement
    *
-   * A CAMT.053 or MT940 file, as most banks export them, at most 3.5 MiB. Every credit is taken once, however often the file is sent. One whose text has the payment reference of an awaited transfer confirms it; one whose text has the number or the reference of a debt, or the customer's number, is recorded as that customer's payment. The others stay unmatched until you assign or ignore them.
+   * A CAMT.053 or MT940 file, as most banks export them, or a CSV, at most 3.5 MiB. Every bank has a CSV of its own, so the first one needs `columns` (see readAccountBankCsv); they are remembered for files with the same row of headings, and `payments.bank_entries.columns_needed` says that they are not known yet. Every credit is taken once, however often the file is sent. One whose text has the payment reference of an awaited transfer confirms it; one whose text has the number or the reference of a debt, or the customer's number, is recorded as that customer's payment. The others stay unmatched until you assign or ignore them.
    *
    * `POST /v1/debts/bank-entries/import`
    */
   importAccountBankStatement(body: ImportAccountBankStatementRequest, options?: RequestOptions): Promise<BankStatementImportResult> {
     return this.t.request<BankStatementImportResult>({ method: "POST", path: `/v1/debts/bank-entries/import`, body, bodyKind: "json", response: "json" }, options);
+  }
+
+  /**
+   * See the columns of a bank's CSV
+   *
+   * The headings and first rows of the file, and how it would be read. Nothing is imported. Correct `columns` and send them with the file to importAccountBankStatement.
+   *
+   * `POST /v1/debts/bank-entries/columns`
+   */
+  readAccountBankCsv(body: ReadAccountBankCsvRequest, options?: RequestOptions): Promise<BankCsvTable> {
+    return this.t.request<BankCsvTable>({ method: "POST", path: `/v1/debts/bank-entries/columns`, body, bodyKind: "json", response: "json" }, options);
   }
 
   /**

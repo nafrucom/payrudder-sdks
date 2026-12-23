@@ -11,6 +11,7 @@ use Payrudder\Exception\PayrudderException;
 use Payrudder\Internal\AbstractResource;
 use Payrudder\Internal\Cast;
 use Payrudder\Model\AssignBankEntryRequest;
+use Payrudder\Model\BankCsvTable;
 use Payrudder\Model\BankEntry;
 use Payrudder\Model\BankStatementImportResult;
 use Payrudder\Model\CollectionSettings;
@@ -24,6 +25,7 @@ use Payrudder\Model\Debtor;
 use Payrudder\Model\ImportAccountBankStatementRequest;
 use Payrudder\Model\ListBankEntriesResponse;
 use Payrudder\Model\ListDebtorsResponse;
+use Payrudder\Model\ReadAccountBankCsvRequest;
 use Payrudder\Model\RemindDebtorsRequest;
 use Payrudder\Model\RemindDebtorsResponse;
 use Payrudder\RequestOptions;
@@ -168,6 +170,19 @@ final class DebtsResource extends AbstractResource
     public function importAccountBankStatement(ImportAccountBankStatementRequest|array $body, ?RequestOptions $options = null): BankStatementImportResult
     {
         return BankStatementImportResult::fromArray($this->call('POST', '/v1/debts/bank-entries/import', [], Cast::body($body), $options));
+    }
+
+    /**
+     * See the columns of a bank's CSV (POST /v1/debts/bank-entries/columns).
+     *
+     * @param ReadAccountBankCsvRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function readAccountBankCsv(ReadAccountBankCsvRequest|array $body, ?RequestOptions $options = null): BankCsvTable
+    {
+        return BankCsvTable::fromArray($this->call('POST', '/v1/debts/bank-entries/columns', [], Cast::body($body), $options));
     }
 
     /**

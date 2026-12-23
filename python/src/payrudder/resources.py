@@ -1116,6 +1116,13 @@ class DebtsResource:
         """
         return cast("m.BankStatementImportResult", self._client._request("POST", "/v1/debts/bank-entries/import", body=body, options=options))
 
+    def read_account_bank_csv(self, body: m.ReadAccountBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
+        """See the columns of a bank's CSV.
+
+        ``POST /v1/debts/bank-entries/columns``
+        """
+        return cast("m.BankCsvTable", self._client._request("POST", "/v1/debts/bank-entries/columns", body=body, options=options))
+
     def assign_account_bank_entry(self, id: str, body: m.AssignBankEntryRequest, *, options: RequestOptions | None = None) -> m.BankEntry:
         """Say whose money an unmatched credit is.
 
@@ -3691,6 +3698,13 @@ class AsyncDebtsResource:
         ``POST /v1/debts/bank-entries/import``
         """
         return cast("m.BankStatementImportResult", await self._client._request("POST", "/v1/debts/bank-entries/import", body=body, options=options))
+
+    async def read_account_bank_csv(self, body: m.ReadAccountBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
+        """See the columns of a bank's CSV.
+
+        ``POST /v1/debts/bank-entries/columns``
+        """
+        return cast("m.BankCsvTable", await self._client._request("POST", "/v1/debts/bank-entries/columns", body=body, options=options))
 
     async def assign_account_bank_entry(self, id: str, body: m.AssignBankEntryRequest, *, options: RequestOptions | None = None) -> m.BankEntry:
         """Say whose money an unmatched credit is.

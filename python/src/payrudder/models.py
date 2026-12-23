@@ -1562,17 +1562,51 @@ class ListBankEntriesResponse(TypedDict):
     entries: list[BankEntry]
 
 
-class ImportAccountBankStatementRequest(TypedDict):
+class BankCsvColumns(TypedDict, total=False):
+    """Which column of a bank's CSV is what, counted from 0. `date_column`, `amount_column`, `text_column`, `date_format`, `decimal` and one of `currency` and `currency_column` are needed. When the bank has a column for each direction, `amount_column` is the one of incoming money. Outgoing money is never imported."""
+    date_column: int
+    amount_column: int
+    text_column: int
+    sender_column: int
+    id_column: int
+    direction_column: int
+    currency_column: int
+    currency: str
+    date_format: Literal["dmy", "mdy", "ymd"]
+    decimal: Literal[",", "."]
+
+
+class _ImportAccountBankStatementRequestRequired(TypedDict):
     content: str
 
 
+class ImportAccountBankStatementRequest(_ImportAccountBankStatementRequestRequired, total=False):
+    columns: BankCsvColumns
+
+
 class BankStatementImportResult(TypedDict):
-    format: Literal["camt053", "mt940"]
+    format: Literal["camt053", "mt940", "csv"]
     credits: int
     matched: int
     unmatched: int
     duplicates: int
     reversed: int
+    skipped: int
+
+
+class ReadAccountBankCsvRequest(TypedDict):
+    content: str
+
+
+class BankCsvRow(TypedDict):
+    cells: list[str]
+
+
+class BankCsvTable(TypedDict):
+    headings: list[str]
+    rows: list[BankCsvRow]
+    columns: BankCsvColumns
+    known: bool
 
 
 class AssignBankEntryRequest(TypedDict, total=False):

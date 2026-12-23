@@ -2231,12 +2231,30 @@ func (s *DebtsService) ListAccountBankEntries(ctx context.Context, params *ListA
 	return &out, nil
 }
 
+// ReadAccountBankCsv: See the columns of a bank's CSV (POST /v1/debts/bank-entries/columns).
+//
+// The headings and first rows of the file, and how it would be read. Nothing is imported. Correct `columns` and
+// send them with the file to importAccountBankStatement.
+func (s *DebtsService) ReadAccountBankCsv(ctx context.Context, req *ReadAccountBankCsvRequest, opts ...RequestOption) (*BankCsvTable, error) {
+	if req == nil {
+		req = &ReadAccountBankCsvRequest{}
+	}
+	var body any = req
+	var out BankCsvTable
+	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/debts/bank-entries/columns", query: nil, body: body}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // ImportAccountBankStatement: Upload a bank statement (POST /v1/debts/bank-entries/import).
 //
-// A CAMT.053 or MT940 file, as most banks export them, at most 3.5 MiB. Every credit is taken once, however
-// often the file is sent. One whose text has the payment reference of an awaited transfer confirms it; one
-// whose text has the number or the reference of a debt, or the customer's number, is recorded as that
-// customer's payment. The others stay unmatched until you assign or ignore them.
+// A CAMT.053 or MT940 file, as most banks export them, or a CSV, at most 3.5 MiB. Every bank has a CSV of its
+// own, so the first one needs `columns` (see readAccountBankCsv); they are remembered for files with the same
+// row of headings, and `payments.bank_entries.columns_needed` says that they are not known yet. Every credit is
+// taken once, however often the file is sent. One whose text has the payment reference of an awaited transfer
+// confirms it; one whose text has the number or the reference of a debt, or the customer's number, is recorded
+// as that customer's payment. The others stay unmatched until you assign or ignore them.
 func (s *DebtsService) ImportAccountBankStatement(ctx context.Context, req *ImportAccountBankStatementRequest, opts ...RequestOption) (*BankStatementImportResult, error) {
 	if req == nil {
 		req = &ImportAccountBankStatementRequest{}
