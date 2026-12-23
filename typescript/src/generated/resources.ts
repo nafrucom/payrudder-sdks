@@ -3072,7 +3072,7 @@ export class SubscriptionsResource {
   /**
    * End a subscription (now, or at end_time)
    *
-   * With credit_unused=true the fee paid in advance for the rest of the current period is credited to the customer's balance (for a subscription billed in advance that Payrudder runs, ended now, without a coupon). The response is always {subscription, credited_minor}; credited_minor is "0" when nothing was credited.
+   * With credit_unused=true the fee paid in advance for the rest of the current period is credited to the customer's balance (for a subscription billed in advance that Payrudder runs, ended now; from what was paid, after a coupon). The response is always {subscription, credited_minor}; credited_minor is "0" when nothing was credited.
    *
    * `DELETE /v1/subscriptions/{id}`
    */

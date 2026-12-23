@@ -4101,8 +4101,9 @@ func (s *SubscriptionsService) CreateSubscription(ctx context.Context, req *Crea
 // CancelSubscription: End a subscription (now, or at end_time) (DELETE /v1/subscriptions/{id}).
 //
 // With credit_unused=true the fee paid in advance for the rest of the current period is credited to the
-// customer's balance (for a subscription billed in advance that Payrudder runs, ended now, without a coupon).
-// The response is always {subscription, credited_minor}; credited_minor is "0" when nothing was credited.
+// customer's balance (for a subscription billed in advance that Payrudder runs, ended now; from what was paid,
+// after a coupon). The response is always {subscription, credited_minor}; credited_minor is "0" when nothing
+// was credited.
 func (s *SubscriptionsService) CancelSubscription(ctx context.Context, id string, params *CancelSubscriptionParams, opts ...RequestOption) (*CancelSubscriptionResponse, error) {
 	var out CancelSubscriptionResponse
 	if err := s.c.do(ctx, requestSpec{method: http.MethodDelete, path: "/v1/subscriptions/" + url.PathEscape(id), query: params.values(), body: nil}, &out, opts); err != nil {
