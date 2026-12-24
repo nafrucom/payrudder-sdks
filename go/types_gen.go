@@ -901,6 +901,22 @@ type ClearInvoiceLogoResponse struct {
 	InvoiceLogoAssetID string `json:"invoice_logo_asset_id"`
 }
 
+// CollectionReportRow is an object of the API; see components.schemas.CollectionReportRow in
+// api/openapi/v1.yaml.
+type CollectionReportRow struct {
+	// YYYY-MM
+	Period   string `json:"period,omitempty"`
+	Currency string `json:"currency,omitempty"`
+	// The payments of the month, whatever they paid; what was given back is not taken off
+	CollectedMinor Int64  `json:"collected_minor,omitempty"`
+	Payments       string `json:"payments,omitempty"`
+	// The debts and invoices due in the month; one without a due date was due on the day it was issued
+	DueMinor Int64 `json:"due_minor,omitempty"`
+	// What of due_minor is still owed today
+	OpenMinor    Int64 `json:"open_minor,omitempty"`
+	OverdueMinor Int64 `json:"overdue_minor,omitempty"`
+}
+
 // CollectionSettings is an object of the API; see components.schemas.CollectionSettings in api/openapi/v1.yaml.
 type CollectionSettings struct {
 	// Customers may pay a part of their balance on their page
@@ -2430,6 +2446,11 @@ type GetAnalyticsUsageResponse struct {
 	Points        []GetAnalyticsUsagePoint `json:"points"`
 }
 
+// GetCollectionReportResponse is the response of GetCollectionReport.
+type GetCollectionReportResponse struct {
+	Rows []CollectionReportRow `json:"rows,omitempty"`
+}
+
 // GetContractRequirementsResponse is the response of GetContractRequirements.
 type GetContractRequirementsResponse struct {
 	// The seller requires agreements at all.
@@ -3135,11 +3156,13 @@ type Offer struct {
 	Phone              string      `json:"phone,omitempty"`
 	Locale             string      `json:"locale,omitempty"`
 	Items              []OfferItem `json:"items,omitempty"`
-	Note               string      `json:"note,omitempty"`
-	Currency           string      `json:"currency,omitempty"`
-	TotalMinor         Int64       `json:"total_minor,omitempty"`
-	DepositMinor       Int64       `json:"deposit_minor,omitempty"`
-	DepositBps         int         `json:"deposit_bps,omitempty"`
+	// One of: inclusive, exclusive.
+	TaxBehavior  string `json:"tax_behavior,omitempty"`
+	Note         string `json:"note,omitempty"`
+	Currency     string `json:"currency,omitempty"`
+	TotalMinor   Int64  `json:"total_minor,omitempty"`
+	DepositMinor Int64  `json:"deposit_minor,omitempty"`
+	DepositBps   int    `json:"deposit_bps,omitempty"`
 	// One of: , completion, date.
 	RestDue    string `json:"rest_due,omitempty"`
 	RestDueOn  string `json:"rest_due_on,omitempty"`
@@ -3203,9 +3226,9 @@ type OfferItem struct {
 	Name string `json:"name"`
 	// 1 or more
 	Quantity string `json:"quantity"`
-	// With the VAT inside
+	// With the VAT inside, or without it when tax_behavior is exclusive
 	UnitAmountMinor Int64 `json:"unit_amount_minor"`
-	// 2000 is 20 %. A line without VAT is not supported
+	// 2000 is 20 %, 0 is no VAT
 	VATRateBps int `json:"vat_rate_bps"`
 }
 
@@ -3244,7 +3267,10 @@ type OfferTerms struct {
 	// fr, es, ar.
 	Locale string      `json:"locale,omitempty"`
 	Items  []OfferItem `json:"items"`
-	Note   string      `json:"note,omitempty"`
+	// Whether the prices have the VAT in them (inclusive, the default) or it comes on top (exclusive). One of: ,
+	// inclusive, exclusive.
+	TaxBehavior string `json:"tax_behavior,omitempty"`
+	Note        string `json:"note,omitempty"`
 	// The last day it can be accepted on (YYYY-MM-DD, your time zone), at most a year from now; 14 days from now
 	// when left out
 	ValidUntil string `json:"valid_until,omitempty"`
@@ -3325,7 +3351,8 @@ type PaymentLink struct {
 	ID string `json:"id"`
 	// One of: invoice, adhoc, credit_pack.
 	Kind string `json:"kind"`
-	// paid: a single-use link that was paid. One of: active, paid, expired, revoked.
+	// paid: a single-use link that was paid, or a link to an invoice that is paid. One of: active, paid, expired,
+	// revoked.
 	Status string `json:"status"`
 	// kind credit_pack: the pack sold
 	PackID string `json:"pack_id"`
@@ -4573,6 +4600,13 @@ type Subscription struct {
 	TaxBehavior string `json:"tax_behavior,omitempty"`
 	// The add-ons it has, sold beside the plan (POST /v1/subscriptions/{id}/addons)
 	Addons []SubscriptionAddon `json:"addons,omitempty"`
+	// Only in GET /v1/subscriptions/{id}: when the next period is invoiced. Null when nothing is: it ended, ends
+	// with its period, is paused, is run by a provider or is billed in arrears
+	NextRenewalTime *time.Time `json:"next_renewal_time,omitempty"`
+	// Only in GET /v1/subscriptions/{id}: what one period costs in `currency`, with its seats, coupon and add-ons,
+	// without usage and without tax that is added. Left out when the plan has no fixed fee for its interval and
+	// currency
+	PriceMinor Int64 `json:"price_minor,omitempty"`
 	// In GET /v1/subscriptions and GET /v1/subscriptions/{id}: where the subscription stands with its payments, as
 	// getCustomerAccess decides it (a block of the customer aside). awaiting_payment: the first payment is not
 	// made, no access. past_due: a renewal is not paid yet and access goes on (dunning retries it, or the tenant's
@@ -6349,6 +6383,28 @@ func (p *ListRejectedEventsParams) values() url.Values {
 	return v
 }
 
+// GetCollectionReportParams are the query parameters of GetCollectionReport.
+type GetCollectionReportParams struct {
+	// First month, YYYY-MM
+	From string
+	// Last month, YYYY-MM
+	To string
+}
+
+func (p *GetCollectionReportParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	if p.From != "" {
+		v.Set("from", p.From)
+	}
+	if p.To != "" {
+		v.Set("to", p.To)
+	}
+	return v
+}
+
 // GetDunningReportParams are the query parameters of GetDunningReport.
 type GetDunningReportParams struct {
 	Limit *int
@@ -6487,6 +6543,9 @@ type ListSubscriptionsParams struct {
 	Interval    string
 	StartedFrom *time.Time
 	StartedTo   *time.Time
+	// true leaves out a subscription that ended because a change of plan put another in its place, unless `search`
+	// is its id
+	HideReplaced *bool
 }
 
 func (p *ListSubscriptionsParams) values() url.Values {
@@ -6523,6 +6582,9 @@ func (p *ListSubscriptionsParams) values() url.Values {
 	}
 	if p.StartedTo != nil {
 		v.Set("started_to", p.StartedTo.UTC().Format(time.RFC3339Nano))
+	}
+	if p.HideReplaced != nil {
+		v.Set("hide_replaced", strconv.FormatBool(*p.HideReplaced))
 	}
 	return v
 }

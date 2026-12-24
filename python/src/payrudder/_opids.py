@@ -207,6 +207,7 @@ OPERATIONS: dict[str, tuple[str, str, str]] = {
     "attributeCustomer": ("customers", "attribute_customer", "POST /v1/customers/{external_id}/referral"),
     "cancelScheduledChange": ("subscriptions", "cancel_scheduled_change", "DELETE /v1/subscriptions/{id}/scheduled-change"),
     "getRevenueReport": ("reports", "get_revenue_report", "GET /v1/reports/revenue"),
+    "getCollectionReport": ("reports", "get_collection_report", "GET /v1/reports/collections"),
     "getDunningReport": ("reports", "get_dunning_report", "GET /v1/reports/dunning"),
     "getSubscriptionReport": ("reports", "get_subscription_report", "GET /v1/reports/subscriptions"),
     "getRoutingRules": ("routing_rules", "get_routing_rules", "GET /v1/routing-rules"),

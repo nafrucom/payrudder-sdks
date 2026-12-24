@@ -13,6 +13,7 @@ The four SDKs and the command line share one version number and are released tog
 - `direction` and `reversed_at` on bank entries and `reversed` on the result of a statement import: credits the bank took back.
 - `also_paid` on the bank transfer of an invoice: payments of the same invoice another way.
 - On store products `image_choices` (the photo of a choice) and `option_translations`; on the store's look `translations`; on store orders `discount_minor` and `awaits_transfer`; a `search` on the list of store orders and its status `transfer`.
+- On a subscription read by its id `next_renewal_time` and `price_minor` (what one period costs); `hide_replaced` on the list of subscriptions leaves out the ones a plan change ended.
 
 ## [0.2.2] - 2026-11-24
 

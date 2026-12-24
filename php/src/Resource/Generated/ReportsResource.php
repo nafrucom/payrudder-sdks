@@ -8,6 +8,7 @@ namespace Payrudder\Resource\Generated;
 
 use Payrudder\Exception\PayrudderException;
 use Payrudder\Internal\AbstractResource;
+use Payrudder\Model\GetCollectionReportResponse;
 use Payrudder\Model\GetDunningReportResponse;
 use Payrudder\Model\GetRevenueReportResponse;
 use Payrudder\Model\GetSubscriptionReportResponse;
@@ -31,6 +32,20 @@ final class ReportsResource extends AbstractResource
     public function getRevenueReport(?string $from = null, ?string $to = null, ?string $groupBy = null, ?RequestOptions $options = null): GetRevenueReportResponse
     {
         return GetRevenueReportResponse::fromArray($this->call('GET', '/v1/reports/revenue', ['from' => $from, 'to' => $to, 'group_by' => $groupBy], null, $options));
+    }
+
+    /**
+     * What came in and what is still owed, month by month (GET /v1/reports/collections).
+     *
+     * @param string|null $from
+     * @param string|null $to
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getCollectionReport(?string $from = null, ?string $to = null, ?RequestOptions $options = null): GetCollectionReportResponse
+    {
+        return GetCollectionReportResponse::fromArray($this->call('GET', '/v1/reports/collections', ['from' => $from, 'to' => $to], null, $options));
     }
 
     /**

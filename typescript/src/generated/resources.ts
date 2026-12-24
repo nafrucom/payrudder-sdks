@@ -130,6 +130,8 @@ import type {
   GetAffiliateFunnelQuery,
   GetAnalyticsUsageQuery,
   GetAnalyticsUsageResponse,
+  GetCollectionReportQuery,
+  GetCollectionReportResponse,
   GetCollectionTotalsQuery,
   GetContractRequirementsQuery,
   GetContractRequirementsResponse,
@@ -2709,6 +2711,17 @@ export class ReportsResource {
   }
 
   /**
+   * What came in and what is still owed, month by month
+   *
+   * Per month in the app's time zone and per currency, the newest month first. `collected_minor` is the money that came in during the month, whatever it paid; `due_minor` is what became due in it, and `open_minor` and `overdue_minor` are what of that is still owed and overdue today.
+   *
+   * `GET /v1/reports/collections`
+   */
+  getCollectionReport(query?: GetCollectionReportQuery, options?: RequestOptions): Promise<GetCollectionReportResponse> {
+    return this.t.request<GetCollectionReportResponse>({ method: "GET", path: `/v1/reports/collections`, query, response: "json" }, options);
+  }
+
+  /**
    * Invoices whose payment has not gone through (declined and retrying, outcome unknown, given up)
    *
    * `GET /v1/reports/dunning`
@@ -3056,7 +3069,7 @@ export class SubscriptionsResource {
   /**
    * Subscriptions, newest first (or searched, narrowed and sorted)
    *
-   * With `search`, `sort`, `state`, `currency`, `interval`, `started_from` or `started_to` the list is searched, narrowed and sorted on the server: it pages by position and reports `total`.
+   * With `search`, `sort`, `state`, `currency`, `interval`, `started_from`, `started_to` or `hide_replaced` the list is searched, narrowed and sorted on the server: it pages by position and reports `total`.
    *
    * `GET /v1/subscriptions`
    */

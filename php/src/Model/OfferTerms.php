@@ -9,6 +9,7 @@ namespace Payrudder\Model;
 use Payrudder\Contract\RequestBody;
 use Payrudder\Enum\OfferTermsLocale;
 use Payrudder\Enum\OfferTermsRestDue;
+use Payrudder\Enum\OfferTermsTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -23,6 +24,7 @@ final class OfferTerms implements RequestBody
      * @param string|null $email
      * @param string|null $phone
      * @param OfferTermsLocale|string|null $locale
+     * @param OfferTermsTaxBehavior|string|null $taxBehavior
      * @param string|null $note
      * @param string|null $validUntil
      * @param int|null $depositMinor
@@ -37,6 +39,7 @@ final class OfferTerms implements RequestBody
         public readonly ?string $email = null,
         public readonly ?string $phone = null,
         public readonly OfferTermsLocale|string|null $locale = null,
+        public readonly OfferTermsTaxBehavior|string|null $taxBehavior = null,
         public readonly ?string $note = null,
         public readonly ?string $validUntil = null,
         public readonly ?int $depositMinor = null,
@@ -57,6 +60,7 @@ final class OfferTerms implements RequestBody
             'email' => $this->email,
             'phone' => $this->phone,
             'locale' => Cast::wire($this->locale),
+            'tax_behavior' => Cast::wire($this->taxBehavior),
             'note' => $this->note,
             'valid_until' => $this->validUntil,
             'deposit_minor' => Cast::int64($this->depositMinor),

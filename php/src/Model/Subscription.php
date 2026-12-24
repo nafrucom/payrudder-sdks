@@ -48,6 +48,8 @@ final class Subscription implements Model
      * @param bool|null $planInternal
      * @param SubscriptionTaxBehavior|string|null $taxBehavior
      * @param list<SubscriptionAddon>|null $addons
+     * @param string|null $nextRenewalTime
+     * @param int|null $priceMinor
      * @param SubscriptionAccessState|string|null $accessState
      */
     public function __construct(
@@ -78,6 +80,8 @@ final class Subscription implements Model
         public readonly ?bool $planInternal = null,
         public readonly SubscriptionTaxBehavior|string|null $taxBehavior = null,
         public readonly ?array $addons = null,
+        public readonly ?string $nextRenewalTime = null,
+        public readonly ?int $priceMinor = null,
         public readonly SubscriptionAccessState|string|null $accessState = null,
     ) {}
 
@@ -114,6 +118,8 @@ final class Subscription implements Model
             planInternal: Cast::bool($data['plan_internal'] ?? null),
             taxBehavior: Cast::enum(SubscriptionTaxBehavior::class, $data['tax_behavior'] ?? null),
             addons: Cast::models(SubscriptionAddon::class, $data['addons'] ?? null),
+            nextRenewalTime: Cast::string($data['next_renewal_time'] ?? null),
+            priceMinor: Cast::int($data['price_minor'] ?? null),
             accessState: Cast::enum(SubscriptionAccessState::class, $data['access_state'] ?? null),
         );
     }
@@ -151,6 +157,8 @@ final class Subscription implements Model
             'plan_internal' => $this->planInternal,
             'tax_behavior' => Cast::wire($this->taxBehavior),
             'addons' => Cast::wire($this->addons),
+            'next_renewal_time' => $this->nextRenewalTime,
+            'price_minor' => Cast::int64($this->priceMinor),
             'access_state' => Cast::wire($this->accessState),
         ]);
     }

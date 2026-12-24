@@ -145,6 +145,13 @@ MODELS: dict[str, dict[str, Any]] = {
         'subscription': ('model', 'Subscription'),
         'quote': ('model', 'ChangeQuote'),
     },
+    'CollectionReportRow': {
+        'collected_minor': ('int',),
+        'payments': ('int',),
+        'due_minor': ('int',),
+        'open_minor': ('int',),
+        'overdue_minor': ('int',),
+    },
     'CollectionTotals': {
         'open_minor': ('int',),
         'overdue_minor': ('int',),
@@ -333,6 +340,9 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     'GetAnalyticsUsageResponse': {
         'points': ('list', ('model', 'GetAnalyticsUsagePoint')),
+    },
+    'GetCollectionReportResponse': {
+        'rows': ('list', ('model', 'CollectionReportRow')),
     },
     'GetCustomerUsageResponse': {
         'usage': ('list', ('model', 'GetCustomerUsageUsage')),
@@ -693,6 +703,7 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     'Subscription': {
         'addons': ('list', ('model', 'SubscriptionAddon')),
+        'price_minor': ('int',),
     },
     'SubscriptionAddon': {
         'unit_price_minor': ('int',),

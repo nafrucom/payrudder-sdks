@@ -792,18 +792,18 @@ class SubscriptionsResource:
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
+    def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
         """Subscriptions, newest first (or searched, narrowed and sorted).
 
         ``GET /v1/subscriptions``
         """
-        return cast("m.ListSubscriptionsResponse", self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to}, response_wire='ListSubscriptionsResponse', options=options))
+        return cast("m.ListSubscriptionsResponse", self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced}, response_wire='ListSubscriptionsResponse', options=options))
 
-    def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, options: RequestOptions | None = None) -> Iterator[m.Subscription]:
+    def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> Iterator[m.Subscription]:
         """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, options=options, page_token=token)
+            page = self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, options=options, page_token=token)
             yield from page.get("subscriptions", [])
             token = page.get("next_page_token") or None
             if token is None:
@@ -1907,6 +1907,13 @@ class ReportsResource:
         ``GET /v1/reports/revenue``
         """
         return cast("m.GetRevenueReportResponse", self._client._request("GET", "/v1/reports/revenue", query={"from": from_, "to": to, "group_by": group_by}, response_wire='GetRevenueReportResponse', options=options))
+
+    def get_collection_report(self, *, from_: str | None = None, to: str | None = None, options: RequestOptions | None = None) -> m.GetCollectionReportResponse:
+        """What came in and what is still owed, month by month.
+
+        ``GET /v1/reports/collections``
+        """
+        return cast("m.GetCollectionReportResponse", self._client._request("GET", "/v1/reports/collections", query={"from": from_, "to": to}, response_wire='GetCollectionReportResponse', options=options))
 
     def get_dunning_report(self, *, limit: int | None = None, options: RequestOptions | None = None) -> m.GetDunningReportResponse:
         """Invoices whose payment has not gone through (declined and retrying, outcome unknown, given up).
@@ -3372,18 +3379,18 @@ class AsyncSubscriptionsResource:
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
+    async def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
         """Subscriptions, newest first (or searched, narrowed and sorted).
 
         ``GET /v1/subscriptions``
         """
-        return cast("m.ListSubscriptionsResponse", await self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to}, response_wire='ListSubscriptionsResponse', options=options))
+        return cast("m.ListSubscriptionsResponse", await self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced}, response_wire='ListSubscriptionsResponse', options=options))
 
-    async def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Subscription]:
+    async def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Subscription]:
         """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, options=options, page_token=token)
+            page = await self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, options=options, page_token=token)
             for item in page.get("subscriptions", []):
                 yield item
             token = page.get("next_page_token") or None
@@ -4502,6 +4509,13 @@ class AsyncReportsResource:
         ``GET /v1/reports/revenue``
         """
         return cast("m.GetRevenueReportResponse", await self._client._request("GET", "/v1/reports/revenue", query={"from": from_, "to": to, "group_by": group_by}, response_wire='GetRevenueReportResponse', options=options))
+
+    async def get_collection_report(self, *, from_: str | None = None, to: str | None = None, options: RequestOptions | None = None) -> m.GetCollectionReportResponse:
+        """What came in and what is still owed, month by month.
+
+        ``GET /v1/reports/collections``
+        """
+        return cast("m.GetCollectionReportResponse", await self._client._request("GET", "/v1/reports/collections", query={"from": from_, "to": to}, response_wire='GetCollectionReportResponse', options=options))
 
     async def get_dunning_report(self, *, limit: int | None = None, options: RequestOptions | None = None) -> m.GetDunningReportResponse:
         """Invoices whose payment has not gone through (declined and retrying, outcome unknown, given up).

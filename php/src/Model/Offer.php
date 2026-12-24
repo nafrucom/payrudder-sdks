@@ -10,6 +10,7 @@ use Payrudder\Contract\Model;
 use Payrudder\Enum\OfferRefundState;
 use Payrudder\Enum\OfferRestDue;
 use Payrudder\Enum\OfferStatus;
+use Payrudder\Enum\OfferTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -27,6 +28,7 @@ final class Offer implements Model
      * @param string|null $phone
      * @param string|null $locale
      * @param list<OfferItem>|null $items
+     * @param OfferTaxBehavior|string|null $taxBehavior
      * @param string|null $note
      * @param string|null $currency
      * @param int|null $totalMinor
@@ -58,6 +60,7 @@ final class Offer implements Model
         public readonly ?string $phone = null,
         public readonly ?string $locale = null,
         public readonly ?array $items = null,
+        public readonly OfferTaxBehavior|string|null $taxBehavior = null,
         public readonly ?string $note = null,
         public readonly ?string $currency = null,
         public readonly ?int $totalMinor = null,
@@ -95,6 +98,7 @@ final class Offer implements Model
             phone: Cast::string($data['phone'] ?? null),
             locale: Cast::string($data['locale'] ?? null),
             items: Cast::models(OfferItem::class, $data['items'] ?? null),
+            taxBehavior: Cast::enum(OfferTaxBehavior::class, $data['tax_behavior'] ?? null),
             note: Cast::string($data['note'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             totalMinor: Cast::int($data['total_minor'] ?? null),
@@ -133,6 +137,7 @@ final class Offer implements Model
             'phone' => $this->phone,
             'locale' => $this->locale,
             'items' => Cast::wire($this->items),
+            'tax_behavior' => Cast::wire($this->taxBehavior),
             'note' => $this->note,
             'currency' => $this->currency,
             'total_minor' => Cast::int64($this->totalMinor),

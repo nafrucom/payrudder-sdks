@@ -1031,6 +1031,8 @@ class Subscription(_SubscriptionRequired, total=False):
     plan_internal: bool
     tax_behavior: Literal["", "inclusive", "exclusive"]
     addons: list[SubscriptionAddon]
+    next_renewal_time: str | None
+    price_minor: int
     access_state: Literal["", "awaiting_payment", "trialing", "active", "past_due", "suspended", "paused", "cancelled"]
 
 
@@ -2071,6 +2073,7 @@ class Offer(_OfferRequired, total=False):
     phone: str
     locale: str
     items: list[OfferItem]
+    tax_behavior: Literal["inclusive", "exclusive"]
     note: str
     currency: str
     total_minor: int
@@ -2117,6 +2120,7 @@ class OfferTerms(_OfferTermsRequired, total=False):
     email: str
     phone: str
     locale: Literal["", "en", "tr", "de", "fr", "es", "ar"]
+    tax_behavior: Literal["", "inclusive", "exclusive"]
     note: str
     valid_until: str
     deposit_minor: int
@@ -2149,6 +2153,7 @@ class OfferCreated(_OfferCreatedRequired, total=False):
     phone: str
     locale: str
     items: list[OfferItem]
+    tax_behavior: Literal["inclusive", "exclusive"]
     note: str
     currency: str
     total_minor: int
@@ -2185,6 +2190,7 @@ class OfferSent(_OfferSentRequired, total=False):
     phone: str
     locale: str
     items: list[OfferItem]
+    tax_behavior: Literal["inclusive", "exclusive"]
     note: str
     currency: str
     total_minor: int
@@ -2895,6 +2901,20 @@ class GetRevenueReportRow(TypedDict):
 
 class GetRevenueReportResponse(TypedDict):
     rows: list[GetRevenueReportRow]
+
+
+class CollectionReportRow(TypedDict, total=False):
+    period: str
+    currency: str
+    collected_minor: int
+    payments: int
+    due_minor: int
+    open_minor: int
+    overdue_minor: int
+
+
+class GetCollectionReportResponse(TypedDict, total=False):
+    rows: list[CollectionReportRow]
 
 
 class GetDunningReportInvoice(TypedDict):

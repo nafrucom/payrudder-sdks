@@ -859,6 +859,20 @@ export interface ClearInvoiceLogoResponse {
   invoice_logo_asset_id: string;
 }
 
+export interface CollectionReportRow {
+  /** YYYY-MM */
+  period?: string;
+  currency?: string;
+  /** The payments of the month, whatever they paid; what was given back is not taken off */
+  collected_minor?: Int64;
+  payments?: Int64;
+  /** The debts and invoices due in the month; one without a due date was due on the day it was issued */
+  due_minor?: Int64;
+  /** What of due_minor is still owed today */
+  open_minor?: Int64;
+  overdue_minor?: Int64;
+}
+
 export interface CollectionSettings {
   /** Customers may pay a part of their balance on their page */
   part_payment?: boolean;
@@ -2412,6 +2426,17 @@ export interface GetAnalyticsUsageResponse {
   points: Array<GetAnalyticsUsagePoint>;
 }
 
+export interface GetCollectionReportQuery {
+  /** First month, YYYY-MM */
+  from?: string;
+  /** Last month, YYYY-MM */
+  to?: string;
+}
+
+export interface GetCollectionReportResponse {
+  rows?: Array<CollectionReportRow>;
+}
+
 export interface GetCollectionTotalsQuery {
   /** The first day of what came in; the first of this month when absent */
   from?: string;
@@ -3317,6 +3342,8 @@ export interface ListSubscriptionsQuery {
   interval?: string;
   started_from?: string;
   started_to?: string;
+  /** true leaves out a subscription that ended because a change of plan put another in its place, unless `search` is its id */
+  hide_replaced?: boolean;
 }
 
 export interface ListSubscriptionsResponse {
@@ -3415,6 +3442,7 @@ export interface Offer {
   phone?: string;
   locale?: string;
   items?: Array<OfferItem>;
+  tax_behavior?: "inclusive" | "exclusive";
   note?: string;
   currency?: string;
   total_minor?: Int64;
@@ -3484,9 +3512,9 @@ export interface OfferItem {
   name: string;
   /** 1 or more */
   quantity: Int64;
-  /** With the VAT inside */
+  /** With the VAT inside, or without it when tax_behavior is exclusive */
   unit_amount_minor: Int64;
-  /** 2000 is 20 %. A line without VAT is not supported */
+  /** 2000 is 20 %, 0 is no VAT */
   vat_rate_bps: number;
 }
 
@@ -3494,9 +3522,9 @@ export interface OfferItemParams {
   name: string;
   /** 1 or more */
   quantity: Int64Input;
-  /** With the VAT inside */
+  /** With the VAT inside, or without it when tax_behavior is exclusive */
   unit_amount_minor: Int64Input;
-  /** 2000 is 20 %. A line without VAT is not supported */
+  /** 2000 is 20 %, 0 is no VAT */
   vat_rate_bps: number;
 }
 
@@ -3533,6 +3561,8 @@ export interface OfferTerms {
   /** The language of the customer's page and mails; empty: the customer's own, else yours */
   locale?: "" | "en" | "tr" | "de" | "fr" | "es" | "ar";
   items: Array<OfferItem>;
+  /** Whether the prices have the VAT in them (inclusive, the default) or it comes on top (exclusive) */
+  tax_behavior?: "" | "inclusive" | "exclusive";
   note?: string;
   /** The last day it can be accepted on (YYYY-MM-DD, your time zone), at most a year from now; 14 days from now when left out */
   valid_until?: string;
@@ -3556,6 +3586,8 @@ export interface OfferTermsParams {
   /** The language of the customer's page and mails; empty: the customer's own, else yours */
   locale?: "" | "en" | "tr" | "de" | "fr" | "es" | "ar";
   items: Array<OfferItemParams>;
+  /** Whether the prices have the VAT in them (inclusive, the default) or it comes on top (exclusive) */
+  tax_behavior?: "" | "inclusive" | "exclusive";
   note?: string;
   /** The last day it can be accepted on (YYYY-MM-DD, your time zone), at most a year from now; 14 days from now when left out */
   valid_until?: string;
@@ -3624,7 +3656,7 @@ export interface Payment {
 export interface PaymentLink {
   id: string;
   kind: "invoice" | "adhoc" | "credit_pack";
-  /** paid: a single-use link that was paid */
+  /** paid: a single-use link that was paid, or a link to an invoice that is paid */
   status: "active" | "paid" | "expired" | "revoked";
   /** kind credit_pack: the pack sold */
   pack_id: string;
@@ -4892,6 +4924,10 @@ export interface Subscription {
   tax_behavior?: "" | "inclusive" | "exclusive";
   /** The add-ons it has, sold beside the plan (POST /v1/subscriptions/{id}/addons) */
   addons?: Array<SubscriptionAddon>;
+  /** Only in GET /v1/subscriptions/{id}: when the next period is invoiced. Null when nothing is: it ended, ends with its period, is paused, is run by a provider or is billed in arrears */
+  next_renewal_time?: string | null;
+  /** Only in GET /v1/subscriptions/{id}: what one period costs in `currency`, with its seats, coupon and add-ons, without usage and without tax that is added. Left out when the plan has no fixed fee for its interval and currency */
+  price_minor?: Int64;
   /**
    * In GET /v1/subscriptions and GET /v1/subscriptions/{id}: where the subscription stands with its payments, as getCustomerAccess decides it
    * (a block of the customer aside). awaiting_payment: the first payment is not made, no access. past_due: a renewal is not paid yet and access

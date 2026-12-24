@@ -3604,6 +3604,19 @@ func (s *RejectedEventsService) GetRejectedEventSummary(ctx context.Context, opt
 // ReportsService is the reports namespace of the API.
 type ReportsService service
 
+// GetCollectionReport: What came in and what is still owed, month by month (GET /v1/reports/collections).
+//
+// Per month in the app's time zone and per currency, the newest month first. `collected_minor` is the money
+// that came in during the month, whatever it paid; `due_minor` is what became due in it, and `open_minor` and
+// `overdue_minor` are what of that is still owed and overdue today.
+func (s *ReportsService) GetCollectionReport(ctx context.Context, params *GetCollectionReportParams, opts ...RequestOption) (*GetCollectionReportResponse, error) {
+	var out GetCollectionReportResponse
+	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/reports/collections", query: params.values(), body: nil}, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // GetDunningReport: Invoices whose payment has not gone through (declined and retrying, outcome unknown, given
 // up) (GET /v1/reports/dunning).
 func (s *ReportsService) GetDunningReport(ctx context.Context, params *GetDunningReportParams, opts ...RequestOption) (*GetDunningReportResponse, error) {
@@ -4076,8 +4089,8 @@ type SubscriptionsService service
 
 // ListSubscriptions: Subscriptions, newest first (or searched, narrowed and sorted) (GET /v1/subscriptions).
 //
-// With `search`, `sort`, `state`, `currency`, `interval`, `started_from` or `started_to` the list is searched,
-// narrowed and sorted on the server: it pages by position and reports `total`.
+// With `search`, `sort`, `state`, `currency`, `interval`, `started_from`, `started_to` or `hide_replaced` the
+// list is searched, narrowed and sorted on the server: it pages by position and reports `total`.
 func (s *SubscriptionsService) ListSubscriptions(ctx context.Context, params *ListSubscriptionsParams, opts ...RequestOption) (*ListSubscriptionsResponse, error) {
 	var out ListSubscriptionsResponse
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/subscriptions", query: params.values(), body: nil}, &out, opts); err != nil {
