@@ -2468,7 +2468,7 @@ export interface GetContractStarterResponse {
 }
 
 export interface GetCustomerAccessQuery {
-  /** Meter codes, comma-separated, at most 20 */
+  /** Meter codes, comma-separated, at most 20. Leave it out to check every hard limit; name the ones that matter where one meter at its limit should not stop the rest */
   meters?: string;
   /** Your own id of the person; checks that they are a member of the customer */
   member?: string;
@@ -3140,7 +3140,7 @@ export interface ListInvoicesQuery {
   /** Words that must each appear in the invoice number, the customer's external id or name, or the period */
   search?: string;
   sort?: "newest" | "oldest" | "amount" | "-amount";
-  /** REGULAR, CORRECTION, FEE or LINK, comma-separated: any of them */
+  /** REGULAR, CORRECTION, FEE, LINK, CLAIM or ON_ACCOUNT, comma-separated: any of them */
   kind?: string;
   /** Created at or after this time (a plain date is the start of that day, UTC) */
   created_from?: string;
@@ -4573,7 +4573,7 @@ export interface StoreOrder {
 }
 
 export type StoreOrderCreated = StoreOrder & {
-  /** Where the order is paid; empty for a repeated key */
+  /** Where the order is paid. A repeated key gives a new link that works beside the first; empty when the order is cancelled or its link has ended */
   url: string;
   replayed: boolean;
 };
@@ -4658,7 +4658,7 @@ export interface StoreProductInput {
   price_minor: Int64;
   /** 2000 is 20 % */
   vat_rate_bps: number;
-  /** Needs delivery: the order asks for shipping and the dispatch time is shown */
+  /** Needs delivery: the order asks for shipping and the dispatch time is shown. False when left out */
   physical?: boolean;
   sku?: string;
   /** Units left; absent: not counted */
@@ -4666,7 +4666,7 @@ export interface StoreProductInput {
   /** On an update: the stock your edit started from. Orders move the stock meanwhile, so the difference between `stock` and `stock_was` is applied; without it `stock` is set as it is */
   stock_was?: Int64;
   image_asset_ids?: Array<string>;
-  /** On sale in the store */
+  /** On sale in the store. False when left out: send true, or it can be neither bought nor ordered */
   active?: boolean;
   /** Lower comes first */
   position?: number;
@@ -4695,7 +4695,7 @@ export interface StoreProductInputParams {
   price_minor: Int64Input;
   /** 2000 is 20 % */
   vat_rate_bps: number;
-  /** Needs delivery: the order asks for shipping and the dispatch time is shown */
+  /** Needs delivery: the order asks for shipping and the dispatch time is shown. False when left out */
   physical?: boolean;
   sku?: string;
   /** Units left; absent: not counted */
@@ -4703,7 +4703,7 @@ export interface StoreProductInputParams {
   /** On an update: the stock your edit started from. Orders move the stock meanwhile, so the difference between `stock` and `stock_was` is applied; without it `stock` is set as it is */
   stock_was?: Int64Input;
   image_asset_ids?: Array<string>;
-  /** On sale in the store */
+  /** On sale in the store. False when left out: send true, or it can be neither bought nor ordered */
   active?: boolean;
   /** Lower comes first */
   position?: number;
@@ -5108,7 +5108,7 @@ export interface WebhookEndpointInput {
   active: boolean;
 }
 
-export type WebhookEventType = "invoice.finalized" | "invoice.paid" | "invoice.payment_failed" | "invoice.voided" | "invoice.uncollectible" | "e_invoice.issued" | "e_invoice.failed" | "e_invoice.cancelled" | "credit_note.created" | "credit_note.refunded" | "credit_note.refund_failed" | "subscription.created" | "subscription.changed" | "subscription.change_scheduled" | "subscription.cancelled" | "subscription.cancellation_scheduled" | "subscription.cancellation_withdrawn" | "subscription.paused" | "subscription.resumed" | "subscription.moved_to_provider" | "subscription.trial_will_end" | "subscription.updated" | "payment_link.created" | "payment_link.paid" | "payment_link.expired" | "payment.disputed" | "store_order.placed" | "store_order.paid" | "store_order.preparing" | "store_order.shipped" | "store_order.tracking_changed" | "store_order.delivered" | "store_order.cancelled" | "store_order.expired" | "store_order.return_asked" | "store_order.return_accepted" | "store_order.return_refused" | "store_order.return_received" | "store_order.refunded" | "store_order.refund_failed" | "offer.sent" | "offer.seen" | "offer.accepted" | "offer.declined" | "offer.expired" | "offer.deposit_paid" | "offer.work_done" | "offer.rest_due" | "offer.paid" | "offer.cancelled" | "offer.refunded" | "offer.refund_failed" | "credits.purchased" | "credits.low" | "credits.over_quota" | "customer.blocked" | "customer.unblocked" | "entitlement.updated" | "price_change.scheduled" | "campaign.started" | "campaign.ended" | "contract.accepted" | "contract.version_published" | "contract.withdrawal_requested" | "contract.withdrawal_decided" | "plan.created" | "plan.version_published";
+export type WebhookEventType = "invoice.finalized" | "invoice.paid" | "invoice.payment_failed" | "invoice.voided" | "invoice.uncollectible" | "e_invoice.issued" | "e_invoice.failed" | "e_invoice.cancelled" | "credit_note.created" | "credit_note.refunded" | "credit_note.refund_failed" | "subscription.created" | "subscription.changed" | "subscription.change_scheduled" | "subscription.cancelled" | "subscription.cancellation_scheduled" | "subscription.cancellation_withdrawn" | "subscription.paused" | "subscription.resumed" | "subscription.moved_to_provider" | "subscription.trial_will_end" | "subscription.updated" | "payment_link.created" | "payment_link.paid" | "payment_link.expired" | "payment.disputed" | "debt.recorded" | "account_payment.received" | "store_order.placed" | "store_order.paid" | "store_order.preparing" | "store_order.shipped" | "store_order.tracking_changed" | "store_order.delivered" | "store_order.cancelled" | "store_order.expired" | "store_order.return_asked" | "store_order.return_accepted" | "store_order.return_refused" | "store_order.return_received" | "store_order.refunded" | "store_order.refund_failed" | "offer.sent" | "offer.seen" | "offer.accepted" | "offer.declined" | "offer.expired" | "offer.deposit_paid" | "offer.work_done" | "offer.rest_due" | "offer.paid" | "offer.cancelled" | "offer.refunded" | "offer.refund_failed" | "credits.purchased" | "credits.low" | "credits.over_quota" | "customer.blocked" | "customer.unblocked" | "entitlement.updated" | "price_change.scheduled" | "campaign.started" | "campaign.ended" | "contract.accepted" | "contract.version_published" | "contract.withdrawal_requested" | "contract.withdrawal_decided" | "plan.created" | "plan.version_published";
 
 export interface WithdrawPriceChangeResponse {
   price_change: PriceChange;

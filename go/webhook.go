@@ -52,6 +52,8 @@ const (
 	EventPaymentLinkPaid                 = "payment_link.paid"
 	EventPaymentLinkExpired              = "payment_link.expired"
 	EventPaymentDisputed                 = "payment.disputed"
+	EventDebtRecorded                    = "debt.recorded"
+	EventAccountPaymentReceived          = "account_payment.received"
 	EventStoreOrderPlaced                = "store_order.placed"
 	EventStoreOrderPaid                  = "store_order.paid"
 	EventStoreOrderPreparing             = "store_order.preparing"
@@ -106,6 +108,7 @@ var WebhookEventTypes = []string{
 	EventSubscriptionCancellationSet, EventSubscriptionCancellationDropped, EventSubscriptionPaused,
 	EventSubscriptionResumed, EventSubscriptionMovedToProvider, EventSubscriptionTrialWillEnd, EventSubscriptionUpdated,
 	EventPaymentLinkCreated, EventPaymentLinkPaid, EventPaymentLinkExpired, EventPaymentDisputed,
+	EventDebtRecorded, EventAccountPaymentReceived,
 	EventStoreOrderPlaced, EventStoreOrderPaid, EventStoreOrderPreparing, EventStoreOrderShipped, EventStoreOrderTrackingChanged, EventStoreOrderDelivered, EventStoreOrderCancelled,
 	EventStoreOrderExpired, EventStoreOrderReturnAsked, EventStoreOrderReturnAccepted, EventStoreOrderReturnRefused, EventStoreOrderReturnReceived, EventStoreOrderRefunded, EventStoreOrderRefundFailed,
 	EventOfferSent, EventOfferSeen, EventOfferAccepted, EventOfferDeclined, EventOfferExpired, EventOfferDepositPaid, EventOfferWorkDone, EventOfferRestDue, EventOfferPaid, EventOfferCancelled, EventOfferRefunded, EventOfferRefundFailed,
@@ -255,6 +258,10 @@ type InvoiceEventData struct {
 	LinkID   string `json:"link_id,omitempty"`
 	// NextAttemptAt is when the charge of an invoice.payment_failed is tried again by itself (RFC 3339); empty when the customer has to pay, or when it was the last try.
 	NextAttemptAt string `json:"next_attempt_at,omitempty"`
+	// Claim is true for a debt that is no invoice (debt.recorded).
+	Claim bool `json:"claim,omitempty"`
+	// AccountPaymentID is set on an invoice.paid that was paid from the customer's account: the PaymentID of account_payment.received, the same for all debts it paid.
+	AccountPaymentID string `json:"account_payment_id,omitempty"`
 }
 
 // EInvoiceEventData is the data of e_invoice.* events: what became of a legal e-document. Read it with GetEInvoice.
@@ -407,6 +414,44 @@ type PaymentDisputedEventData struct {
 	ProviderStatus string `json:"provider_status"`
 	// EvidenceDueTime is an RFC 3339 time, set when the provider gives a date.
 	EvidenceDueTime string `json:"evidence_due_time,omitempty"`
+}
+
+// DebtRecordedEventData is the data of debt.recorded: a debt that is no invoice was brought into a customer's account. Its later events are invoice.*, with the same InvoiceID.
+type DebtRecordedEventData struct {
+	InvoiceID          string `json:"invoice_id"`
+	Number             string `json:"number"`
+	CustomerID         string `json:"customer_id"`
+	CustomerExternalID string `json:"customer_external_id"`
+	Currency           string `json:"currency"`
+	AmountMinor        Int64  `json:"amount_minor"`
+	Description        string `json:"description"`
+	// DueOn (YYYY-MM-DD) and Reference, your own, are empty when none was given.
+	DueOn       string `json:"due_on,omitempty"`
+	Reference   string `json:"reference,omitempty"`
+	Environment string `json:"environment"`
+}
+
+// AccountPaymentReceivedEventData is the data of account_payment.received: money came for a customer's account, one event for each payment.
+type AccountPaymentReceivedEventData struct {
+	PaymentID          string `json:"payment_id"`
+	Number             string `json:"number"`
+	CustomerID         string `json:"customer_id"`
+	CustomerExternalID string `json:"customer_external_id"`
+	// Method is cash, bank_transfer, other or online.
+	Method       string `json:"method"`
+	AmountMinor  Int64  `json:"amount_minor"`
+	Currency     string `json:"currency"`
+	ReceivedTime string `json:"received_time"`
+	Reference    string `json:"reference"`
+	// CreditMinor is what is left of the payment as the customer's credit.
+	CreditMinor Int64 `json:"credit_minor"`
+	// Paid are the debts it paid, each in full or in part.
+	Paid []struct {
+		InvoiceID   string `json:"invoice_id"`
+		Number      string `json:"number"`
+		AmountMinor Int64  `json:"amount_minor"`
+	} `json:"paid"`
+	Environment string `json:"environment"`
 }
 
 // CustomerBlockEventData is the data of customer.blocked and customer.unblocked.

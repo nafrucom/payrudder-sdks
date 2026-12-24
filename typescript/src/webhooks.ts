@@ -29,6 +29,8 @@ export const WebhookEventTypes = {
   PaymentLinkPaid: "payment_link.paid",
   PaymentLinkExpired: "payment_link.expired",
   PaymentDisputed: "payment.disputed",
+  DebtRecorded: "debt.recorded",
+  AccountPaymentReceived: "account_payment.received",
   StoreOrderPlaced: "store_order.placed",
   StoreOrderPaid: "store_order.paid",
   StoreOrderPreparing: "store_order.preparing",
@@ -94,6 +96,10 @@ export interface InvoiceEventData {
   link_id?: string;
   /** `invoice.payment_failed` only: when the charge is tried again by itself (RFC 3339); absent when the customer has to pay, or when it was the last try. */
   next_attempt_at?: string;
+  /** `true` for a debt that is no invoice (`debt.recorded`). */
+  claim?: boolean;
+  /** `invoice.paid` only, when it was paid from the customer's account: the `payment_id` of `account_payment.received`, the same for all debts it paid. */
+  account_payment_id?: string;
 }
 
 /** `e_invoice.*`: what became of a legal e-document. Read it with `getEInvoice`. */
@@ -247,6 +253,41 @@ export interface PaymentDisputedEventData {
   provider_status: string;
   /** RFC 3339; set when the provider gives a date. */
   evidence_due_time?: string;
+}
+
+/** `debt.recorded`: a debt that is no invoice was brought into a customer's account. Its later events are `invoice.*`, with the same `invoice_id`. */
+export interface DebtRecordedEventData {
+  invoice_id: string;
+  number: string;
+  customer_id: string;
+  customer_external_id: string;
+  currency: string;
+  amount_minor: Int64;
+  description: string;
+  /** YYYY-MM-DD; absent when no last day to pay was given. */
+  due_on?: string;
+  /** Your own reference of the debt, when the list gave one. */
+  reference?: string;
+  environment: string;
+}
+
+/** `account_payment.received`: money came for a customer's account. One event for each payment, whatever it paid. */
+export interface AccountPaymentReceivedEventData {
+  payment_id: string;
+  /** The receipt's number. */
+  number: string;
+  customer_id: string;
+  customer_external_id: string;
+  method: "cash" | "bank_transfer" | "other" | "online";
+  amount_minor: Int64;
+  currency: string;
+  received_time: string;
+  reference: string;
+  /** What is left of it as the customer's credit. */
+  credit_minor: Int64;
+  /** The debts it paid, each in full or in part. */
+  paid: { invoice_id: string; number: string; amount_minor: Int64 }[];
+  environment: string;
 }
 
 /** `customer.blocked` and `customer.unblocked`. */
@@ -417,6 +458,8 @@ export type WebhookEvent =
   | Distribute<SubscriptionTypes, SubscriptionEventData>
   | Distribute<PaymentLinkTypes, PaymentLinkEventData>
   | Envelope<"payment.disputed", PaymentDisputedEventData>
+  | Envelope<"debt.recorded", DebtRecordedEventData>
+  | Envelope<"account_payment.received", AccountPaymentReceivedEventData>
   | Distribute<StoreOrderTypes, StoreOrderEventData>
   | Distribute<OfferTypes, OfferEventData>
   | Envelope<"credits.purchased", CreditsPurchasedEventData>

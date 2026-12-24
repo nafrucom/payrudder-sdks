@@ -1535,7 +1535,7 @@ export class CustomersResource {
   /**
    * Record an opening balance or a correction
    *
-   * An amount above 0 is a debt the customer pays like any other, one below 0 is credit and pays the oldest debts. An entry is never changed; a second one corrects it. An account has one opening balance per currency (`412 billing.collections.opening_exists`). Who recorded it is kept.
+   * An amount above 0 is a debt the customer pays like any other, one below 0 is credit and pays the oldest debts. An entry is never changed; a second one corrects it. An account has one opening balance per currency (`409 billing.collections.opening_exists`). Who recorded it is kept.
    *
    * `POST /v1/customers/{external_id}/account/entries`
    */
@@ -1579,7 +1579,7 @@ export class CustomersResource {
   /**
    * The statement of a customer's account
    *
-   * The lines of a period, oldest first, with the balance before and after it. At most 5000 lines (`412 billing.collections.statement_too_long`).
+   * The lines of a period, oldest first, with the balance before and after it. At most 5000 lines (`409 billing.collections.statement_too_long`).
    *
    * `GET /v1/customers/{external_id}/account/statement`
    */
@@ -1601,7 +1601,7 @@ export class CustomersResource {
   /**
    * Mail the customer their statement
    *
-   * The mail has the balances and a link to the customer's page, where the statement can be read and downloaded. `412 billing.collections.no_email` when the customer has no address.
+   * The mail has the balances and a link to the customer's page, where the statement can be read and downloaded. `409 billing.collections.no_email` when the customer has no address.
    *
    * `POST /v1/customers/{external_id}/account/statement/send`
    */
@@ -1712,11 +1712,11 @@ export class CustomersResource {
   /**
    * Whether the customer may use the service now, by subscription, payment and limits
    *
-   * One answer for a middleware: the customer's subscription, the meters asked for, `allowed` and the `reason` that decided. An unknown customer is
+   * One answer for a middleware: the customer's subscription, the meters asked for (without `meters`: every hard limit of the customer), `allowed` and the `reason` that decided. An unknown customer is
    * 200 with `allowed` false and reason `no_customer`. `notices` lists what to show the customer, ready for a banner. Denied: `suspended` (you suspended the service), `no_subscription`, `cancelled`, `paused`,
    * `unpaid` (an invoice became uncollectible after dunning, or a renewal invoice that nothing retries any more, because the customer pays it on its page,
    * is still open past the tenant's `grace_period` from its issue), `awaiting_payment` (the first fee is not paid yet, outside a trial: its invoice is open,
-   * or a subscription made a moment ago is not invoiced yet), `limit_reached` (a meter asked for is at a hard limit; limits count in a trial too) and
+   * or a subscription made a moment ago is not invoiced yet), `limit_reached` (one of those meters is at a hard limit; limits count in a trial too) and
    * `not_member` (`member` given and not a member of the customer). Allowed: `ok`, `trialing` and `past_due` (a renewal is being retried or is within the
    * grace period; the `payment_overdue` notice's `at` says when access stops unless it is paid, for an invoice that nothing retries). Paying the invoice
    * allows again at once. For an organisation ask with the organisation id: every member gets the same answer.
@@ -2367,7 +2367,7 @@ export class OffersResource {
   /**
    * Replace what a draft says
    *
-   * An offer that was sent is not changed (`412 billing.offer.not_draft`): cancel it and make another.
+   * An offer that was sent is not changed (`409 billing.offer.not_draft`): cancel it and make another.
    *
    * `PUT /v1/offers/{id}`
    */
@@ -2400,7 +2400,7 @@ export class OffersResource {
   /**
    * The work is done
    *
-   * After a deposit the rest is due now and the customer is mailed where to pay it. Of an offer that is paid already it only records that the work is done. `412 billing.offer.not_paid` before the customer paid what was due first. Safe to repeat.
+   * After a deposit the rest is due now and the customer is mailed where to pay it. Of an offer that is paid already it only records that the work is done. `409 billing.offer.not_paid` before the customer paid what was due first. Safe to repeat.
    *
    * `POST /v1/offers/{id}/finish`
    */
@@ -2411,7 +2411,7 @@ export class OffersResource {
   /**
    * Cancel an offer
    *
-   * An offer nobody paid can no longer be accepted or paid. Once something was paid, `refund_minor` is needed (`400 billing.offer.refund_required` without it): how much goes back to the card, from 0 to all of it. Money that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true` (`412 billing.offer.refund_by_hand` without it). While the customer may be paying: `412 billing.offer.payment_in_progress`. Safe to repeat.
+   * An offer nobody paid can no longer be accepted or paid. Once something was paid, `refund_minor` is needed (`400 billing.offer.refund_required` without it): how much goes back to the card, from 0 to all of it. Money that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true` (`409 billing.offer.refund_by_hand` without it). While the customer may be paying: `409 billing.offer.payment_in_progress`. Safe to repeat.
    *
    * `POST /v1/offers/{id}/cancel`
    */
@@ -2825,7 +2825,7 @@ export class StoreResource {
   /**
    * Replace the hosted store's settings
    *
-   * The handle is unique across every store (`409 billing.store.handle_taken`); a sandbox and a live environment need different handles. A store is published only with a handle, `legal_name`, `registry_number`, `contact_email` and `contact_phone` (`412 billing.store.incomplete`): its pages show who sells, as the e-commerce law asks of a seller's site.
+   * The handle is unique across every store (`409 billing.store.handle_taken`); a sandbox and a live environment need different handles. A store is published only with a handle, `legal_name`, `registry_number`, `contact_email` and `contact_phone` (`409 billing.store.incomplete`): its pages show who sells, as the e-commerce law asks of a seller's site.
    *
    * `PUT /v1/store`
    */
@@ -2955,7 +2955,7 @@ export class StoreResource {
   /**
    * Make an order for a customer
    *
-   * Priced from the catalogue with the store's shipping fee, made out and sent to the customer's address (`412 billing.store.customer_address` without one). It takes its products' stock at once and gives it back when it is not paid in time. The buyer pays at `url`, which is only in the first answer. The same `idempotency_key` (or `Idempotency-Key` header) returns the order it made.
+   * Priced from the catalogue with the store's shipping fee, made out and sent to the customer's address (`409 billing.store.customer_address` without one). It takes its products' stock at once and gives it back when it is not paid in time. The buyer pays at `url`. The same `idempotency_key` (or `Idempotency-Key` header) returns the order it made, with a link that works (empty once the order is cancelled); the first link goes on working.
    *
    * `POST /v1/store/orders`
    */
@@ -2986,7 +2986,7 @@ export class StoreResource {
   /**
    * A paid order was sent
    *
-   * With the carrier, the tracking number and an https address to follow the parcel when there are. Sending it again with others corrects them. An order with no physical item is not sent but delivered (`412 billing.store.nothing_to_ship`).
+   * With the carrier, the tracking number and an https address to follow the parcel when there are. Sending it again with others corrects them. An order with no physical item is not sent but delivered (`409 billing.store.nothing_to_ship`).
    *
    * `POST /v1/store/orders/{id}/ship`
    */
@@ -3008,7 +3008,7 @@ export class StoreResource {
   /**
    * Cancel an order that was not sent
    *
-   * Its stock is put back. An unpaid order can no longer be paid; a paid one is refunded in full to the card. Money that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true` (`412 billing.store.refund_by_hand` without it). While a payment is on its way: `412 billing.store.payment_in_progress`.
+   * Its stock is put back. An unpaid order can no longer be paid; a paid one is refunded in full to the card. Money that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true` (`409 billing.store.refund_by_hand` without it). While a payment is on its way: `409 billing.store.payment_in_progress`.
    *
    * `POST /v1/store/orders/{id}/cancel`
    */
@@ -3019,7 +3019,7 @@ export class StoreResource {
   /**
    * Record a return agreed with the buyer
    *
-   * Of an order that was sent. `lines` names what comes back; without it everything that has not come back yet. An order has one open return at a time (`412 billing.store.return_open`).
+   * Of an order that was sent. `lines` names what comes back; without it everything that has not come back yet. An order has one open return at a time (`409 billing.store.return_open`).
    *
    * `POST /v1/store/orders/{id}/return`
    */

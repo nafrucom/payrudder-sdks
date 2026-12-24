@@ -36,6 +36,8 @@ final class WebhookEventType
     public const PAYMENT_LINK_PAID = 'payment_link.paid';
     public const PAYMENT_LINK_EXPIRED = 'payment_link.expired';
     public const PAYMENT_DISPUTED = 'payment.disputed';
+    public const DEBT_RECORDED = 'debt.recorded';
+    public const ACCOUNT_PAYMENT_RECEIVED = 'account_payment.received';
     public const STORE_ORDER_PLACED = 'store_order.placed';
     public const STORE_ORDER_PAID = 'store_order.paid';
     public const STORE_ORDER_PREPARING = 'store_order.preparing';
@@ -112,6 +114,8 @@ final class WebhookEventType
             self::PAYMENT_LINK_PAID,
             self::PAYMENT_LINK_EXPIRED,
             self::PAYMENT_DISPUTED,
+            self::DEBT_RECORDED,
+            self::ACCOUNT_PAYMENT_RECEIVED,
             self::STORE_ORDER_PLACED,
             self::STORE_ORDER_PAID,
             self::STORE_ORDER_PREPARING,

@@ -4383,7 +4383,7 @@ type StoreProductInput struct {
 	PriceMinor Int64 `json:"price_minor"`
 	// 2000 is 20 %
 	VATRateBps int `json:"vat_rate_bps"`
-	// Needs delivery: the order asks for shipping and the dispatch time is shown
+	// Needs delivery: the order asks for shipping and the dispatch time is shown. False when left out
 	Physical *bool  `json:"physical,omitempty"`
 	Sku      string `json:"sku,omitempty"`
 	// Units left; absent: not counted
@@ -4392,7 +4392,7 @@ type StoreProductInput struct {
 	// `stock` and `stock_was` is applied; without it `stock` is set as it is
 	StockWas      string   `json:"stock_was,omitempty"`
 	ImageAssetIds []string `json:"image_asset_ids,omitempty"`
-	// On sale in the store
+	// On sale in the store. False when left out: send true, or it can be neither bought nor ordered
 	Active *bool `json:"active,omitempty"`
 	// Lower comes first
 	Position *int `json:"position,omitempty"`
@@ -5517,7 +5517,8 @@ func (p *ListCustomersParams) values() url.Values {
 
 // GetCustomerAccessParams are the query parameters of GetCustomerAccess.
 type GetCustomerAccessParams struct {
-	// Meter codes, comma-separated, at most 20
+	// Meter codes, comma-separated, at most 20. Leave it out to check every hard limit; name the ones that matter
+	// where one meter at its limit should not stop the rest
 	Meters string
 	// Your own id of the person; checks that they are a member of the customer
 	Member string
@@ -6022,7 +6023,7 @@ type ListInvoicesParams struct {
 	Search string
 	// One of: newest, oldest, amount, -amount.
 	Sort string
-	// REGULAR, CORRECTION, FEE or LINK, comma-separated: any of them
+	// REGULAR, CORRECTION, FEE, LINK, CLAIM or ON_ACCOUNT, comma-separated: any of them
 	Kind string
 	// Created at or after this time (a plain date is the start of that day, UTC)
 	CreatedFrom *time.Time

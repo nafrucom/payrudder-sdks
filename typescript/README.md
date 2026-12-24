@@ -98,7 +98,7 @@ const { url, billing_owner } = await payrudder.connect({ id: org.id, name: org.n
 if (!billing_owner) showMessage("Your organisation's billing owner manages payment."); // url is null for the other members
 ```
 
-`access(customer, meters?, { member? })` answers whether the customer may use the service now: `allowed`, the `reason` that decided (`ok`, `trialing`, `past_due`, or `no_subscription`, `awaiting_payment`, `unpaid`, `limit_reached`, ...), the subscription and the meters asked for. For an organisation, ask with the organisation id: every member gets the same answer.
+`access(customer, meters?, { member? })` answers whether the customer may use the service now: `allowed`, the `reason` that decided (`ok`, `trialing`, `past_due`, or `no_subscription`, `awaiting_payment`, `unpaid`, `limit_reached`, ...), the subscription and the meters asked for (name none to check every hard limit). For an organisation, ask with the organisation id: every member gets the same answer.
 
 `notices` is what to show the customer, ready for a banner, most serious first:
 

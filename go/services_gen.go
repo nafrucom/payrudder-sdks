@@ -1358,18 +1358,18 @@ func (s *CustomersService) GetCustomer(ctx context.Context, externalID string, o
 // GetCustomerAccess: Whether the customer may use the service now, by subscription, payment and limits (GET
 // /v1/customers/{external_id}/access).
 //
-// One answer for a middleware: the customer's subscription, the meters asked for, `allowed` and the `reason`
-// that decided. An unknown customer is 200 with `allowed` false and reason `no_customer`. `notices` lists what
-// to show the customer, ready for a banner. Denied: `suspended` (you suspended the service), `no_subscription`,
-// `cancelled`, `paused`, `unpaid` (an invoice became uncollectible after dunning, or a renewal invoice that
-// nothing retries any more, because the customer pays it on its page, is still open past the tenant's
-// `grace_period` from its issue), `awaiting_payment` (the first fee is not paid yet, outside a trial: its
-// invoice is open, or a subscription made a moment ago is not invoiced yet), `limit_reached` (a meter asked for
-// is at a hard limit; limits count in a trial too) and `not_member` (`member` given and not a member of the
-// customer). Allowed: `ok`, `trialing` and `past_due` (a renewal is being retried or is within the grace
-// period; the `payment_overdue` notice's `at` says when access stops unless it is paid, for an invoice that
-// nothing retries). Paying the invoice allows again at once. For an organisation ask with the organisation id:
-// every member gets the same answer.
+// One answer for a middleware: the customer's subscription, the meters asked for (without `meters`: every hard
+// limit of the customer), `allowed` and the `reason` that decided. An unknown customer is 200 with `allowed`
+// false and reason `no_customer`. `notices` lists what to show the customer, ready for a banner. Denied:
+// `suspended` (you suspended the service), `no_subscription`, `cancelled`, `paused`, `unpaid` (an invoice
+// became uncollectible after dunning, or a renewal invoice that nothing retries any more, because the customer
+// pays it on its page, is still open past the tenant's `grace_period` from its issue), `awaiting_payment` (the
+// first fee is not paid yet, outside a trial: its invoice is open, or a subscription made a moment ago is not
+// invoiced yet), `limit_reached` (one of those meters is at a hard limit; limits count in a trial too) and
+// `not_member` (`member` given and not a member of the customer). Allowed: `ok`, `trialing` and `past_due` (a
+// renewal is being retried or is within the grace period; the `payment_overdue` notice's `at` says when access
+// stops unless it is paid, for an invoice that nothing retries). Paying the invoice allows again at once. For
+// an organisation ask with the organisation id: every member gets the same answer.
 func (s *CustomersService) GetCustomerAccess(ctx context.Context, externalID string, params *GetCustomerAccessParams, opts ...RequestOption) (*CustomerAccess, error) {
 	var out CustomerAccess
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/customers/" + url.PathEscape(externalID) + "/access", query: params.values(), body: nil}, &out, opts); err != nil {
@@ -1396,7 +1396,7 @@ func (s *CustomersService) GetCustomerAccount(ctx context.Context, externalID st
 //
 // An amount above 0 is a debt the customer pays like any other, one below 0 is credit and pays the oldest
 // debts. An entry is never changed; a second one corrects it. An account has one opening balance per currency
-// (`412 billing.collections.opening_exists`). Who recorded it is kept.
+// (`409 billing.collections.opening_exists`). Who recorded it is kept.
 func (s *CustomersService) AddAccountEntry(ctx context.Context, externalID string, req *AddAccountEntryRequest, opts ...RequestOption) (*AccountEntry, error) {
 	if req == nil {
 		req = &AddAccountEntryRequest{}
@@ -1491,7 +1491,7 @@ func (s *CustomersService) DownloadAccountReceipt(ctx context.Context, externalI
 // GetAccountStatement: The statement of a customer's account (GET
 // /v1/customers/{external_id}/account/statement).
 //
-// The lines of a period, oldest first, with the balance before and after it. At most 5000 lines (`412
+// The lines of a period, oldest first, with the balance before and after it. At most 5000 lines (`409
 // billing.collections.statement_too_long`).
 func (s *CustomersService) GetAccountStatement(ctx context.Context, externalID string, params *GetAccountStatementParams, opts ...RequestOption) (*AccountStatement, error) {
 	var out AccountStatement
@@ -1517,7 +1517,7 @@ func (s *CustomersService) DownloadAccountStatement(ctx context.Context, externa
 // /v1/customers/{external_id}/account/statement/send).
 //
 // The mail has the balances and a link to the customer's page, where the statement can be read and downloaded.
-// `412 billing.collections.no_email` when the customer has no address.
+// `409 billing.collections.no_email` when the customer has no address.
 func (s *CustomersService) SendAccountStatement(ctx context.Context, externalID string, req *SendAccountStatementRequest, opts ...RequestOption) (*SendAccountStatementResponse, error) {
 	var body any
 	if req != nil {
@@ -3106,7 +3106,7 @@ func (s *OffersService) GetOffer(ctx context.Context, id string, opts ...Request
 
 // UpdateOffer: Replace what a draft says (PUT /v1/offers/{id}).
 //
-// An offer that was sent is not changed (`412 billing.offer.not_draft`): cancel it and make another.
+// An offer that was sent is not changed (`409 billing.offer.not_draft`): cancel it and make another.
 func (s *OffersService) UpdateOffer(ctx context.Context, id string, req *OfferTerms, opts ...RequestOption) (*Offer, error) {
 	if req == nil {
 		req = &OfferTerms{}
@@ -3123,8 +3123,8 @@ func (s *OffersService) UpdateOffer(ctx context.Context, id string, req *OfferTe
 //
 // An offer nobody paid can no longer be accepted or paid. Once something was paid, `refund_minor` is needed
 // (`400 billing.offer.refund_required` without it): how much goes back to the card, from 0 to all of it. Money
-// that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true` (`412
-// billing.offer.refund_by_hand` without it). While the customer may be paying: `412
+// that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true` (`409
+// billing.offer.refund_by_hand` without it). While the customer may be paying: `409
 // billing.offer.payment_in_progress`. Safe to repeat.
 func (s *OffersService) CancelOffer(ctx context.Context, id string, req *CancelOfferRequest, opts ...RequestOption) (*Offer, error) {
 	var body any
@@ -3141,7 +3141,7 @@ func (s *OffersService) CancelOffer(ctx context.Context, id string, req *CancelO
 // FinishOffer: The work is done (POST /v1/offers/{id}/finish).
 //
 // After a deposit the rest is due now and the customer is mailed where to pay it. Of an offer that is paid
-// already it only records that the work is done. `412 billing.offer.not_paid` before the customer paid what was
+// already it only records that the work is done. `409 billing.offer.not_paid` before the customer paid what was
 // due first. Safe to repeat.
 func (s *OffersService) FinishOffer(ctx context.Context, id string, opts ...RequestOption) (*Offer, error) {
 	var out Offer
@@ -3760,7 +3760,7 @@ func (s *StoreService) GetStore(ctx context.Context, opts ...RequestOption) (*St
 //
 // The handle is unique across every store (`409 billing.store.handle_taken`); a sandbox and a live environment
 // need different handles. A store is published only with a handle, `legal_name`, `registry_number`,
-// `contact_email` and `contact_phone` (`412 billing.store.incomplete`): its pages show who sells, as the
+// `contact_email` and `contact_phone` (`409 billing.store.incomplete`): its pages show who sells, as the
 // e-commerce law asks of a seller's site.
 func (s *StoreService) UpdateStore(ctx context.Context, req *StoreSettings, opts ...RequestOption) (*StoreSettings, error) {
 	if req == nil {
@@ -3887,10 +3887,11 @@ func (s *StoreService) ListStoreOrdersAll(ctx context.Context, params *ListStore
 
 // CreateStoreOrder: Make an order for a customer (POST /v1/store/orders).
 //
-// Priced from the catalogue with the store's shipping fee, made out and sent to the customer's address (`412
+// Priced from the catalogue with the store's shipping fee, made out and sent to the customer's address (`409
 // billing.store.customer_address` without one). It takes its products' stock at once and gives it back when it
-// is not paid in time. The buyer pays at `url`, which is only in the first answer. The same `idempotency_key`
-// (or `Idempotency-Key` header) returns the order it made.
+// is not paid in time. The buyer pays at `url`. The same `idempotency_key` (or `Idempotency-Key` header)
+// returns the order it made, with a link that works (empty once the order is cancelled); the first link goes on
+// working.
 func (s *StoreService) CreateStoreOrder(ctx context.Context, req *StoreOrderInput, opts ...RequestOption) (any, error) {
 	if req == nil {
 		req = &StoreOrderInput{}
@@ -3917,7 +3918,7 @@ func (s *StoreService) GetStoreOrder(ctx context.Context, id string, opts ...Req
 //
 // Its stock is put back. An unpaid order can no longer be paid; a paid one is refunded in full to the card.
 // Money that came by bank transfer or cash is paid back by the seller, who then sends `refunded_by_hand: true`
-// (`412 billing.store.refund_by_hand` without it). While a payment is on its way: `412
+// (`409 billing.store.refund_by_hand` without it). While a payment is on its way: `409
 // billing.store.payment_in_progress`.
 func (s *StoreService) CancelStoreOrder(ctx context.Context, id string, req *CancelStoreOrderRequest, opts ...RequestOption) (*StoreOrder, error) {
 	var body any
@@ -3956,7 +3957,7 @@ func (s *StoreService) PrepareStoreOrder(ctx context.Context, id string, opts ..
 // CreateStoreReturn: Record a return agreed with the buyer (POST /v1/store/orders/{id}/return).
 //
 // Of an order that was sent. `lines` names what comes back; without it everything that has not come back yet.
-// An order has one open return at a time (`412 billing.store.return_open`).
+// An order has one open return at a time (`409 billing.store.return_open`).
 func (s *StoreService) CreateStoreReturn(ctx context.Context, id string, req *CreateStoreReturnRequest, opts ...RequestOption) (*StoreOrder, error) {
 	var body any
 	if req != nil {
@@ -4003,7 +4004,7 @@ func (s *StoreService) ReceiveStoreReturn(ctx context.Context, id string, req *R
 // ShipStoreOrder: A paid order was sent (POST /v1/store/orders/{id}/ship).
 //
 // With the carrier, the tracking number and an https address to follow the parcel when there are. Sending it
-// again with others corrects them. An order with no physical item is not sent but delivered (`412
+// again with others corrects them. An order with no physical item is not sent but delivered (`409
 // billing.store.nothing_to_ship`).
 func (s *StoreService) ShipStoreOrder(ctx context.Context, id string, req *ShipStoreOrderRequest, opts ...RequestOption) (*StoreOrder, error) {
 	var body any

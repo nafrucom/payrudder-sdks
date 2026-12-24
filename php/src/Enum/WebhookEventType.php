@@ -34,6 +34,8 @@ enum WebhookEventType: string
     case PaymentLinkPaid = 'payment_link.paid';
     case PaymentLinkExpired = 'payment_link.expired';
     case PaymentDisputed = 'payment.disputed';
+    case DebtRecorded = 'debt.recorded';
+    case AccountPaymentReceived = 'account_payment.received';
     case StoreOrderPlaced = 'store_order.placed';
     case StoreOrderPaid = 'store_order.paid';
     case StoreOrderPreparing = 'store_order.preparing';

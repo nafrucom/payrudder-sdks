@@ -27,6 +27,8 @@ final class InvoiceEventData implements EventData
         public readonly ?string $orderRef = null,
         public readonly ?string $linkId = null,
         public readonly ?string $nextAttemptAt = null,
+        public readonly bool $claim = false,
+        public readonly ?string $accountPaymentId = null,
     ) {}
 
     /**
@@ -49,6 +51,8 @@ final class InvoiceEventData implements EventData
             orderRef: Cast::string($data['order_ref'] ?? null),
             linkId: Cast::string($data['link_id'] ?? null),
             nextAttemptAt: Cast::string($data['next_attempt_at'] ?? null),
+            claim: Cast::bool($data['claim'] ?? null) ?? false,
+            accountPaymentId: Cast::string($data['account_payment_id'] ?? null),
         );
     }
 }

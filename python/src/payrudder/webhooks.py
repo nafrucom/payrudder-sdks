@@ -52,6 +52,8 @@ class EventType:
     PAYMENT_LINK_PAID = "payment_link.paid"
     PAYMENT_LINK_EXPIRED = "payment_link.expired"
     PAYMENT_DISPUTED = "payment.disputed"
+    DEBT_RECORDED = "debt.recorded"
+    ACCOUNT_PAYMENT_RECEIVED = "account_payment.received"
     STORE_ORDER_PLACED = "store_order.placed"
     STORE_ORDER_PAID = "store_order.paid"
     STORE_ORDER_PREPARING = "store_order.preparing"
@@ -119,6 +121,8 @@ class InvoiceEventData(_InvoiceEventDataRequired, total=False):
     order_ref: str  # your order number, when the payment link has one
     link_id: str  # with order_ref: the payment link the invoice came from
     next_attempt_at: str  # invoice.payment_failed only: when it is tried again by itself; absent when it is not
+    claim: bool  # True for a debt that is no invoice (debt.recorded)
+    account_payment_id: str  # invoice.paid from the customer's account: payment_id of account_payment.received
 
 
 class _EInvoiceEventDataRequired(TypedDict):
@@ -323,6 +327,57 @@ class PaymentDisputedEventData(_PaymentDisputedEventDataRequired, total=False):
     evidence_due_time: str
 
 
+class _DebtRecordedEventDataRequired(TypedDict):
+    invoice_id: str
+    number: str
+    customer_id: str
+    customer_external_id: str
+    currency: str
+    amount_minor: int
+    description: str
+    environment: str
+
+
+class DebtRecordedEventData(_DebtRecordedEventDataRequired, total=False):
+    """``data`` of ``debt.recorded``: a debt that is no invoice was brought into a customer's account.
+
+    Its later events are ``invoice.*``, with the same ``invoice_id``. ``due_on`` (YYYY-MM-DD) and ``reference``, your
+    own, are absent when none was given.
+    """
+
+    due_on: str
+    reference: str
+
+
+class PaidDebtEventData(TypedDict):
+    """One debt an ``account_payment.received`` paid, in full or in part."""
+
+    invoice_id: str
+    number: str
+    amount_minor: int
+
+
+class AccountPaymentReceivedEventData(TypedDict):
+    """``data`` of ``account_payment.received``: money came for a customer's account, one event for each payment.
+
+    ``method`` is ``cash``, ``bank_transfer``, ``other`` or ``online``; ``credit_minor`` is what is left of the payment
+    as the customer's credit.
+    """
+
+    payment_id: str
+    number: str
+    customer_id: str
+    customer_external_id: str
+    method: str
+    amount_minor: int
+    currency: str
+    received_time: str
+    reference: str
+    credit_minor: int
+    paid: list[PaidDebtEventData]
+    environment: str
+
+
 class _CustomerBlockEventDataRequired(TypedDict):
     customer_id: str
 
@@ -492,7 +547,8 @@ class WebhookEvent(TypedDict):
     ``*EventData`` class of the type (``invoice.*`` is ``InvoiceEventData``, ``e_invoice.*`` is
     ``EInvoiceEventData``, ``credit_note.*`` is
     ``CreditNoteEventData``, ``subscription.*`` is ``SubscriptionEventData``, ``payment_link.*`` is
-    ``PaymentLinkEventData``, ``payment.disputed`` is ``PaymentDisputedEventData``, ``store_order.*`` is
+    ``PaymentLinkEventData``, ``payment.disputed`` is ``PaymentDisputedEventData``, ``debt.recorded`` is
+    ``DebtRecordedEventData``, ``account_payment.received`` is ``AccountPaymentReceivedEventData``, ``store_order.*`` is
     ``StoreOrderEventData``, ``offer.*`` is ``OfferEventData``, ``credits.purchased`` /
     ``credits.low`` / ``credits.over_quota`` are ``CreditsPurchasedEventData`` /
     ``CreditsLowEventData`` / ``CreditsOverQuotaEventData``, ``customer.blocked`` / ``customer.unblocked`` are
