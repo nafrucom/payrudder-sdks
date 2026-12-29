@@ -3054,6 +3054,8 @@ type ListWebhookDeliveriesResponse struct {
 // ListWebhookEndpointsResponse is the response of ListWebhookEndpoints.
 type ListWebhookEndpointsResponse struct {
 	Endpoints []WebhookEndpoint `json:"endpoints"`
+	// Always empty: a tenant has at most 20 endpoints, all in this answer
+	NextPageToken string `json:"next_page_token"`
 }
 
 // MailMessage is an object of the API; see components.schemas.MailMessage in api/openapi/v1.yaml.
@@ -4826,7 +4828,7 @@ type WebhookDelivery struct {
 	// A WebhookEventType, or ping for the test event
 	EventType  string `json:"event_type"`
 	EndpointID string `json:"endpoint_id"`
-	// One of: WEBHOOK_DELIVERY_STATE_PENDING, WEBHOOK_DELIVERY_STATE_DELIVERED, WEBHOOK_DELIVERY_STATE_FAILED.
+	// One of: pending, delivered, failed.
 	State    string `json:"state"`
 	Attempts int    `json:"attempts"`
 	// Set while the delivery is pending
@@ -4859,7 +4861,7 @@ type WebhookEndpointInput struct {
 	Description string `json:"description,omitempty"`
 	// Empty means every type
 	EventTypes []string `json:"event_types,omitempty"`
-	// A PUT replaces the endpoint: leaving active out deactivates it
+	// A PUT replaces the endpoint, so it is always said
 	Active bool `json:"active"`
 }
 

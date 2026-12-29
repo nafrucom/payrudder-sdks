@@ -18,6 +18,21 @@ use Payrudder\RequestOptions;
 final class AnalyticsResource extends AbstractResource
 {
     /**
+     * Customers ranked by usage of a meter in a billing period (deduplicated) (GET /v1/analytics/top-customers).
+     *
+     * @param string $meter
+     * @param string $period
+     * @param int|null $limit
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getTopCustomers(string $meter, string $period, ?int $limit = null, ?RequestOptions $options = null): GetTopCustomersResponse
+    {
+        return GetTopCustomersResponse::fromArray($this->call('GET', '/v1/analytics/top-customers', ['meter' => $meter, 'period' => $period, 'limit' => $limit], null, $options));
+    }
+
+    /**
      * Usage series of one meter (estimates; invoices come from billing) (GET /v1/analytics/usage).
      *
      * @param string $meter
@@ -33,20 +48,5 @@ final class AnalyticsResource extends AbstractResource
     public function getAnalyticsUsage(string $meter, string $from, string $to, ?string $granularity = null, ?string $customer = null, ?bool $exact = null, ?RequestOptions $options = null): GetAnalyticsUsageResponse
     {
         return GetAnalyticsUsageResponse::fromArray($this->call('GET', '/v1/analytics/usage', ['meter' => $meter, 'from' => $from, 'to' => $to, 'granularity' => $granularity, 'customer' => $customer, 'exact' => $exact], null, $options));
-    }
-
-    /**
-     * Customers ranked by usage of a meter in a billing period (deduplicated) (GET /v1/analytics/top-customers).
-     *
-     * @param string $meter
-     * @param string $period
-     * @param int|null $limit
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getTopCustomers(string $meter, string $period, ?int $limit = null, ?RequestOptions $options = null): GetTopCustomersResponse
-    {
-        return GetTopCustomersResponse::fromArray($this->call('GET', '/v1/analytics/top-customers', ['meter' => $meter, 'period' => $period, 'limit' => $limit], null, $options));
     }
 }

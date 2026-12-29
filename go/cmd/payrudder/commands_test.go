@@ -191,9 +191,9 @@ func TestWebhooksDeliveriesWatchPrintsOnlyWhatChanged(t *testing.T) {
 	var mu sync.Mutex
 	polls := 0
 	seq := [][]map[string]any{
-		{delivery("d2", "WEBHOOK_DELIVERY_STATE_PENDING", 0, 0), delivery("d1", "WEBHOOK_DELIVERY_STATE_DELIVERED", 1, 200)},
-		{delivery("d2", "WEBHOOK_DELIVERY_STATE_PENDING", 0, 0), delivery("d1", "WEBHOOK_DELIVERY_STATE_DELIVERED", 1, 200)},
-		{delivery("d2", "WEBHOOK_DELIVERY_STATE_FAILED", 1, 500), delivery("d1", "WEBHOOK_DELIVERY_STATE_DELIVERED", 1, 200)},
+		{delivery("d2", "pending", 0, 0), delivery("d1", "delivered", 1, 200)},
+		{delivery("d2", "pending", 0, 0), delivery("d1", "delivered", 1, 200)},
+		{delivery("d2", "failed", 1, 500), delivery("d1", "delivered", 1, 200)},
 	}
 	e.gw.handle("GET /v1/webhook-deliveries", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
@@ -235,18 +235,18 @@ func endpoints(ids ...string) map[string]any {
 func TestWebhooksTriggerPingWaitsForTheAnswer(t *testing.T) {
 	e := newEnv(t)
 	e.gw.json("GET /v1/webhook-endpoints", 200, endpoints("ep1"))
-	e.gw.json("POST /v1/webhook-endpoints/ep1/test", 202, delivery("d1", "WEBHOOK_DELIVERY_STATE_PENDING", 0, 0))
+	e.gw.json("POST /v1/webhook-endpoints/ep1/test", 202, delivery("d1", "pending", 0, 0))
 	var mu sync.Mutex
 	asked := 0
 	e.gw.handle("GET /v1/webhook-deliveries", func(w http.ResponseWriter, _ *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
 		asked++
-		d := delivery("d1", "WEBHOOK_DELIVERY_STATE_PENDING", 0, 0)
+		d := delivery("d1", "pending", 0, 0)
 		if asked >= 3 {
-			d = delivery("d1", "WEBHOOK_DELIVERY_STATE_DELIVERED", 1, 204)
+			d = delivery("d1", "delivered", 1, 204)
 		}
-		writeJSON(w, 200, page([]map[string]any{delivery("other", "WEBHOOK_DELIVERY_STATE_FAILED", 3, 500), d}, "deliveries", ""))
+		writeJSON(w, 200, page([]map[string]any{delivery("other", "failed", 3, 500), d}, "deliveries", ""))
 	})
 	e.expect(0, "", "webhooks", "trigger", "ping", "--interval", "1ms")
 	contains(t, "stdout", e.out.String(), "Sent a ping", "evt-d1", "https://ep1.example.com/hook", "Delivered: your endpoint answered HTTP 204")
@@ -258,8 +258,8 @@ func TestWebhooksTriggerPingWaitsForTheAnswer(t *testing.T) {
 func TestWebhooksTriggerReportsAnEndpointThatRefused(t *testing.T) {
 	e := newEnv(t)
 	e.gw.json("GET /v1/webhook-endpoints", 200, endpoints("ep1"))
-	e.gw.json("POST /v1/webhook-endpoints/ep1/test", 202, delivery("d1", "WEBHOOK_DELIVERY_STATE_PENDING", 0, 0))
-	failed := delivery("d1", "WEBHOOK_DELIVERY_STATE_PENDING", 1, 500)
+	e.gw.json("POST /v1/webhook-endpoints/ep1/test", 202, delivery("d1", "pending", 0, 0))
+	failed := delivery("d1", "pending", 1, 500)
 	failed["last_error"] = `{"error":"boom"}`
 	e.gw.json("GET /v1/webhook-deliveries", 200, page([]map[string]any{failed}, "deliveries", ""))
 	e.expect(1, "", "webhooks", "trigger", "ping", "--interval", "1ms")
@@ -269,8 +269,8 @@ func TestWebhooksTriggerReportsAnEndpointThatRefused(t *testing.T) {
 func TestWebhooksTriggerGivesUpWhenNothingAnswers(t *testing.T) {
 	e := newEnv(t)
 	e.gw.json("GET /v1/webhook-endpoints", 200, endpoints("ep1"))
-	e.gw.json("POST /v1/webhook-endpoints/ep1/test", 202, delivery("d1", "WEBHOOK_DELIVERY_STATE_PENDING", 0, 0))
-	e.gw.json("GET /v1/webhook-deliveries", 200, page([]map[string]any{delivery("d1", "WEBHOOK_DELIVERY_STATE_PENDING", 0, 0)}, "deliveries", ""))
+	e.gw.json("POST /v1/webhook-endpoints/ep1/test", 202, delivery("d1", "pending", 0, 0))
+	e.gw.json("GET /v1/webhook-deliveries", 200, page([]map[string]any{delivery("d1", "pending", 0, 0)}, "deliveries", ""))
 	e.expect(1, "", "webhooks", "trigger", "ping", "--interval", "1ms", "--wait", "30ms")
 	contains(t, "stdout", e.out.String(), "No answer after 30ms", "still queued")
 }
@@ -278,8 +278,8 @@ func TestWebhooksTriggerGivesUpWhenNothingAnswers(t *testing.T) {
 func TestWebhooksTriggerChoosesTheEndpointCarefully(t *testing.T) {
 	e := newEnv(t)
 	e.gw.json("GET /v1/webhook-endpoints", 200, endpoints("ep1", "ep2"))
-	e.gw.json("POST /v1/webhook-endpoints/ep2/test", 202, delivery("d9", "WEBHOOK_DELIVERY_STATE_DELIVERED", 1, 200))
-	e.gw.json("GET /v1/webhook-deliveries", 200, page([]map[string]any{delivery("d9", "WEBHOOK_DELIVERY_STATE_DELIVERED", 1, 200)}, "deliveries", ""))
+	e.gw.json("POST /v1/webhook-endpoints/ep2/test", 202, delivery("d9", "delivered", 1, 200))
+	e.gw.json("GET /v1/webhook-deliveries", 200, page([]map[string]any{delivery("d9", "delivered", 1, 200)}, "deliveries", ""))
 
 	e.expect(2, "", "webhooks", "trigger", "ping")
 	contains(t, "stderr", e.errOut.String(), "several endpoints", "--endpoint")

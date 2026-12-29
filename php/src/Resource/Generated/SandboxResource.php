@@ -51,18 +51,6 @@ final class SandboxResource extends AbstractResource
     }
 
     /**
-     * The payment scenarios of a sandbox customer (GET /v1/sandbox/scenarios).
-     *
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function sandboxScenarios(?RequestOptions $options = null): SandboxScenariosResponse
-    {
-        return SandboxScenariosResponse::fromArray($this->call('GET', '/v1/sandbox/scenarios', [], null, $options));
-    }
-
-    /**
      * Run an invoice's payment again under a scenario (POST /v1/sandbox/invoices/{id}/simulate).
      *
      * @param string $id
@@ -74,5 +62,17 @@ final class SandboxResource extends AbstractResource
     public function sandboxSimulateInvoice(string $id, SandboxSimulateInvoiceRequest|array $body, ?RequestOptions $options = null): SandboxSimulateInvoiceResponse
     {
         return SandboxSimulateInvoiceResponse::fromArray($this->call('POST', '/v1/sandbox/invoices/' . rawurlencode($id) . '/simulate', [], Cast::body($body), $options));
+    }
+
+    /**
+     * The payment scenarios of a sandbox customer (GET /v1/sandbox/scenarios).
+     *
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function sandboxScenarios(?RequestOptions $options = null): SandboxScenariosResponse
+    {
+        return SandboxScenariosResponse::fromArray($this->call('GET', '/v1/sandbox/scenarios', [], null, $options));
     }
 }

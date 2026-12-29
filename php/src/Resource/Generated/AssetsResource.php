@@ -29,6 +29,59 @@ final class AssetsResource extends AbstractResource
     use AssetsUploads;
 
     /**
+     * List READY assets (GET /v1/assets).
+     *
+     * @param string|null $purpose
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listAssets(?string $purpose = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): ListAssetsResponse
+    {
+        return ListAssetsResponse::fromArray($this->call('GET', '/v1/assets', ['purpose' => $purpose, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
+    }
+
+    /**
+     * Walks every page of listAssets, yielding one response per page. A page token passed in starts the walk there.
+     *
+     * @param string|null $purpose
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, ListAssetsResponse>
+     */
+    public function listAssetsPages(?string $purpose = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        do {
+            $page = $this->listAssets(purpose: $purpose, pageSize: $pageSize, pageToken: $pageToken, options: $options);
+            yield $page;
+            $pageToken = $page->nextPageToken;
+        } while ($pageToken !== null && $pageToken !== '');
+    }
+
+    /**
+     * Walks every page of listAssets and yields the items one by one.
+     *
+     * @param string|null $purpose
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, Asset>
+     */
+    public function listAssetsIterator(?string $purpose = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        foreach ($this->listAssetsPages(purpose: $purpose, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
+            foreach ($page->assets ?? [] as $item) {
+                yield $item;
+            }
+        }
+    }
+
+    /**
      * Open a direct multipart upload session for up to 50 files (POST /v1/assets/uploads).
      *
      * @param CreateUploadSessionRequest|array<string,mixed> $body
@@ -83,22 +136,6 @@ final class AssetsResource extends AbstractResource
     }
 
     /**
-     * More (or refreshed) presigned part URLs of a file (POST /v1/assets/uploads/{session}/files/{asset}/parts).
-     *
-     * @param string $session
-     * @param string $asset
-     * @param int|null $from
-     * @param int|null $count
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function presignParts(string $session, string $asset, ?int $from = null, ?int $count = null, ?RequestOptions $options = null): PresignPartsResponse
-    {
-        return PresignPartsResponse::fromArray($this->call('POST', '/v1/assets/uploads/' . rawurlencode($session) . '/files/' . rawurlencode($asset) . '/parts', ['from' => $from, 'count' => $count], null, $options));
-    }
-
-    /**
      * Verify the uploaded parts, assemble the object and make the asset READY (POST /v1/assets/uploads/{session}/files/{asset}/complete).
      *
      * @param string $session
@@ -114,56 +151,19 @@ final class AssetsResource extends AbstractResource
     }
 
     /**
-     * List READY assets (GET /v1/assets).
+     * More (or refreshed) presigned part URLs of a file (POST /v1/assets/uploads/{session}/files/{asset}/parts).
      *
-     * @param string|null $purpose
-     * @param int|null $pageSize
-     * @param string|null $pageToken
+     * @param string $session
+     * @param string $asset
+     * @param int|null $from
+     * @param int|null $count
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listAssets(?string $purpose = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): ListAssetsResponse
+    public function presignParts(string $session, string $asset, ?int $from = null, ?int $count = null, ?RequestOptions $options = null): PresignPartsResponse
     {
-        return ListAssetsResponse::fromArray($this->call('GET', '/v1/assets', ['purpose' => $purpose, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
-    }
-
-    /**
-     * Walks every page of listAssets, yielding one response per page. A page token passed in starts the walk there.
-     *
-     * @param string|null $purpose
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, ListAssetsResponse>
-     */
-    public function listAssetsPages(?string $purpose = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        do {
-            $page = $this->listAssets(purpose: $purpose, pageSize: $pageSize, pageToken: $pageToken, options: $options);
-            yield $page;
-            $pageToken = $page->nextPageToken;
-        } while ($pageToken !== null && $pageToken !== '');
-    }
-
-    /**
-     * Walks every page of listAssets and yields the items one by one.
-     *
-     * @param string|null $purpose
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, Asset>
-     */
-    public function listAssetsIterator(?string $purpose = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        foreach ($this->listAssetsPages(purpose: $purpose, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
-            foreach ($page->assets ?? [] as $item) {
-                yield $item;
-            }
-        }
+        return PresignPartsResponse::fromArray($this->call('POST', '/v1/assets/uploads/' . rawurlencode($session) . '/files/' . rawurlencode($asset) . '/parts', ['from' => $from, 'count' => $count], null, $options));
     }
 
     /**

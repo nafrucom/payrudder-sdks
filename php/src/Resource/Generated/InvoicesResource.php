@@ -119,6 +119,20 @@ final class InvoicesResource extends AbstractResource
     }
 
     /**
+     * Correct one of your paid invoices with a numbered credit note, added to the customer's credit balance or refunded to the card (POST /v1/invoices/{id}/credit-notes).
+     *
+     * @param string $id
+     * @param CreateCreditNoteRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function createCreditNote(string $id, CreateCreditNoteRequest|array $body, ?RequestOptions $options = null): CreditNote
+    {
+        return CreditNote::fromArray($this->call('POST', '/v1/invoices/' . rawurlencode($id) . '/credit-notes', [], Cast::body($body), $options));
+    }
+
+    /**
      * Make a link to the invoice that its customer can open without signing in (POST /v1/invoices/{id}/links).
      *
      * @param string $id
@@ -146,19 +160,6 @@ final class InvoicesResource extends AbstractResource
     }
 
     /**
-     * A presigned link to the invoice PDF (valid for 5 minutes) (GET /v1/invoices/{id}/pdf).
-     *
-     * @param string $id
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getInvoicePdf(string $id, ?RequestOptions $options = null): SignedUrl
-    {
-        return SignedUrl::fromArray($this->call('GET', '/v1/invoices/' . rawurlencode($id) . '/pdf', [], null, $options));
-    }
-
-    /**
      * What an invoice's payment is waiting for (a first charge that is held, a customer who has to confirm it) (GET /v1/invoices/{id}/payment-wait).
      *
      * @param string $id
@@ -172,6 +173,19 @@ final class InvoicesResource extends AbstractResource
     }
 
     /**
+     * A presigned link to the invoice PDF (valid for 5 minutes) (GET /v1/invoices/{id}/pdf).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getInvoicePdf(string $id, ?RequestOptions $options = null): SignedUrl
+    {
+        return SignedUrl::fromArray($this->call('GET', '/v1/invoices/' . rawurlencode($id) . '/pdf', [], null, $options));
+    }
+
+    /**
      * Ask again for an invoice whose first charge is held, and charge it if nothing holds it any more (POST /v1/invoices/{id}/release).
      *
      * @param string $id
@@ -182,33 +196,6 @@ final class InvoicesResource extends AbstractResource
     public function releaseHeldInvoice(string $id, ?RequestOptions $options = null): InvoiceSaga
     {
         return InvoiceSaga::fromArray($this->call('POST', '/v1/invoices/' . rawurlencode($id) . '/release', [], null, $options));
-    }
-
-    /**
-     * Correct one of your paid invoices with a numbered credit note, added to the customer's credit balance or refunded to the card (POST /v1/invoices/{id}/credit-notes).
-     *
-     * @param string $id
-     * @param CreateCreditNoteRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function createCreditNote(string $id, CreateCreditNoteRequest|array $body, ?RequestOptions $options = null): CreditNote
-    {
-        return CreditNote::fromArray($this->call('POST', '/v1/invoices/' . rawurlencode($id) . '/credit-notes', [], Cast::body($body), $options));
-    }
-
-    /**
-     * Void an invoice whose first charge is held (POST /v1/invoices/{id}/void).
-     *
-     * @param string $id
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function voidHeldInvoice(string $id, ?RequestOptions $options = null): InvoiceSaga
-    {
-        return InvoiceSaga::fromArray($this->call('POST', '/v1/invoices/' . rawurlencode($id) . '/void', [], null, $options));
     }
 
     /**
@@ -250,5 +237,18 @@ final class InvoicesResource extends AbstractResource
     public function rejectInvoiceBankTransfer(string $id, RejectInvoiceTransferRequest|array|null $body = null, ?RequestOptions $options = null): InvoiceTransfer
     {
         return InvoiceTransfer::fromArray($this->call('POST', '/v1/invoices/' . rawurlencode($id) . '/transfer/reject', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * Void an invoice whose first charge is held (POST /v1/invoices/{id}/void).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function voidHeldInvoice(string $id, ?RequestOptions $options = null): InvoiceSaga
+    {
+        return InvoiceSaga::fromArray($this->call('POST', '/v1/invoices/' . rawurlencode($id) . '/void', [], null, $options));
     }
 }

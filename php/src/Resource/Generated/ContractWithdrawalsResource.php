@@ -35,20 +35,6 @@ final class ContractWithdrawalsResource extends AbstractResource
     }
 
     /**
-     * Decide a withdrawal request, or mark an accepted one refunded (PUT /v1/contract-withdrawals/{id}/status).
-     *
-     * @param string $id
-     * @param SetContractWithdrawalStatusRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function setContractWithdrawalStatus(string $id, SetContractWithdrawalStatusRequest|array $body, ?RequestOptions $options = null): ContractWithdrawal
-    {
-        return ContractWithdrawal::fromArray($this->call('PUT', '/v1/contract-withdrawals/' . rawurlencode($id) . '/status', [], Cast::body($body), $options));
-    }
-
-    /**
      * Ask for the refund of an accepted withdrawal (POST /v1/contract-withdrawals/{id}/refund).
      *
      * @param string $id
@@ -60,5 +46,19 @@ final class ContractWithdrawalsResource extends AbstractResource
     public function requestContractWithdrawalRefund(string $id, RequestContractWithdrawalRefundRequest|array|null $body = null, ?RequestOptions $options = null): ContractWithdrawal
     {
         return ContractWithdrawal::fromArray($this->call('POST', '/v1/contract-withdrawals/' . rawurlencode($id) . '/refund', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * Decide a withdrawal request, or mark an accepted one refunded (PUT /v1/contract-withdrawals/{id}/status).
+     *
+     * @param string $id
+     * @param SetContractWithdrawalStatusRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setContractWithdrawalStatus(string $id, SetContractWithdrawalStatusRequest|array $body, ?RequestOptions $options = null): ContractWithdrawal
+    {
+        return ContractWithdrawal::fromArray($this->call('PUT', '/v1/contract-withdrawals/' . rawurlencode($id) . '/status', [], Cast::body($body), $options));
     }
 }

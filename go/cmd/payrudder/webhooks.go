@@ -50,11 +50,6 @@ func (c *cli) webhooksList(ctx context.Context, args []string) error {
 	return nil
 }
 
-// stateOf is the delivery state without the enum prefix: pending, delivered or failed.
-func stateOf(s string) string {
-	return strings.ToLower(strings.TrimPrefix(s, "WEBHOOK_DELIVERY_STATE_"))
-}
-
 func deliveryLine(d payrudder.WebhookDelivery) string {
 	answer := "-"
 	if d.LastStatus > 0 {
@@ -64,7 +59,7 @@ func deliveryLine(d payrudder.WebhookDelivery) string {
 	if d.CreateTime != nil {
 		t = d.CreateTime.Local().Format("15:04:05")
 	}
-	return fmt.Sprintf("%s  %-30s %-9s attempts %d  %s  %s", t, d.EventType, stateOf(d.State), d.Attempts, answer, d.ID)
+	return fmt.Sprintf("%s  %-30s %-9s attempts %d  %s  %s", t, d.EventType, d.State, d.Attempts, answer, d.ID)
 }
 
 // webhooksDeliveries lists deliveries, newest first; with --watch it keeps asking and prints each delivery that appears or changes (oldest first), which
@@ -209,7 +204,7 @@ func (c *cli) webhooksTrigger(ctx context.Context, args []string) error {
 				continue
 			}
 			switch {
-			case stateOf(x.State) == "delivered":
+			case x.State == "delivered":
 				c.println("Delivered: your endpoint answered HTTP %d.", x.LastStatus)
 				return nil
 			case x.Attempts > 0:

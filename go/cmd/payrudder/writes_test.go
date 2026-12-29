@@ -88,7 +88,7 @@ func TestPlansCreateSendsCodeAndNameAndSaysAVersionIsNext(t *testing.T) {
 func TestWebhooksRedeliverQueuesTheDeliveryAgain(t *testing.T) {
 	e := newEnv(t)
 	e.gw.json("POST /v1/webhook-deliveries/d-1/redeliver", 202, map[string]any{
-		"id": "d-1", "event_id": "ev-9", "event_type": "invoice.paid", "endpoint_id": "ep-1", "state": "WEBHOOK_DELIVERY_STATE_PENDING", "attempts": 0,
+		"id": "d-1", "event_id": "ev-9", "event_type": "invoice.paid", "endpoint_id": "ep-1", "state": "pending", "attempts": 0,
 	})
 	e.expect(0, "", "webhooks", "redeliver", "d-1")
 	contains(t, "stdout", e.out.String(), "queued delivery d-1 again", "invoice.paid", "ev-9", "--endpoint ep-1")

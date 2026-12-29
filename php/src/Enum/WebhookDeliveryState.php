@@ -8,7 +8,7 @@ namespace Payrudder\Enum;
 
 enum WebhookDeliveryState: string
 {
-    case WebhookDeliveryStatePending = 'WEBHOOK_DELIVERY_STATE_PENDING';
-    case WebhookDeliveryStateDelivered = 'WEBHOOK_DELIVERY_STATE_DELIVERED';
-    case WebhookDeliveryStateFailed = 'WEBHOOK_DELIVERY_STATE_FAILED';
+    case Pending = 'pending';
+    case Delivered = 'delivered';
+    case Failed = 'failed';
 }

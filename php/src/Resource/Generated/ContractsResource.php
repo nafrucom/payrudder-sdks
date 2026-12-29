@@ -25,6 +25,60 @@ use Payrudder\RequestOptions;
 final class ContractsResource extends AbstractResource
 {
     /**
+     * Render a text the way a customer would see it, with sample values (POST /v1/contracts/preview).
+     *
+     * @param PreviewContractRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function previewContract(PreviewContractRequest|array $body, ?RequestOptions $options = null): PreviewContractResponse
+    {
+        return PreviewContractResponse::fromArray($this->call('POST', '/v1/contracts/preview', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Which agreements are required, whether the service starts at once, and how long evidence is kept (GET /v1/contracts/settings).
+     *
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getContractSettings(?RequestOptions $options = null): ContractSettings
+    {
+        return ContractSettings::fromArray($this->call('GET', '/v1/contracts/settings', [], null, $options));
+    }
+
+    /**
+     * Change which agreements are required (PUT /v1/contracts/settings).
+     *
+     * @param SetContractSettingsRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setContractSettings(SetContractSettingsRequest|array $body, ?RequestOptions $options = null): ContractSettings
+    {
+        return ContractSettings::fromArray($this->call('PUT', '/v1/contracts/settings', [], Cast::body($body), $options));
+    }
+
+    /**
+     * The starter text of an agreement in Turkish or English (GET /v1/contracts/starter).
+     *
+     * @param string $kind
+     * @param string $locale
+     * @param string|null $audience
+     * @param bool|null $goods
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getContractStarter(string $kind, string $locale, ?string $audience = null, ?bool $goods = null, ?RequestOptions $options = null): GetContractStarterResponse
+    {
+        return GetContractStarterResponse::fromArray($this->call('GET', '/v1/contracts/starter', ['kind' => $kind, 'locale' => $locale, 'audience' => $audience, 'goods' => $goods], null, $options));
+    }
+
+    /**
      * The versions of the agreements you present to your customers, newest first (GET /v1/contracts/versions).
      *
      * @param string|null $kind
@@ -62,59 +116,5 @@ final class ContractsResource extends AbstractResource
     public function getContractVersion(string $id, ?RequestOptions $options = null): ContractVersion
     {
         return ContractVersion::fromArray($this->call('GET', '/v1/contracts/versions/' . rawurlencode($id), [], null, $options));
-    }
-
-    /**
-     * Render a text the way a customer would see it, with sample values (POST /v1/contracts/preview).
-     *
-     * @param PreviewContractRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function previewContract(PreviewContractRequest|array $body, ?RequestOptions $options = null): PreviewContractResponse
-    {
-        return PreviewContractResponse::fromArray($this->call('POST', '/v1/contracts/preview', [], Cast::body($body), $options));
-    }
-
-    /**
-     * The starter text of an agreement in Turkish or English (GET /v1/contracts/starter).
-     *
-     * @param string $kind
-     * @param string $locale
-     * @param string|null $audience
-     * @param bool|null $goods
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getContractStarter(string $kind, string $locale, ?string $audience = null, ?bool $goods = null, ?RequestOptions $options = null): GetContractStarterResponse
-    {
-        return GetContractStarterResponse::fromArray($this->call('GET', '/v1/contracts/starter', ['kind' => $kind, 'locale' => $locale, 'audience' => $audience, 'goods' => $goods], null, $options));
-    }
-
-    /**
-     * Which agreements are required, whether the service starts at once, and how long evidence is kept (GET /v1/contracts/settings).
-     *
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getContractSettings(?RequestOptions $options = null): ContractSettings
-    {
-        return ContractSettings::fromArray($this->call('GET', '/v1/contracts/settings', [], null, $options));
-    }
-
-    /**
-     * Change which agreements are required (PUT /v1/contracts/settings).
-     *
-     * @param SetContractSettingsRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function setContractSettings(SetContractSettingsRequest|array $body, ?RequestOptions $options = null): ContractSettings
-    {
-        return ContractSettings::fromArray($this->call('PUT', '/v1/contracts/settings', [], Cast::body($body), $options));
     }
 }

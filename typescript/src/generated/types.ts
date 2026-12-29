@@ -3367,6 +3367,8 @@ export interface ListWebhookDeliveriesResponse {
 
 export interface ListWebhookEndpointsResponse {
   endpoints: Array<WebhookEndpoint>;
+  /** Always empty: a tenant has at most 20 endpoints, all in this answer */
+  next_page_token: string;
 }
 
 export interface MailMessage {
@@ -5111,7 +5113,7 @@ export interface WebhookDelivery {
   /** A WebhookEventType, or ping for the test event */
   event_type: string;
   endpoint_id: string;
-  state: "WEBHOOK_DELIVERY_STATE_PENDING" | "WEBHOOK_DELIVERY_STATE_DELIVERED" | "WEBHOOK_DELIVERY_STATE_FAILED";
+  state: "pending" | "delivered" | "failed";
   attempts: number;
   /** Set while the delivery is pending */
   next_attempt_time: string | null;
@@ -5140,7 +5142,7 @@ export interface WebhookEndpointInput {
   description?: string;
   /** Empty means every type */
   event_types?: Array<WebhookEventType>;
-  /** A PUT replaces the endpoint: leaving active out deactivates it */
+  /** A PUT replaces the endpoint, so it is always said */
   active: boolean;
 }
 

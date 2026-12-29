@@ -182,58 +182,192 @@ final class CustomersResource extends AbstractResource
     }
 
     /**
-     * Set the customer's PSP token (sandbox accepts only pm_sandbox_* tokens) (PUT /v1/customers/{external_id}/payment-method).
+     * Whether the customer may use the service now, by subscription, payment and limits (GET /v1/customers/{external_id}/access).
      *
      * @param string $externalId
-     * @param SetPaymentMethodRequest|array<string,mixed> $body
+     * @param string|null $meters
+     * @param string|null $member
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function setPaymentMethod(string $externalId, SetPaymentMethodRequest|array $body, ?RequestOptions $options = null): Customer
+    public function getCustomerAccess(string $externalId, ?string $meters = null, ?string $member = null, ?RequestOptions $options = null): CustomerAccess
     {
-        return Customer::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/payment-method', [], Cast::body($body), $options));
+        return CustomerAccess::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/access', ['meters' => $meters, 'member' => $member], null, $options));
     }
 
     /**
-     * Make the link to the provider's page where the customer saves a card for later charges (POST /v1/customers/{external_id}/payment-method-setup).
+     * A customer's account (GET /v1/customers/{external_id}/account).
      *
      * @param string $externalId
-     * @param CreatePaymentMethodSetupRequest|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function createPaymentMethodSetup(string $externalId, CreatePaymentMethodSetupRequest|array $body, ?RequestOptions $options = null): PaymentMethodSetup
+    public function getCustomerAccount(string $externalId, ?RequestOptions $options = null): CustomerAccount
     {
-        return PaymentMethodSetup::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/payment-method-setup', [], Cast::body($body), $options));
+        return CustomerAccount::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account', [], null, $options));
     }
 
     /**
-     * The cards the payment provider holds for the customer (GET /v1/customers/{external_id}/cards).
+     * Record an opening balance or a correction (POST /v1/customers/{external_id}/account/entries).
      *
      * @param string $externalId
+     * @param AddAccountEntryRequest|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listCustomerCards(string $externalId, ?RequestOptions $options = null): CustomerCards
+    public function addAccountEntry(string $externalId, AddAccountEntryRequest|array $body, ?RequestOptions $options = null): AccountEntry
     {
-        return CustomerCards::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/cards', [], null, $options));
+        return AccountEntry::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/entries', [], Cast::body($body), $options));
     }
 
     /**
-     * Delete one of the customer's stored cards at the provider (DELETE /v1/customers/{external_id}/cards/{token}).
+     * The lines of a customer's account (GET /v1/customers/{external_id}/account/lines).
      *
      * @param string $externalId
-     * @param string $token
+     * @param string|null $currency
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function deleteCustomerCard(string $externalId, string $token, ?RequestOptions $options = null): DeletedCustomerCard
+    public function listAccountLines(string $externalId, ?string $currency = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): AccountLineList
     {
-        return DeletedCustomerCard::fromArray($this->call('DELETE', '/v1/customers/' . rawurlencode($externalId) . '/cards/' . rawurlencode($token), [], null, $options));
+        return AccountLineList::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/lines', ['currency' => $currency, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
+    }
+
+    /**
+     * Walks every page of listAccountLines, yielding one response per page. A page token passed in starts the walk there.
+     *
+     * @param string $externalId
+     * @param string|null $currency
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, AccountLineList>
+     */
+    public function listAccountLinesPages(string $externalId, ?string $currency = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        do {
+            $page = $this->listAccountLines(externalId: $externalId, currency: $currency, pageSize: $pageSize, pageToken: $pageToken, options: $options);
+            yield $page;
+            $pageToken = $page->nextPageToken;
+        } while ($pageToken !== null && $pageToken !== '');
+    }
+
+    /**
+     * Walks every page of listAccountLines and yields the items one by one.
+     *
+     * @param string $externalId
+     * @param string|null $currency
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, AccountLine>
+     */
+    public function listAccountLinesIterator(string $externalId, ?string $currency = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        foreach ($this->listAccountLinesPages(externalId: $externalId, currency: $currency, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
+            foreach ($page->lines ?? [] as $item) {
+                yield $item;
+            }
+        }
+    }
+
+    /**
+     * A link to pay what a customer owes (POST /v1/customers/{external_id}/account/payment-links).
+     *
+     * @param string $externalId
+     * @param CreateAccountPaymentLinkRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function createAccountPaymentLink(string $externalId, CreateAccountPaymentLinkRequest|array|null $body = null, ?RequestOptions $options = null): AccountPaymentLink
+    {
+        return AccountPaymentLink::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/payment-links', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * Record money received outside a provider (POST /v1/customers/{external_id}/account/payments).
+     *
+     * @param string $externalId
+     * @param RecordAccountPaymentRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function recordAccountPayment(string $externalId, RecordAccountPaymentRequest|array $body, ?RequestOptions $options = null): AccountPayment
+    {
+        return AccountPayment::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/payments', [], Cast::body($body), $options));
+    }
+
+    /**
+     * The receipt of a payment on the account (GET /v1/customers/{external_id}/account/payments/{id}/receipt).
+     *
+     * @param string $externalId
+     * @param string $id
+     * @param string|null $locale
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function downloadAccountReceipt(string $externalId, string $id, ?string $locale = null, ?RequestOptions $options = null): AccountStatementFile
+    {
+        return AccountStatementFile::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/payments/' . rawurlencode($id) . '/receipt', ['locale' => $locale], null, $options));
+    }
+
+    /**
+     * The statement of a customer's account (GET /v1/customers/{external_id}/account/statement).
+     *
+     * @param string $externalId
+     * @param string|null $from
+     * @param string|null $to
+     * @param string|null $currency
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getAccountStatement(string $externalId, ?string $from = null, ?string $to = null, ?string $currency = null, ?RequestOptions $options = null): AccountStatement
+    {
+        return AccountStatement::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/statement', ['from' => $from, 'to' => $to, 'currency' => $currency], null, $options));
+    }
+
+    /**
+     * The statement as a file (GET /v1/customers/{external_id}/account/statement/file).
+     *
+     * @param string $externalId
+     * @param string $format
+     * @param string|null $locale
+     * @param string|null $from
+     * @param string|null $to
+     * @param string|null $currency
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function downloadAccountStatement(string $externalId, string $format, ?string $locale = null, ?string $from = null, ?string $to = null, ?string $currency = null, ?RequestOptions $options = null): AccountStatementFile
+    {
+        return AccountStatementFile::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/statement/file', ['format' => $format, 'locale' => $locale, 'from' => $from, 'to' => $to, 'currency' => $currency], null, $options));
+    }
+
+    /**
+     * Mail the customer their statement (POST /v1/customers/{external_id}/account/statement/send).
+     *
+     * @param string $externalId
+     * @param SendAccountStatementRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function sendAccountStatement(string $externalId, SendAccountStatementRequest|array|null $body = null, ?RequestOptions $options = null): SendAccountStatementResponse
+    {
+        return SendAccountStatementResponse::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/statement/send', [], $body === null ? null : Cast::body($body), $options));
     }
 
     /**
@@ -248,60 +382,6 @@ final class CustomersResource extends AbstractResource
     public function setCustomerAddress(string $externalId, AddressInput|array $body, ?RequestOptions $options = null): Customer
     {
         return Customer::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/address', [], Cast::body($body), $options));
-    }
-
-    /**
-     * Replace the customer's name and e-mail address (PUT /v1/customers/{external_id}/contact).
-     *
-     * @param string $externalId
-     * @param CustomerContact|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function setCustomerContact(string $externalId, CustomerContact|array $body, ?RequestOptions $options = null): Customer
-    {
-        return Customer::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/contact', [], Cast::body($body), $options));
-    }
-
-    /**
-     * Block a customer from new purchases (POST /v1/customers/{external_id}/block).
-     *
-     * @param string $externalId
-     * @param BlockCustomerRequest|array<string,mixed>|null $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function blockCustomer(string $externalId, BlockCustomerRequest|array|null $body = null, ?RequestOptions $options = null): Customer
-    {
-        return Customer::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/block', [], $body === null ? null : Cast::body($body), $options));
-    }
-
-    /**
-     * Lift a customer's block (POST /v1/customers/{external_id}/unblock).
-     *
-     * @param string $externalId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function unblockCustomer(string $externalId, ?RequestOptions $options = null): Customer
-    {
-        return Customer::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/unblock', [], null, $options));
-    }
-
-    /**
-     * A customer's blocks and lifts, newest first (GET /v1/customers/{external_id}/block-events).
-     *
-     * @param string $externalId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function listCustomerBlockEvents(string $externalId, ?RequestOptions $options = null): ListCustomerBlockEventsResponse
-    {
-        return ListCustomerBlockEventsResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/block-events', [], null, $options));
     }
 
     /**
@@ -333,35 +413,71 @@ final class CustomersResource extends AbstractResource
     }
 
     /**
-     * Replace the customer's tax data used on e-invoices (PUT /v1/customers/{external_id}/tax).
+     * Block a customer from new purchases (POST /v1/customers/{external_id}/block).
      *
      * @param string $externalId
-     * @param CustomerTax|array<string,mixed> $body
+     * @param BlockCustomerRequest|array<string,mixed>|null $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function setCustomerTax(string $externalId, CustomerTax|array $body, ?RequestOptions $options = null): Customer
+    public function blockCustomer(string $externalId, BlockCustomerRequest|array|null $body = null, ?RequestOptions $options = null): Customer
     {
-        return Customer::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/tax', [], Cast::body($body), $options));
+        return Customer::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/block', [], $body === null ? null : Cast::body($body), $options));
     }
 
     /**
-     * What the customer must accept before a subscription starts, with the text to show (GET /v1/customers/{external_id}/contract-requirements).
+     * A customer's blocks and lifts, newest first (GET /v1/customers/{external_id}/block-events).
      *
      * @param string $externalId
-     * @param string|null $locale
-     * @param string|null $customerType
-     * @param string|null $orderDescription
-     * @param string|null $orderTotal
-     * @param string|null $orderCurrency
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function getContractRequirements(string $externalId, ?string $locale = null, ?string $customerType = null, ?string $orderDescription = null, ?string $orderTotal = null, ?string $orderCurrency = null, ?RequestOptions $options = null): GetContractRequirementsResponse
+    public function listCustomerBlockEvents(string $externalId, ?RequestOptions $options = null): ListCustomerBlockEventsResponse
     {
-        return GetContractRequirementsResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/contract-requirements', ['locale' => $locale, 'customer_type' => $customerType, 'order_description' => $orderDescription, 'order_total' => $orderTotal, 'order_currency' => $orderCurrency], null, $options));
+        return ListCustomerBlockEventsResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/block-events', [], null, $options));
+    }
+
+    /**
+     * The cards the payment provider holds for the customer (GET /v1/customers/{external_id}/cards).
+     *
+     * @param string $externalId
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listCustomerCards(string $externalId, ?RequestOptions $options = null): CustomerCards
+    {
+        return CustomerCards::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/cards', [], null, $options));
+    }
+
+    /**
+     * Delete one of the customer's stored cards at the provider (DELETE /v1/customers/{external_id}/cards/{token}).
+     *
+     * @param string $externalId
+     * @param string $token
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function deleteCustomerCard(string $externalId, string $token, ?RequestOptions $options = null): DeletedCustomerCard
+    {
+        return DeletedCustomerCard::fromArray($this->call('DELETE', '/v1/customers/' . rawurlencode($externalId) . '/cards/' . rawurlencode($token), [], null, $options));
+    }
+
+    /**
+     * Replace the customer's name and e-mail address (PUT /v1/customers/{external_id}/contact).
+     *
+     * @param string $externalId
+     * @param CustomerContact|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setCustomerContact(string $externalId, CustomerContact|array $body, ?RequestOptions $options = null): Customer
+    {
+        return Customer::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/contact', [], Cast::body($body), $options));
     }
 
     /**
@@ -447,6 +563,24 @@ final class CustomersResource extends AbstractResource
     }
 
     /**
+     * What the customer must accept before a subscription starts, with the text to show (GET /v1/customers/{external_id}/contract-requirements).
+     *
+     * @param string $externalId
+     * @param string|null $locale
+     * @param string|null $customerType
+     * @param string|null $orderDescription
+     * @param string|null $orderTotal
+     * @param string|null $orderCurrency
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getContractRequirements(string $externalId, ?string $locale = null, ?string $customerType = null, ?string $orderDescription = null, ?string $orderTotal = null, ?string $orderCurrency = null, ?RequestOptions $options = null): GetContractRequirementsResponse
+    {
+        return GetContractRequirementsResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/contract-requirements', ['locale' => $locale, 'customer_type' => $customerType, 'order_description' => $orderDescription, 'order_total' => $orderTotal, 'order_currency' => $orderCurrency], null, $options));
+    }
+
+    /**
      * Record that the customer withdrew from a contract (POST /v1/customers/{external_id}/contract-withdrawals).
      *
      * @param string $externalId
@@ -461,345 +595,17 @@ final class CustomersResource extends AbstractResource
     }
 
     /**
-     * On-time usage of a customer in a period, per meter (GET /v1/customers/{external_id}/usage).
+     * Give a customer a coupon that their next eligible checkout uses without a code (POST /v1/customers/{external_id}/coupons).
      *
      * @param string $externalId
-     * @param string|null $period
+     * @param GrantCustomerCouponRequest|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function getCustomerUsage(string $externalId, ?string $period = null, ?RequestOptions $options = null): GetCustomerUsageResponse
+    public function grantCustomerCoupon(string $externalId, GrantCustomerCouponRequest|array $body, ?RequestOptions $options = null): GrantCustomerCouponResponse
     {
-        return GetCustomerUsageResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/usage', ['period' => $period], null, $options));
-    }
-
-    /**
-     * What the customer's next invoice would be if it were drafted now (GET /v1/customers/{external_id}/upcoming-invoice).
-     *
-     * @param string $externalId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getUpcomingInvoice(string $externalId, ?RequestOptions $options = null): UpcomingInvoice
-    {
-        return UpcomingInvoice::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/upcoming-invoice', [], null, $options));
-    }
-
-    /**
-     * Usage against the limits of every meter the customer has an entitlement on (GET /v1/customers/{external_id}/entitlements).
-     *
-     * @param string $externalId
-     * @param string|null $period
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function listEntitlements(string $externalId, ?string $period = null, ?RequestOptions $options = null): ListEntitlementsResponse
-    {
-        return ListEntitlementsResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/entitlements', ['period' => $period], null, $options));
-    }
-
-    /**
-     * Usage of one meter against the customer's limit (GET /v1/customers/{external_id}/entitlements/{meter}).
-     *
-     * @param string $externalId
-     * @param string $meter
-     * @param string|null $period
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getEntitlement(string $externalId, string $meter, ?string $period = null, ?RequestOptions $options = null): EntitlementStatus
-    {
-        return EntitlementStatus::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/entitlements/' . rawurlencode($meter), ['period' => $period], null, $options));
-    }
-
-    /**
-     * The customer's own limits, which replace its package's on their meters (GET /v1/customers/{external_id}/entitlement-overrides).
-     *
-     * @param string $externalId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function listEntitlementOverrides(string $externalId, ?RequestOptions $options = null): ListEntitlementOverridesResponse
-    {
-        return ListEntitlementOverridesResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/entitlement-overrides', [], null, $options));
-    }
-
-    /**
-     * Give the customer its own limit on a meter (PUT /v1/customers/{external_id}/entitlement-overrides/{meter}).
-     *
-     * @param string $externalId
-     * @param string $meter
-     * @param EntitlementTerms|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function setEntitlementOverride(string $externalId, string $meter, EntitlementTerms|array $body, ?RequestOptions $options = null): EntitlementOverride
-    {
-        return EntitlementOverride::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/entitlement-overrides/' . rawurlencode($meter), [], Cast::body($body), $options));
-    }
-
-    /**
-     * Return the customer to its package's limit on the meter (DELETE /v1/customers/{external_id}/entitlement-overrides/{meter}).
-     *
-     * @param string $externalId
-     * @param string $meter
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function deleteEntitlementOverride(string $externalId, string $meter, ?RequestOptions $options = null): void
-    {
-        $this->callVoid('DELETE', '/v1/customers/' . rawurlencode($externalId) . '/entitlement-overrides/' . rawurlencode($meter), [], null, $options);
-    }
-
-    /**
-     * The people of a customer that is an organisation, the billing owner first (GET /v1/customers/{external_id}/members).
-     *
-     * @param string $externalId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function listCustomerMembers(string $externalId, ?RequestOptions $options = null): ListCustomerMembersResponse
-    {
-        return ListCustomerMembersResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/members', [], null, $options));
-    }
-
-    /**
-     * One member, and whether they may manage billing (GET /v1/customers/{external_id}/members/{member_id}).
-     *
-     * @param string $externalId
-     * @param string $memberId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getCustomerMember(string $externalId, string $memberId, ?RequestOptions $options = null): CustomerMember
-    {
-        return CustomerMember::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/members/' . rawurlencode($memberId), [], null, $options));
-    }
-
-    /**
-     * Add a member to the customer, or change their name and e-mail (PUT /v1/customers/{external_id}/members/{member_id}).
-     *
-     * @param string $externalId
-     * @param string $memberId
-     * @param SetCustomerMemberRequest|array<string,mixed>|null $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function setCustomerMember(string $externalId, string $memberId, SetCustomerMemberRequest|array|null $body = null, ?RequestOptions $options = null): CustomerMember
-    {
-        return CustomerMember::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/members/' . rawurlencode($memberId), [], $body === null ? null : Cast::body($body), $options));
-    }
-
-    /**
-     * Remove a member from the customer (DELETE /v1/customers/{external_id}/members/{member_id}).
-     *
-     * @param string $externalId
-     * @param string $memberId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function deleteCustomerMember(string $externalId, string $memberId, ?RequestOptions $options = null): void
-    {
-        $this->callVoid('DELETE', '/v1/customers/' . rawurlencode($externalId) . '/members/' . rawurlencode($memberId), [], null, $options);
-    }
-
-    /**
-     * Hand the billing ownership of the customer to this member (POST /v1/customers/{external_id}/members/{member_id}/make-owner).
-     *
-     * @param string $externalId
-     * @param string $memberId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function makeCustomerOwner(string $externalId, string $memberId, ?RequestOptions $options = null): CustomerMember
-    {
-        return CustomerMember::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/members/' . rawurlencode($memberId) . '/make-owner', [], null, $options));
-    }
-
-    /**
-     * A customer's account (GET /v1/customers/{external_id}/account).
-     *
-     * @param string $externalId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getCustomerAccount(string $externalId, ?RequestOptions $options = null): CustomerAccount
-    {
-        return CustomerAccount::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account', [], null, $options));
-    }
-
-    /**
-     * The lines of a customer's account (GET /v1/customers/{external_id}/account/lines).
-     *
-     * @param string $externalId
-     * @param string|null $currency
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function listAccountLines(string $externalId, ?string $currency = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): AccountLineList
-    {
-        return AccountLineList::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/lines', ['currency' => $currency, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
-    }
-
-    /**
-     * Walks every page of listAccountLines, yielding one response per page. A page token passed in starts the walk there.
-     *
-     * @param string $externalId
-     * @param string|null $currency
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, AccountLineList>
-     */
-    public function listAccountLinesPages(string $externalId, ?string $currency = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        do {
-            $page = $this->listAccountLines(externalId: $externalId, currency: $currency, pageSize: $pageSize, pageToken: $pageToken, options: $options);
-            yield $page;
-            $pageToken = $page->nextPageToken;
-        } while ($pageToken !== null && $pageToken !== '');
-    }
-
-    /**
-     * Walks every page of listAccountLines and yields the items one by one.
-     *
-     * @param string $externalId
-     * @param string|null $currency
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, AccountLine>
-     */
-    public function listAccountLinesIterator(string $externalId, ?string $currency = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        foreach ($this->listAccountLinesPages(externalId: $externalId, currency: $currency, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
-            foreach ($page->lines ?? [] as $item) {
-                yield $item;
-            }
-        }
-    }
-
-    /**
-     * Record an opening balance or a correction (POST /v1/customers/{external_id}/account/entries).
-     *
-     * @param string $externalId
-     * @param AddAccountEntryRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function addAccountEntry(string $externalId, AddAccountEntryRequest|array $body, ?RequestOptions $options = null): AccountEntry
-    {
-        return AccountEntry::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/entries', [], Cast::body($body), $options));
-    }
-
-    /**
-     * Record money received outside a provider (POST /v1/customers/{external_id}/account/payments).
-     *
-     * @param string $externalId
-     * @param RecordAccountPaymentRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function recordAccountPayment(string $externalId, RecordAccountPaymentRequest|array $body, ?RequestOptions $options = null): AccountPayment
-    {
-        return AccountPayment::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/payments', [], Cast::body($body), $options));
-    }
-
-    /**
-     * The receipt of a payment on the account (GET /v1/customers/{external_id}/account/payments/{id}/receipt).
-     *
-     * @param string $externalId
-     * @param string $id
-     * @param string|null $locale
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function downloadAccountReceipt(string $externalId, string $id, ?string $locale = null, ?RequestOptions $options = null): AccountStatementFile
-    {
-        return AccountStatementFile::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/payments/' . rawurlencode($id) . '/receipt', ['locale' => $locale], null, $options));
-    }
-
-    /**
-     * A link to pay what a customer owes (POST /v1/customers/{external_id}/account/payment-links).
-     *
-     * @param string $externalId
-     * @param CreateAccountPaymentLinkRequest|array<string,mixed>|null $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function createAccountPaymentLink(string $externalId, CreateAccountPaymentLinkRequest|array|null $body = null, ?RequestOptions $options = null): AccountPaymentLink
-    {
-        return AccountPaymentLink::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/payment-links', [], $body === null ? null : Cast::body($body), $options));
-    }
-
-    /**
-     * The statement of a customer's account (GET /v1/customers/{external_id}/account/statement).
-     *
-     * @param string $externalId
-     * @param string|null $from
-     * @param string|null $to
-     * @param string|null $currency
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getAccountStatement(string $externalId, ?string $from = null, ?string $to = null, ?string $currency = null, ?RequestOptions $options = null): AccountStatement
-    {
-        return AccountStatement::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/statement', ['from' => $from, 'to' => $to, 'currency' => $currency], null, $options));
-    }
-
-    /**
-     * The statement as a file (GET /v1/customers/{external_id}/account/statement/file).
-     *
-     * @param string $externalId
-     * @param string $format
-     * @param string|null $locale
-     * @param string|null $from
-     * @param string|null $to
-     * @param string|null $currency
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function downloadAccountStatement(string $externalId, string $format, ?string $locale = null, ?string $from = null, ?string $to = null, ?string $currency = null, ?RequestOptions $options = null): AccountStatementFile
-    {
-        return AccountStatementFile::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/account/statement/file', ['format' => $format, 'locale' => $locale, 'from' => $from, 'to' => $to, 'currency' => $currency], null, $options));
-    }
-
-    /**
-     * Mail the customer their statement (POST /v1/customers/{external_id}/account/statement/send).
-     *
-     * @param string $externalId
-     * @param SendAccountStatementRequest|array<string,mixed>|null $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function sendAccountStatement(string $externalId, SendAccountStatementRequest|array|null $body = null, ?RequestOptions $options = null): SendAccountStatementResponse
-    {
-        return SendAccountStatementResponse::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/statement/send', [], $body === null ? null : Cast::body($body), $options));
+        return GrantCustomerCouponResponse::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/coupons', [], Cast::body($body), $options));
     }
 
     /**
@@ -813,20 +619,6 @@ final class CustomersResource extends AbstractResource
     public function getCreditBalance(string $externalId, ?RequestOptions $options = null): CreditBalance
     {
         return CreditBalance::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/credits', [], null, $options));
-    }
-
-    /**
-     * Add credits to a customer (POST /v1/customers/{external_id}/credits/grant).
-     *
-     * @param string $externalId
-     * @param CreditGrantInput|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function grantCredits(string $externalId, CreditGrantInput|array $body, ?RequestOptions $options = null): CreditResult
-    {
-        return CreditResult::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/credits/grant', [], Cast::body($body), $options));
     }
 
     /**
@@ -844,56 +636,17 @@ final class CustomersResource extends AbstractResource
     }
 
     /**
-     * Every change to a customer's credits, newest first (GET /v1/customers/{external_id}/credits/ledger).
+     * Add credits to a customer (POST /v1/customers/{external_id}/credits/grant).
      *
      * @param string $externalId
-     * @param int|null $pageSize
-     * @param string|null $pageToken
+     * @param CreditGrantInput|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listCreditLedger(string $externalId, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): CreditLedgerPage
+    public function grantCredits(string $externalId, CreditGrantInput|array $body, ?RequestOptions $options = null): CreditResult
     {
-        return CreditLedgerPage::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/credits/ledger', ['page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
-    }
-
-    /**
-     * Walks every page of listCreditLedger, yielding one response per page. A page token passed in starts the walk there.
-     *
-     * @param string $externalId
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, CreditLedgerPage>
-     */
-    public function listCreditLedgerPages(string $externalId, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        do {
-            $page = $this->listCreditLedger(externalId: $externalId, pageSize: $pageSize, pageToken: $pageToken, options: $options);
-            yield $page;
-            $pageToken = $page->nextPageToken;
-        } while ($pageToken !== null && $pageToken !== '');
-    }
-
-    /**
-     * Walks every page of listCreditLedger and yields the items one by one.
-     *
-     * @param string $externalId
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, CreditLedgerEntry>
-     */
-    public function listCreditLedgerIterator(string $externalId, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        foreach ($this->listCreditLedgerPages(externalId: $externalId, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
-            foreach ($page->entries ?? [] as $item) {
-                yield $item;
-            }
-        }
+        return CreditResult::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/credits/grant', [], Cast::body($body), $options));
     }
 
     /**
@@ -967,17 +720,266 @@ final class CustomersResource extends AbstractResource
     }
 
     /**
-     * Give a customer a coupon that their next eligible checkout uses without a code (POST /v1/customers/{external_id}/coupons).
+     * Every change to a customer's credits, newest first (GET /v1/customers/{external_id}/credits/ledger).
      *
      * @param string $externalId
-     * @param GrantCustomerCouponRequest|array<string,mixed> $body
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function grantCustomerCoupon(string $externalId, GrantCustomerCouponRequest|array $body, ?RequestOptions $options = null): GrantCustomerCouponResponse
+    public function listCreditLedger(string $externalId, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): CreditLedgerPage
     {
-        return GrantCustomerCouponResponse::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/coupons', [], Cast::body($body), $options));
+        return CreditLedgerPage::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/credits/ledger', ['page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
+    }
+
+    /**
+     * Walks every page of listCreditLedger, yielding one response per page. A page token passed in starts the walk there.
+     *
+     * @param string $externalId
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, CreditLedgerPage>
+     */
+    public function listCreditLedgerPages(string $externalId, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        do {
+            $page = $this->listCreditLedger(externalId: $externalId, pageSize: $pageSize, pageToken: $pageToken, options: $options);
+            yield $page;
+            $pageToken = $page->nextPageToken;
+        } while ($pageToken !== null && $pageToken !== '');
+    }
+
+    /**
+     * Walks every page of listCreditLedger and yields the items one by one.
+     *
+     * @param string $externalId
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, CreditLedgerEntry>
+     */
+    public function listCreditLedgerIterator(string $externalId, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        foreach ($this->listCreditLedgerPages(externalId: $externalId, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
+            foreach ($page->entries ?? [] as $item) {
+                yield $item;
+            }
+        }
+    }
+
+    /**
+     * The customer's own limits, which replace its package's on their meters (GET /v1/customers/{external_id}/entitlement-overrides).
+     *
+     * @param string $externalId
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listEntitlementOverrides(string $externalId, ?RequestOptions $options = null): ListEntitlementOverridesResponse
+    {
+        return ListEntitlementOverridesResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/entitlement-overrides', [], null, $options));
+    }
+
+    /**
+     * Give the customer its own limit on a meter (PUT /v1/customers/{external_id}/entitlement-overrides/{meter}).
+     *
+     * @param string $externalId
+     * @param string $meter
+     * @param EntitlementTerms|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setEntitlementOverride(string $externalId, string $meter, EntitlementTerms|array $body, ?RequestOptions $options = null): EntitlementOverride
+    {
+        return EntitlementOverride::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/entitlement-overrides/' . rawurlencode($meter), [], Cast::body($body), $options));
+    }
+
+    /**
+     * Return the customer to its package's limit on the meter (DELETE /v1/customers/{external_id}/entitlement-overrides/{meter}).
+     *
+     * @param string $externalId
+     * @param string $meter
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function deleteEntitlementOverride(string $externalId, string $meter, ?RequestOptions $options = null): void
+    {
+        $this->callVoid('DELETE', '/v1/customers/' . rawurlencode($externalId) . '/entitlement-overrides/' . rawurlencode($meter), [], null, $options);
+    }
+
+    /**
+     * Usage against the limits of every meter the customer has an entitlement on (GET /v1/customers/{external_id}/entitlements).
+     *
+     * @param string $externalId
+     * @param string|null $period
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listEntitlements(string $externalId, ?string $period = null, ?RequestOptions $options = null): ListEntitlementsResponse
+    {
+        return ListEntitlementsResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/entitlements', ['period' => $period], null, $options));
+    }
+
+    /**
+     * Usage of one meter against the customer's limit (GET /v1/customers/{external_id}/entitlements/{meter}).
+     *
+     * @param string $externalId
+     * @param string $meter
+     * @param string|null $period
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getEntitlement(string $externalId, string $meter, ?string $period = null, ?RequestOptions $options = null): EntitlementStatus
+    {
+        return EntitlementStatus::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/entitlements/' . rawurlencode($meter), ['period' => $period], null, $options));
+    }
+
+    /**
+     * The people of a customer that is an organisation, the billing owner first (GET /v1/customers/{external_id}/members).
+     *
+     * @param string $externalId
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listCustomerMembers(string $externalId, ?RequestOptions $options = null): ListCustomerMembersResponse
+    {
+        return ListCustomerMembersResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/members', [], null, $options));
+    }
+
+    /**
+     * One member, and whether they may manage billing (GET /v1/customers/{external_id}/members/{member_id}).
+     *
+     * @param string $externalId
+     * @param string $memberId
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getCustomerMember(string $externalId, string $memberId, ?RequestOptions $options = null): CustomerMember
+    {
+        return CustomerMember::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/members/' . rawurlencode($memberId), [], null, $options));
+    }
+
+    /**
+     * Add a member to the customer, or change their name and e-mail (PUT /v1/customers/{external_id}/members/{member_id}).
+     *
+     * @param string $externalId
+     * @param string $memberId
+     * @param SetCustomerMemberRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setCustomerMember(string $externalId, string $memberId, SetCustomerMemberRequest|array|null $body = null, ?RequestOptions $options = null): CustomerMember
+    {
+        return CustomerMember::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/members/' . rawurlencode($memberId), [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * Remove a member from the customer (DELETE /v1/customers/{external_id}/members/{member_id}).
+     *
+     * @param string $externalId
+     * @param string $memberId
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function deleteCustomerMember(string $externalId, string $memberId, ?RequestOptions $options = null): void
+    {
+        $this->callVoid('DELETE', '/v1/customers/' . rawurlencode($externalId) . '/members/' . rawurlencode($memberId), [], null, $options);
+    }
+
+    /**
+     * Hand the billing ownership of the customer to this member (POST /v1/customers/{external_id}/members/{member_id}/make-owner).
+     *
+     * @param string $externalId
+     * @param string $memberId
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function makeCustomerOwner(string $externalId, string $memberId, ?RequestOptions $options = null): CustomerMember
+    {
+        return CustomerMember::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/members/' . rawurlencode($memberId) . '/make-owner', [], null, $options));
+    }
+
+    /**
+     * Set the customer's PSP token (sandbox accepts only pm_sandbox_* tokens) (PUT /v1/customers/{external_id}/payment-method).
+     *
+     * @param string $externalId
+     * @param SetPaymentMethodRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setPaymentMethod(string $externalId, SetPaymentMethodRequest|array $body, ?RequestOptions $options = null): Customer
+    {
+        return Customer::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/payment-method', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Make the link to the provider's page where the customer saves a card for later charges (POST /v1/customers/{external_id}/payment-method-setup).
+     *
+     * @param string $externalId
+     * @param CreatePaymentMethodSetupRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function createPaymentMethodSetup(string $externalId, CreatePaymentMethodSetupRequest|array $body, ?RequestOptions $options = null): PaymentMethodSetup
+    {
+        return PaymentMethodSetup::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/payment-method-setup', [], Cast::body($body), $options));
+    }
+
+    /**
+     * The customer's invoices and the payments recorded for them (GET /v1/customers/{external_id}/payments).
+     *
+     * @param string $externalId
+     * @param int|null $limit
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listCustomerPayments(string $externalId, ?int $limit = null, ?RequestOptions $options = null): ListCustomerPaymentsResponse
+    {
+        return ListCustomerPaymentsResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/payments', ['limit' => $limit], null, $options));
+    }
+
+    /**
+     * Make the link to a customer's payment page (POST /v1/customers/{external_id}/portal-links).
+     *
+     * @param string $externalId
+     * @param CreatePortalLinkRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function createPortalLink(string $externalId, CreatePortalLinkRequest|array|null $body = null, ?RequestOptions $options = null): CreatePortalLinkResponse
+    {
+        return CreatePortalLinkResponse::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/portal-links', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * Make every portal link of the customer stop working (DELETE /v1/customers/{external_id}/portal-links).
+     *
+     * @param string $externalId
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function revokePortalLinks(string $externalId, ?RequestOptions $options = null): RevokePortalLinksResponse
+    {
+        return RevokePortalLinksResponse::fromArray($this->call('DELETE', '/v1/customers/' . rawurlencode($externalId) . '/portal-links', [], null, $options));
     }
 
     /**
@@ -1009,58 +1011,56 @@ final class CustomersResource extends AbstractResource
     }
 
     /**
-     * Whether the customer may use the service now, by subscription, payment and limits (GET /v1/customers/{external_id}/access).
+     * Replace the customer's tax data used on e-invoices (PUT /v1/customers/{external_id}/tax).
      *
      * @param string $externalId
-     * @param string|null $meters
-     * @param string|null $member
+     * @param CustomerTax|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function getCustomerAccess(string $externalId, ?string $meters = null, ?string $member = null, ?RequestOptions $options = null): CustomerAccess
+    public function setCustomerTax(string $externalId, CustomerTax|array $body, ?RequestOptions $options = null): Customer
     {
-        return CustomerAccess::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/access', ['meters' => $meters, 'member' => $member], null, $options));
+        return Customer::fromArray($this->call('PUT', '/v1/customers/' . rawurlencode($externalId) . '/tax', [], Cast::body($body), $options));
     }
 
     /**
-     * Make the link to a customer's payment page (POST /v1/customers/{external_id}/portal-links).
+     * Lift a customer's block (POST /v1/customers/{external_id}/unblock).
      *
      * @param string $externalId
-     * @param CreatePortalLinkRequest|array<string,mixed>|null $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function createPortalLink(string $externalId, CreatePortalLinkRequest|array|null $body = null, ?RequestOptions $options = null): CreatePortalLinkResponse
+    public function unblockCustomer(string $externalId, ?RequestOptions $options = null): Customer
     {
-        return CreatePortalLinkResponse::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/portal-links', [], $body === null ? null : Cast::body($body), $options));
+        return Customer::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/unblock', [], null, $options));
     }
 
     /**
-     * Make every portal link of the customer stop working (DELETE /v1/customers/{external_id}/portal-links).
+     * What the customer's next invoice would be if it were drafted now (GET /v1/customers/{external_id}/upcoming-invoice).
      *
      * @param string $externalId
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function revokePortalLinks(string $externalId, ?RequestOptions $options = null): RevokePortalLinksResponse
+    public function getUpcomingInvoice(string $externalId, ?RequestOptions $options = null): UpcomingInvoice
     {
-        return RevokePortalLinksResponse::fromArray($this->call('DELETE', '/v1/customers/' . rawurlencode($externalId) . '/portal-links', [], null, $options));
+        return UpcomingInvoice::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/upcoming-invoice', [], null, $options));
     }
 
     /**
-     * The customer's invoices and the payments recorded for them (GET /v1/customers/{external_id}/payments).
+     * On-time usage of a customer in a period, per meter (GET /v1/customers/{external_id}/usage).
      *
      * @param string $externalId
-     * @param int|null $limit
+     * @param string|null $period
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listCustomerPayments(string $externalId, ?int $limit = null, ?RequestOptions $options = null): ListCustomerPaymentsResponse
+    public function getCustomerUsage(string $externalId, ?string $period = null, ?RequestOptions $options = null): GetCustomerUsageResponse
     {
-        return ListCustomerPaymentsResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/payments', ['limit' => $limit], null, $options));
+        return GetCustomerUsageResponse::fromArray($this->call('GET', '/v1/customers/' . rawurlencode($externalId) . '/usage', ['period' => $period], null, $options));
     }
 }

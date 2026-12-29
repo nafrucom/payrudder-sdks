@@ -4437,8 +4437,6 @@ func (s *WebhookDeliveriesService) RedeliverWebhook(ctx context.Context, id stri
 type WebhookEndpointsService service
 
 // ListWebhookEndpoints: The tenant's webhook endpoints (GET /v1/webhook-endpoints).
-//
-// Not paged: the response is the complete list.
 func (s *WebhookEndpointsService) ListWebhookEndpoints(ctx context.Context, opts ...RequestOption) (*ListWebhookEndpointsResponse, error) {
 	var out ListWebhookEndpointsResponse
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/webhook-endpoints", query: nil, body: nil}, &out, opts); err != nil {

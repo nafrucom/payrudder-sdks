@@ -122,29 +122,17 @@ final class OffersResource extends AbstractResource
     }
 
     /**
-     * Send a draft (POST /v1/offers/{id}/send).
+     * Cancel an offer (POST /v1/offers/{id}/cancel).
      *
      * @param string $id
+     * @param CancelOfferRequest|array<string,mixed>|null $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function sendOffer(string $id, ?RequestOptions $options = null): OfferSent
+    public function cancelOffer(string $id, CancelOfferRequest|array|null $body = null, ?RequestOptions $options = null): Offer
     {
-        return OfferSent::fromArray($this->call('POST', '/v1/offers/' . rawurlencode($id) . '/send', [], null, $options));
-    }
-
-    /**
-     * Another address of an offer that was sent (POST /v1/offers/{id}/link).
-     *
-     * @param string $id
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function createOfferLink(string $id, ?RequestOptions $options = null): OfferLink
-    {
-        return OfferLink::fromArray($this->call('POST', '/v1/offers/' . rawurlencode($id) . '/link', [], null, $options));
+        return Offer::fromArray($this->call('POST', '/v1/offers/' . rawurlencode($id) . '/cancel', [], $body === null ? null : Cast::body($body), $options));
     }
 
     /**
@@ -161,16 +149,28 @@ final class OffersResource extends AbstractResource
     }
 
     /**
-     * Cancel an offer (POST /v1/offers/{id}/cancel).
+     * Another address of an offer that was sent (POST /v1/offers/{id}/link).
      *
      * @param string $id
-     * @param CancelOfferRequest|array<string,mixed>|null $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function cancelOffer(string $id, CancelOfferRequest|array|null $body = null, ?RequestOptions $options = null): Offer
+    public function createOfferLink(string $id, ?RequestOptions $options = null): OfferLink
     {
-        return Offer::fromArray($this->call('POST', '/v1/offers/' . rawurlencode($id) . '/cancel', [], $body === null ? null : Cast::body($body), $options));
+        return OfferLink::fromArray($this->call('POST', '/v1/offers/' . rawurlencode($id) . '/link', [], null, $options));
+    }
+
+    /**
+     * Send a draft (POST /v1/offers/{id}/send).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function sendOffer(string $id, ?RequestOptions $options = null): OfferSent
+    {
+        return OfferSent::fromArray($this->call('POST', '/v1/offers/' . rawurlencode($id) . '/send', [], null, $options));
     }
 }

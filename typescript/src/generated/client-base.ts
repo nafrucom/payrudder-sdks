@@ -116,10 +116,74 @@ import type {
 export class Paginators {
   constructor(private readonly r: PayrudderResources) {}
 
-  listRejectedEvents(query?: ListRejectedEventsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListRejectedEventsResponse["events"]>[number], void, undefined> {
+  listAffiliates(query?: ListAffiliatesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliatesResponse["affiliates"]>[number], void, undefined> {
     return paginate(
-      (q) => this.r.rejectedEvents.listRejectedEvents(q, options),
+      (q) => this.r.affiliates.listAffiliates(q, options),
+      (page) => page.affiliates,
+      query,
+    );
+  }
+
+  listAffiliateCommissions(query?: ListAffiliateCommissionsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliateCommissionsResponse["commissions"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.affiliates.listAffiliateCommissions(q, options),
+      (page) => page.commissions,
+      query,
+    );
+  }
+
+  listAffiliateJournal(query?: ListAffiliateJournalQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliateJournalResponse["entries"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.affiliates.listAffiliateJournal(q, options),
+      (page) => page.entries,
+      query,
+    );
+  }
+
+  listAffiliatePayouts(query?: ListAffiliatePayoutsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliatePayoutsResponse["payouts"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.affiliates.listAffiliatePayouts(q, options),
+      (page) => page.payouts,
+      query,
+    );
+  }
+
+  listAffiliateReferrals(query?: ListAffiliateReferralsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliateReferralsResponse["referrals"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.affiliates.listAffiliateReferrals(q, options),
+      (page) => page.referrals,
+      query,
+    );
+  }
+
+  listAssets(query?: ListAssetsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAssetsResponse["assets"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.assets.listAssets(q, options),
+      (page) => page.assets,
+      query,
+    );
+  }
+
+  listAuditEvents(query?: ListAuditEventsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAuditEventsResponse["events"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.auditEvents.listAuditEvents(q, options),
       (page) => page.events,
+      query,
+    );
+  }
+
+  listCouponRedemptions(query?: ListCouponRedemptionsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListCouponRedemptionsResponse["redemptions"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.couponRedemptions.listCouponRedemptions(q, options),
+      (page) => page.redemptions,
+      query,
+    );
+  }
+
+  listCreditNotes(query?: ListCreditNotesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListCreditNotesResponse["credit_notes"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.creditNotes.listCreditNotes(q, options),
+      (page) => page.credit_notes,
       query,
     );
   }
@@ -132,6 +196,14 @@ export class Paginators {
     );
   }
 
+  listAccountLines(externalId: string, query?: ListAccountLinesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<AccountLineList["lines"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.customers.listAccountLines(externalId, q, options),
+      (page) => page.lines,
+      query,
+    );
+  }
+
   listContractAcceptances(externalId: string, query?: ListContractAcceptancesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListContractAcceptancesResponse["acceptances"]>[number], void, undefined> {
     return paginate(
       (q) => this.r.customers.listContractAcceptances(externalId, q, options),
@@ -140,34 +212,18 @@ export class Paginators {
     );
   }
 
-  listEInvoices(query?: ListEInvoicesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<EInvoiceList["documents"]>[number], void, undefined> {
+  listCreditHolds(externalId: string, query?: ListCreditHoldsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<CreditHoldPage["holds"]>[number], void, undefined> {
     return paginate(
-      (q) => this.r.eInvoices.listEInvoices(q, options),
-      (page) => page.documents,
+      (q) => this.r.customers.listCreditHolds(externalId, q, options),
+      (page) => page.holds,
       query,
     );
   }
 
-  listSubscriptions(query?: ListSubscriptionsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListSubscriptionsResponse["subscriptions"]>[number], void, undefined> {
+  listCreditLedger(externalId: string, query?: ListCreditLedgerQuery, options?: RequestOptions): AsyncGenerator<NonNullable<CreditLedgerPage["entries"]>[number], void, undefined> {
     return paginate(
-      (q) => this.r.subscriptions.listSubscriptions(q, options),
-      (page) => page.subscriptions,
-      query,
-    );
-  }
-
-  getPriceChange(id: string, query?: GetPriceChangeQuery, options?: RequestOptions): AsyncGenerator<NonNullable<GetPriceChangeResponse["items"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.priceChanges.getPriceChange(id, q, options),
-      (page) => page.items,
-      query,
-    );
-  }
-
-  listAccountLines(externalId: string, query?: ListAccountLinesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<AccountLineList["lines"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.customers.listAccountLines(externalId, q, options),
-      (page) => page.lines,
+      (q) => this.r.customers.listCreditLedger(externalId, q, options),
+      (page) => page.entries,
       query,
     );
   }
@@ -196,114 +252,10 @@ export class Paginators {
     );
   }
 
-  listStoreOrders(query?: ListStoreOrdersQuery, options?: RequestOptions): AsyncGenerator<NonNullable<StoreOrderList["orders"]>[number], void, undefined> {
+  listEInvoices(query?: ListEInvoicesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<EInvoiceList["documents"]>[number], void, undefined> {
     return paginate(
-      (q) => this.r.store.listStoreOrders(q, options),
-      (page) => page.orders,
-      query,
-    );
-  }
-
-  listOffers(query?: ListOffersQuery, options?: RequestOptions): AsyncGenerator<NonNullable<OfferList["offers"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.offers.listOffers(q, options),
-      (page) => page.offers,
-      query,
-    );
-  }
-
-  listCreditLedger(externalId: string, query?: ListCreditLedgerQuery, options?: RequestOptions): AsyncGenerator<NonNullable<CreditLedgerPage["entries"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.customers.listCreditLedger(externalId, q, options),
-      (page) => page.entries,
-      query,
-    );
-  }
-
-  listCreditHolds(externalId: string, query?: ListCreditHoldsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<CreditHoldPage["holds"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.customers.listCreditHolds(externalId, q, options),
-      (page) => page.holds,
-      query,
-    );
-  }
-
-  listWebhookDeliveries(query?: ListWebhookDeliveriesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListWebhookDeliveriesResponse["deliveries"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.webhookDeliveries.listWebhookDeliveries(q, options),
-      (page) => page.deliveries,
-      query,
-    );
-  }
-
-  listPromotionCodes(query?: ListPromotionCodesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListPromotionCodesResponse["codes"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.promotionCodes.listPromotionCodes(q, options),
-      (page) => page.codes,
-      query,
-    );
-  }
-
-  listCouponRedemptions(query?: ListCouponRedemptionsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListCouponRedemptionsResponse["redemptions"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.couponRedemptions.listCouponRedemptions(q, options),
-      (page) => page.redemptions,
-      query,
-    );
-  }
-
-  listAffiliates(query?: ListAffiliatesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliatesResponse["affiliates"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.affiliates.listAffiliates(q, options),
-      (page) => page.affiliates,
-      query,
-    );
-  }
-
-  listAffiliateReferrals(query?: ListAffiliateReferralsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliateReferralsResponse["referrals"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.affiliates.listAffiliateReferrals(q, options),
-      (page) => page.referrals,
-      query,
-    );
-  }
-
-  listAffiliateCommissions(query?: ListAffiliateCommissionsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliateCommissionsResponse["commissions"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.affiliates.listAffiliateCommissions(q, options),
-      (page) => page.commissions,
-      query,
-    );
-  }
-
-  listAffiliatePayouts(query?: ListAffiliatePayoutsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliatePayoutsResponse["payouts"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.affiliates.listAffiliatePayouts(q, options),
-      (page) => page.payouts,
-      query,
-    );
-  }
-
-  listAffiliateJournal(query?: ListAffiliateJournalQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAffiliateJournalResponse["entries"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.affiliates.listAffiliateJournal(q, options),
-      (page) => page.entries,
-      query,
-    );
-  }
-
-  listMailSuppressions(query?: ListMailSuppressionsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListMailSuppressionsResponse["suppressions"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.mailSuppressions.listMailSuppressions(q, options),
-      (page) => page.suppressions,
-      query,
-    );
-  }
-
-  listMailMessages(query?: ListMailMessagesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListMailMessagesResponse["messages"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.mailMessages.listMailMessages(q, options),
-      (page) => page.messages,
+      (q) => this.r.eInvoices.listEInvoices(q, options),
+      (page) => page.documents,
       query,
     );
   }
@@ -316,10 +268,26 @@ export class Paginators {
     );
   }
 
-  listCreditNotes(query?: ListCreditNotesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListCreditNotesResponse["credit_notes"]>[number], void, undefined> {
+  listMailMessages(query?: ListMailMessagesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListMailMessagesResponse["messages"]>[number], void, undefined> {
     return paginate(
-      (q) => this.r.creditNotes.listCreditNotes(q, options),
-      (page) => page.credit_notes,
+      (q) => this.r.mailMessages.listMailMessages(q, options),
+      (page) => page.messages,
+      query,
+    );
+  }
+
+  listMailSuppressions(query?: ListMailSuppressionsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListMailSuppressionsResponse["suppressions"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.mailSuppressions.listMailSuppressions(q, options),
+      (page) => page.suppressions,
+      query,
+    );
+  }
+
+  listOffers(query?: ListOffersQuery, options?: RequestOptions): AsyncGenerator<NonNullable<OfferList["offers"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.offers.listOffers(q, options),
+      (page) => page.offers,
       query,
     );
   }
@@ -332,14 +300,6 @@ export class Paginators {
     );
   }
 
-  listAuditEvents(query?: ListAuditEventsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAuditEventsResponse["events"]>[number], void, undefined> {
-    return paginate(
-      (q) => this.r.auditEvents.listAuditEvents(q, options),
-      (page) => page.events,
-      query,
-    );
-  }
-
   listPayments(query?: ListPaymentsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListPaymentsResponse["payments"]>[number], void, undefined> {
     return paginate(
       (q) => this.r.payments.listPayments(q, options),
@@ -348,10 +308,50 @@ export class Paginators {
     );
   }
 
-  listAssets(query?: ListAssetsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListAssetsResponse["assets"]>[number], void, undefined> {
+  getPriceChange(id: string, query?: GetPriceChangeQuery, options?: RequestOptions): AsyncGenerator<NonNullable<GetPriceChangeResponse["items"]>[number], void, undefined> {
     return paginate(
-      (q) => this.r.assets.listAssets(q, options),
-      (page) => page.assets,
+      (q) => this.r.priceChanges.getPriceChange(id, q, options),
+      (page) => page.items,
+      query,
+    );
+  }
+
+  listPromotionCodes(query?: ListPromotionCodesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListPromotionCodesResponse["codes"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.promotionCodes.listPromotionCodes(q, options),
+      (page) => page.codes,
+      query,
+    );
+  }
+
+  listRejectedEvents(query?: ListRejectedEventsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListRejectedEventsResponse["events"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.rejectedEvents.listRejectedEvents(q, options),
+      (page) => page.events,
+      query,
+    );
+  }
+
+  listStoreOrders(query?: ListStoreOrdersQuery, options?: RequestOptions): AsyncGenerator<NonNullable<StoreOrderList["orders"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.store.listStoreOrders(q, options),
+      (page) => page.orders,
+      query,
+    );
+  }
+
+  listSubscriptions(query?: ListSubscriptionsQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListSubscriptionsResponse["subscriptions"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.subscriptions.listSubscriptions(q, options),
+      (page) => page.subscriptions,
+      query,
+    );
+  }
+
+  listWebhookDeliveries(query?: ListWebhookDeliveriesQuery, options?: RequestOptions): AsyncGenerator<NonNullable<ListWebhookDeliveriesResponse["deliveries"]>[number], void, undefined> {
+    return paginate(
+      (q) => this.r.webhookDeliveries.listWebhookDeliveries(q, options),
+      (page) => page.deliveries,
       query,
     );
   }

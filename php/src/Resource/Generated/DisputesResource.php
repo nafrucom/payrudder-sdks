@@ -38,6 +38,20 @@ final class DisputesResource extends AbstractResource
     }
 
     /**
+     * Mark a dispute as handled in Payrudder, or lift the mark (PUT /v1/disputes/{id}/handled).
+     *
+     * @param string $id
+     * @param SetDisputeHandledRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setDisputeHandled(string $id, SetDisputeHandledRequest|array $body, ?RequestOptions $options = null): Dispute
+    {
+        return Dispute::fromArray($this->call('PUT', '/v1/disputes/' . rawurlencode($id) . '/handled', [], Cast::body($body), $options));
+    }
+
+    /**
      * The notes and marks you made on a dispute, newest first (GET /v1/disputes/{id}/history).
      *
      * @param string $id
@@ -62,19 +76,5 @@ final class DisputesResource extends AbstractResource
     public function addDisputeNote(string $id, AddDisputeNoteRequest|array $body, ?RequestOptions $options = null): DisputeEvent
     {
         return DisputeEvent::fromArray($this->call('POST', '/v1/disputes/' . rawurlencode($id) . '/notes', [], Cast::body($body), $options));
-    }
-
-    /**
-     * Mark a dispute as handled in Payrudder, or lift the mark (PUT /v1/disputes/{id}/handled).
-     *
-     * @param string $id
-     * @param SetDisputeHandledRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function setDisputeHandled(string $id, SetDisputeHandledRequest|array $body, ?RequestOptions $options = null): Dispute
-    {
-        return Dispute::fromArray($this->call('PUT', '/v1/disputes/' . rawurlencode($id) . '/handled', [], Cast::body($body), $options));
     }
 }

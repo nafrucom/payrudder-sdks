@@ -149,42 +149,17 @@ final class SubscriptionsResource extends AbstractResource
     }
 
     /**
-     * Stop the fixed fee until the subscription is resumed (usage is still billed) (POST /v1/subscriptions/{id}/pause).
+     * Buy an add-on for a subscription, change how many it has, or remove it (POST /v1/subscriptions/{id}/addons).
      *
      * @param string $id
+     * @param SetSubscriptionAddonRequest|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function pauseSubscription(string $id, ?RequestOptions $options = null): Subscription
+    public function setSubscriptionAddon(string $id, SetSubscriptionAddonRequest|array $body, ?RequestOptions $options = null): SetSubscriptionAddonResponse
     {
-        return Subscription::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/pause', [], null, $options));
-    }
-
-    /**
-     * Resume a paused subscription (POST /v1/subscriptions/{id}/resume).
-     *
-     * @param string $id
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function resumeSubscription(string $id, ?RequestOptions $options = null): Subscription
-    {
-        return Subscription::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/resume', [], null, $options));
-    }
-
-    /**
-     * End a running trial now (POST /v1/subscriptions/{id}/end-trial).
-     *
-     * @param string $id
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function endTrial(string $id, ?RequestOptions $options = null): Subscription
-    {
-        return Subscription::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/end-trial', [], null, $options));
+        return SetSubscriptionAddonResponse::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/addons', [], Cast::body($body), $options));
     }
 
     /**
@@ -214,6 +189,20 @@ final class SubscriptionsResource extends AbstractResource
     }
 
     /**
+     * Move a subscription to another plan version and/or interval, now or at the end of the paid period (POST /v1/subscriptions/{id}/change).
+     *
+     * @param string $id
+     * @param ChangeRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function changeSubscription(string $id, ChangeRequest|array $body, ?RequestOptions $options = null): ChangeSubscriptionResponse
+    {
+        return ChangeSubscriptionResponse::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/change', [], Cast::body($body), $options));
+    }
+
+    /**
      * Move the subscription to another plan version now, prorating the fixed fee (POST /v1/subscriptions/{id}/change-plan).
      *
      * @param string $id
@@ -239,34 +228,6 @@ final class SubscriptionsResource extends AbstractResource
     public function previewSubscriptionChange(string $id, ChangeRequest|array $body, ?RequestOptions $options = null): ChangeQuote
     {
         return ChangeQuote::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/change-preview', [], Cast::body($body), $options));
-    }
-
-    /**
-     * Move a subscription to another plan version and/or interval, now or at the end of the paid period (POST /v1/subscriptions/{id}/change).
-     *
-     * @param string $id
-     * @param ChangeRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function changeSubscription(string $id, ChangeRequest|array $body, ?RequestOptions $options = null): ChangeSubscriptionResponse
-    {
-        return ChangeSubscriptionResponse::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/change', [], Cast::body($body), $options));
-    }
-
-    /**
-     * Buy an add-on for a subscription, change how many it has, or remove it (POST /v1/subscriptions/{id}/addons).
-     *
-     * @param string $id
-     * @param SetSubscriptionAddonRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function setSubscriptionAddon(string $id, SetSubscriptionAddonRequest|array $body, ?RequestOptions $options = null): SetSubscriptionAddonResponse
-    {
-        return SetSubscriptionAddonResponse::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/addons', [], Cast::body($body), $options));
     }
 
     /**
@@ -307,6 +268,45 @@ final class SubscriptionsResource extends AbstractResource
     public function removeCoupon(string $id, ?RequestOptions $options = null): Subscription
     {
         return Subscription::fromArray($this->call('DELETE', '/v1/subscriptions/' . rawurlencode($id) . '/coupon', [], null, $options));
+    }
+
+    /**
+     * End a running trial now (POST /v1/subscriptions/{id}/end-trial).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function endTrial(string $id, ?RequestOptions $options = null): Subscription
+    {
+        return Subscription::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/end-trial', [], null, $options));
+    }
+
+    /**
+     * Stop the fixed fee until the subscription is resumed (usage is still billed) (POST /v1/subscriptions/{id}/pause).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function pauseSubscription(string $id, ?RequestOptions $options = null): Subscription
+    {
+        return Subscription::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/pause', [], null, $options));
+    }
+
+    /**
+     * Resume a paused subscription (POST /v1/subscriptions/{id}/resume).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function resumeSubscription(string $id, ?RequestOptions $options = null): Subscription
+    {
+        return Subscription::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/resume', [], null, $options));
     }
 
     /**

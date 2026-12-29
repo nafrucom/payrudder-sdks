@@ -20,21 +20,6 @@ use Payrudder\RequestOptions;
 final class ReportsResource extends AbstractResource
 {
     /**
-     * Invoices summed by period, payment provider, customer country and currency (currencies are never added together) (GET /v1/reports/revenue).
-     *
-     * @param string|null $from
-     * @param string|null $to
-     * @param string|null $groupBy
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getRevenueReport(?string $from = null, ?string $to = null, ?string $groupBy = null, ?RequestOptions $options = null): GetRevenueReportResponse
-    {
-        return GetRevenueReportResponse::fromArray($this->call('GET', '/v1/reports/revenue', ['from' => $from, 'to' => $to, 'group_by' => $groupBy], null, $options));
-    }
-
-    /**
      * What came in and what is still owed, month by month (GET /v1/reports/collections).
      *
      * @param string|null $from
@@ -59,6 +44,21 @@ final class ReportsResource extends AbstractResource
     public function getDunningReport(?int $limit = null, ?RequestOptions $options = null): GetDunningReportResponse
     {
         return GetDunningReportResponse::fromArray($this->call('GET', '/v1/reports/dunning', ['limit' => $limit], null, $options));
+    }
+
+    /**
+     * Invoices summed by period, payment provider, customer country and currency (currencies are never added together) (GET /v1/reports/revenue).
+     *
+     * @param string|null $from
+     * @param string|null $to
+     * @param string|null $groupBy
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getRevenueReport(?string $from = null, ?string $to = null, ?string $groupBy = null, ?RequestOptions $options = null): GetRevenueReportResponse
+    {
+        return GetRevenueReportResponse::fromArray($this->call('GET', '/v1/reports/revenue', ['from' => $from, 'to' => $to, 'group_by' => $groupBy], null, $options));
     }
 
     /**

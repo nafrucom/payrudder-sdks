@@ -60,31 +60,6 @@ final class StoreResource extends AbstractResource
     }
 
     /**
-     * How the store looks (GET /v1/store/look).
-     *
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getStoreLook(?RequestOptions $options = null): StoreLook
-    {
-        return StoreLook::fromArray($this->call('GET', '/v1/store/look', [], null, $options));
-    }
-
-    /**
-     * Replace how the store looks (PUT /v1/store/look).
-     *
-     * @param StoreLook|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function updateStoreLook(StoreLook|array $body, ?RequestOptions $options = null): StoreLook
-    {
-        return StoreLook::fromArray($this->call('PUT', '/v1/store/look', [], Cast::body($body), $options));
-    }
-
-    /**
      * The seller's own domain for the store (GET /v1/store/domain).
      *
      * @param RequestOptions|null $options
@@ -134,56 +109,28 @@ final class StoreResource extends AbstractResource
     }
 
     /**
-     * The store's products (GET /v1/store/products).
+     * How the store looks (GET /v1/store/look).
      *
-     * @param bool|null $active
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listStoreProducts(?bool $active = null, ?RequestOptions $options = null): StoreProductList
+    public function getStoreLook(?RequestOptions $options = null): StoreLook
     {
-        return StoreProductList::fromArray($this->call('GET', '/v1/store/products', ['active' => $active], null, $options));
+        return StoreLook::fromArray($this->call('GET', '/v1/store/look', [], null, $options));
     }
 
     /**
-     * Add a product to the store (POST /v1/store/products).
+     * Replace how the store looks (PUT /v1/store/look).
      *
-     * @param StoreProductInput|array<string,mixed> $body
+     * @param StoreLook|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function createStoreProduct(StoreProductInput|array $body, ?RequestOptions $options = null): StoreProduct
+    public function updateStoreLook(StoreLook|array $body, ?RequestOptions $options = null): StoreLook
     {
-        return StoreProduct::fromArray($this->call('POST', '/v1/store/products', [], Cast::body($body), $options));
-    }
-
-    /**
-     * One product of the store (GET /v1/store/products/{id}).
-     *
-     * @param string $id
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getStoreProduct(string $id, ?RequestOptions $options = null): StoreProduct
-    {
-        return StoreProduct::fromArray($this->call('GET', '/v1/store/products/' . rawurlencode($id), [], null, $options));
-    }
-
-    /**
-     * Replace a product (PUT /v1/store/products/{id}).
-     *
-     * @param string $id
-     * @param StoreProductInput|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function updateStoreProduct(string $id, StoreProductInput|array $body, ?RequestOptions $options = null): StoreProduct
-    {
-        return StoreProduct::fromArray($this->call('PUT', '/v1/store/products/' . rawurlencode($id), [], Cast::body($body), $options));
+        return StoreLook::fromArray($this->call('PUT', '/v1/store/look', [], Cast::body($body), $options));
     }
 
     /**
@@ -272,30 +219,17 @@ final class StoreResource extends AbstractResource
     }
 
     /**
-     * A paid order is being prepared (POST /v1/store/orders/{id}/prepare).
+     * Cancel an order that was not sent (POST /v1/store/orders/{id}/cancel).
      *
      * @param string $id
+     * @param CancelStoreOrderRequest|array<string,mixed>|null $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function prepareStoreOrder(string $id, ?RequestOptions $options = null): StoreOrder
+    public function cancelStoreOrder(string $id, CancelStoreOrderRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
     {
-        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/prepare', [], null, $options));
-    }
-
-    /**
-     * A paid order was sent (POST /v1/store/orders/{id}/ship).
-     *
-     * @param string $id
-     * @param ShipStoreOrderRequest|array<string,mixed>|null $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function shipStoreOrder(string $id, ShipStoreOrderRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
-    {
-        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/ship', [], $body === null ? null : Cast::body($body), $options));
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/cancel', [], $body === null ? null : Cast::body($body), $options));
     }
 
     /**
@@ -312,17 +246,16 @@ final class StoreResource extends AbstractResource
     }
 
     /**
-     * Cancel an order that was not sent (POST /v1/store/orders/{id}/cancel).
+     * A paid order is being prepared (POST /v1/store/orders/{id}/prepare).
      *
      * @param string $id
-     * @param CancelStoreOrderRequest|array<string,mixed>|null $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function cancelStoreOrder(string $id, CancelStoreOrderRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
+    public function prepareStoreOrder(string $id, ?RequestOptions $options = null): StoreOrder
     {
-        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/cancel', [], $body === null ? null : Cast::body($body), $options));
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/prepare', [], null, $options));
     }
 
     /**
@@ -365,5 +298,72 @@ final class StoreResource extends AbstractResource
     public function receiveStoreReturn(string $id, ReceiveStoreReturnRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
     {
         return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/return/receive', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * A paid order was sent (POST /v1/store/orders/{id}/ship).
+     *
+     * @param string $id
+     * @param ShipStoreOrderRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function shipStoreOrder(string $id, ShipStoreOrderRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
+    {
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/ship', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * The store's products (GET /v1/store/products).
+     *
+     * @param bool|null $active
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listStoreProducts(?bool $active = null, ?RequestOptions $options = null): StoreProductList
+    {
+        return StoreProductList::fromArray($this->call('GET', '/v1/store/products', ['active' => $active], null, $options));
+    }
+
+    /**
+     * Add a product to the store (POST /v1/store/products).
+     *
+     * @param StoreProductInput|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function createStoreProduct(StoreProductInput|array $body, ?RequestOptions $options = null): StoreProduct
+    {
+        return StoreProduct::fromArray($this->call('POST', '/v1/store/products', [], Cast::body($body), $options));
+    }
+
+    /**
+     * One product of the store (GET /v1/store/products/{id}).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getStoreProduct(string $id, ?RequestOptions $options = null): StoreProduct
+    {
+        return StoreProduct::fromArray($this->call('GET', '/v1/store/products/' . rawurlencode($id), [], null, $options));
+    }
+
+    /**
+     * Replace a product (PUT /v1/store/products/{id}).
+     *
+     * @param string $id
+     * @param StoreProductInput|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function updateStoreProduct(string $id, StoreProductInput|array $body, ?RequestOptions $options = null): StoreProduct
+    {
+        return StoreProduct::fromArray($this->call('PUT', '/v1/store/products/' . rawurlencode($id), [], Cast::body($body), $options));
     }
 }

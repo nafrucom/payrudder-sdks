@@ -36,28 +36,69 @@ use Payrudder\RequestOptions;
 final class DebtsResource extends AbstractResource
 {
     /**
-     * How the app collects (GET /v1/debts/settings).
+     * The credits read from your bank statements (GET /v1/debts/bank-entries).
      *
+     * @param string|null $status
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function getCollectionSettings(?RequestOptions $options = null): CollectionSettings
+    public function listAccountBankEntries(?string $status = null, ?RequestOptions $options = null): ListBankEntriesResponse
     {
-        return CollectionSettings::fromArray($this->call('GET', '/v1/debts/settings', [], null, $options));
+        return ListBankEntriesResponse::fromArray($this->call('GET', '/v1/debts/bank-entries', ['status' => $status], null, $options));
     }
 
     /**
-     * Change how the app collects (PUT /v1/debts/settings).
+     * See the columns of a bank's CSV (POST /v1/debts/bank-entries/columns).
      *
-     * @param CollectionSettings|array<string,mixed> $body
+     * @param ReadAccountBankCsvRequest|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function updateCollectionSettings(CollectionSettings|array $body, ?RequestOptions $options = null): CollectionSettings
+    public function readAccountBankCsv(ReadAccountBankCsvRequest|array $body, ?RequestOptions $options = null): BankCsvTable
     {
-        return CollectionSettings::fromArray($this->call('PUT', '/v1/debts/settings', [], Cast::body($body), $options));
+        return BankCsvTable::fromArray($this->call('POST', '/v1/debts/bank-entries/columns', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Upload a bank statement (POST /v1/debts/bank-entries/import).
+     *
+     * @param ImportAccountBankStatementRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function importAccountBankStatement(ImportAccountBankStatementRequest|array $body, ?RequestOptions $options = null): BankStatementImportResult
+    {
+        return BankStatementImportResult::fromArray($this->call('POST', '/v1/debts/bank-entries/import', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Say whose money an unmatched credit is (POST /v1/debts/bank-entries/{id}/assign).
+     *
+     * @param string $id
+     * @param AssignBankEntryRequest|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function assignAccountBankEntry(string $id, AssignBankEntryRequest|array $body, ?RequestOptions $options = null): BankEntry
+    {
+        return BankEntry::fromArray($this->call('POST', '/v1/debts/bank-entries/' . rawurlencode($id) . '/assign', [], Cast::body($body), $options));
+    }
+
+    /**
+     * Set an unmatched credit aside (POST /v1/debts/bank-entries/{id}/ignore).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function ignoreAccountBankEntry(string $id, ?RequestOptions $options = null): BankEntry
+    {
+        return BankEntry::fromArray($this->call('POST', '/v1/debts/bank-entries/' . rawurlencode($id) . '/ignore', [], null, $options));
     }
 
     /**
@@ -117,99 +158,6 @@ final class DebtsResource extends AbstractResource
                 yield $item;
             }
         }
-    }
-
-    /**
-     * What is owed by age, and what came in (GET /v1/debts/totals).
-     *
-     * @param string|null $from
-     * @param string|null $to
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getCollectionTotals(?string $from = null, ?string $to = null, ?RequestOptions $options = null): CollectionTotalsResponse
-    {
-        return CollectionTotalsResponse::fromArray($this->call('GET', '/v1/debts/totals', ['from' => $from, 'to' => $to], null, $options));
-    }
-
-    /**
-     * Remind customers of what they owe (POST /v1/debts/reminders).
-     *
-     * @param RemindDebtorsRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function remindDebtors(RemindDebtorsRequest|array $body, ?RequestOptions $options = null): RemindDebtorsResponse
-    {
-        return RemindDebtorsResponse::fromArray($this->call('POST', '/v1/debts/reminders', [], Cast::body($body), $options));
-    }
-
-    /**
-     * The credits read from your bank statements (GET /v1/debts/bank-entries).
-     *
-     * @param string|null $status
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function listAccountBankEntries(?string $status = null, ?RequestOptions $options = null): ListBankEntriesResponse
-    {
-        return ListBankEntriesResponse::fromArray($this->call('GET', '/v1/debts/bank-entries', ['status' => $status], null, $options));
-    }
-
-    /**
-     * Upload a bank statement (POST /v1/debts/bank-entries/import).
-     *
-     * @param ImportAccountBankStatementRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function importAccountBankStatement(ImportAccountBankStatementRequest|array $body, ?RequestOptions $options = null): BankStatementImportResult
-    {
-        return BankStatementImportResult::fromArray($this->call('POST', '/v1/debts/bank-entries/import', [], Cast::body($body), $options));
-    }
-
-    /**
-     * See the columns of a bank's CSV (POST /v1/debts/bank-entries/columns).
-     *
-     * @param ReadAccountBankCsvRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function readAccountBankCsv(ReadAccountBankCsvRequest|array $body, ?RequestOptions $options = null): BankCsvTable
-    {
-        return BankCsvTable::fromArray($this->call('POST', '/v1/debts/bank-entries/columns', [], Cast::body($body), $options));
-    }
-
-    /**
-     * Say whose money an unmatched credit is (POST /v1/debts/bank-entries/{id}/assign).
-     *
-     * @param string $id
-     * @param AssignBankEntryRequest|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function assignAccountBankEntry(string $id, AssignBankEntryRequest|array $body, ?RequestOptions $options = null): BankEntry
-    {
-        return BankEntry::fromArray($this->call('POST', '/v1/debts/bank-entries/' . rawurlencode($id) . '/assign', [], Cast::body($body), $options));
-    }
-
-    /**
-     * Set an unmatched credit aside (POST /v1/debts/bank-entries/{id}/ignore).
-     *
-     * @param string $id
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function ignoreAccountBankEntry(string $id, ?RequestOptions $options = null): BankEntry
-    {
-        return BankEntry::fromArray($this->call('POST', '/v1/debts/bank-entries/' . rawurlencode($id) . '/ignore', [], null, $options));
     }
 
     /**
@@ -304,6 +252,19 @@ final class DebtsResource extends AbstractResource
     }
 
     /**
+     * Bill the rows that are ready (POST /v1/debts/imports/{id}/confirm).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function confirmDebtImport(string $id, ?RequestOptions $options = null): DebtImport
+    {
+        return DebtImport::fromArray($this->call('POST', '/v1/debts/imports/' . rawurlencode($id) . '/confirm', [], null, $options));
+    }
+
+    /**
      * The rows of an uploaded list (GET /v1/debts/imports/{id}/rows).
      *
      * @param string $id
@@ -360,15 +321,54 @@ final class DebtsResource extends AbstractResource
     }
 
     /**
-     * Bill the rows that are ready (POST /v1/debts/imports/{id}/confirm).
+     * Remind customers of what they owe (POST /v1/debts/reminders).
      *
-     * @param string $id
+     * @param RemindDebtorsRequest|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function confirmDebtImport(string $id, ?RequestOptions $options = null): DebtImport
+    public function remindDebtors(RemindDebtorsRequest|array $body, ?RequestOptions $options = null): RemindDebtorsResponse
     {
-        return DebtImport::fromArray($this->call('POST', '/v1/debts/imports/' . rawurlencode($id) . '/confirm', [], null, $options));
+        return RemindDebtorsResponse::fromArray($this->call('POST', '/v1/debts/reminders', [], Cast::body($body), $options));
+    }
+
+    /**
+     * How the app collects (GET /v1/debts/settings).
+     *
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getCollectionSettings(?RequestOptions $options = null): CollectionSettings
+    {
+        return CollectionSettings::fromArray($this->call('GET', '/v1/debts/settings', [], null, $options));
+    }
+
+    /**
+     * Change how the app collects (PUT /v1/debts/settings).
+     *
+     * @param CollectionSettings|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function updateCollectionSettings(CollectionSettings|array $body, ?RequestOptions $options = null): CollectionSettings
+    {
+        return CollectionSettings::fromArray($this->call('PUT', '/v1/debts/settings', [], Cast::body($body), $options));
+    }
+
+    /**
+     * What is owed by age, and what came in (GET /v1/debts/totals).
+     *
+     * @param string|null $from
+     * @param string|null $to
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getCollectionTotals(?string $from = null, ?string $to = null, ?RequestOptions $options = null): CollectionTotalsResponse
+    {
+        return CollectionTotalsResponse::fromArray($this->call('GET', '/v1/debts/totals', ['from' => $from, 'to' => $to], null, $options));
     }
 }

@@ -19,495 +19,354 @@ if TYPE_CHECKING:
     from ._client import AsyncPayrudder, Payrudder
 
 
-class EventsResource:
-    """``/v1/events`` and related operations."""
+class AddonsResource:
+    """``/v1/addons`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def ingest_events(self, body: m.IngestEventsRequest, *, options: RequestOptions | None = None) -> m.IngestEventsResponse:
-        """Ingest usage events (1..500 per request, at most 1 MiB).
+    def list_addons(self, *, options: RequestOptions | None = None) -> m.ListAddonsResponse:
+        """The add-ons sold beside the plans.
 
-        ``POST /v1/events``
+        ``GET /v1/addons``
         """
-        return cast("m.IngestEventsResponse", self._client._request("POST", "/v1/events", body=body, options=options))
+        return cast("m.ListAddonsResponse", self._client._request("GET", "/v1/addons", response_wire='ListAddonsResponse', options=options))
 
-    def ingest(self, events: Sequence[m.IncomingEvent], *, options: RequestOptions | None = None) -> list[m.EventResult]:
-        """Send any number of events: split into valid batches (1..500 events, under 1 MiB), fill a missing
-        ``idempotency_key`` once (so automatic retries of a batch are safe), and return one result per event in
-        input order. A rejected event is a result with ``status == "rejected"``, not an exception; a failed batch
-        raises the usual error."""
-        results: list[m.EventResult] = []
-        for batch in prepare_ingest_batches(events):
-            response = self.ingest_events({"events": batch}, options=options)
-            results.extend(response.get("results", []))
-        return results
+    def put_addon(self, code: str, body: m.AddonInput, *, options: RequestOptions | None = None) -> m.Addon:
+        """Create an add-on, or replace it as a whole.
 
-    def correct_events(self, body: m.CorrectEventsRequest, *, options: RequestOptions | None = None) -> m.IngestEventsResponse:
-        """Correct usage events (1..500 per request, at most 1 MiB).
-
-        ``POST /v1/events/corrections``
+        ``PUT /v1/addons/{code}``
         """
-        return cast("m.IngestEventsResponse", self._client._request("POST", "/v1/events/corrections", body=body, options=options))
+        return cast("m.Addon", self._client._request("PUT", f"/v1/addons/{_p(code)}", body=body, body_wire='AddonInput', response_wire='Addon', options=options))
 
 
-class RejectedEventsResource:
-    """``/v1/rejected-events`` and related operations."""
+class AffiliatesResource:
+    """``/v1/affiliates`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_rejected_events(self, *, error_code: str | None = None, meter: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListRejectedEventsResponse:
-        """Events refused by POST /v1/events, newest first.
+    def list_affiliates(self, *, status: Literal["pending", "active", "suspended"] | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliatesResponse:
+        """Partners, newest first.
 
-        ``GET /v1/rejected-events``
+        ``GET /v1/affiliates``
         """
-        return cast("m.ListRejectedEventsResponse", self._client._request("GET", "/v1/rejected-events", query={"error_code": error_code, "meter": meter, "page_size": page_size, "page_token": page_token}, options=options))
+        return cast("m.ListAffiliatesResponse", self._client._request("GET", "/v1/affiliates", query={"status": status, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliatesResponse', options=options))
 
-    def iter_rejected_events(self, *, error_code: str | None = None, meter: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.RejectedEvent]:
-        """Every item of ``list_rejected_events``, following ``next_page_token`` until the last page."""
+    def iter_affiliates(self, *, status: Literal["pending", "active", "suspended"] | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Affiliate]:
+        """Every item of ``list_affiliates``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_rejected_events(error_code=error_code, meter=meter, page_size=page_size, options=options, page_token=token)
-            yield from page.get("events", [])
+            page = self.list_affiliates(status=status, search=search, page_size=page_size, options=options, page_token=token)
+            yield from page.get("affiliates", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def get_rejected_event_summary(self, *, options: RequestOptions | None = None) -> m.RejectedEventSummary:
-        """Rejected events of the last 24 hours, by error code and by hour.
+    def create_affiliate(self, body: m.CreateAffiliateRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
+        """Add a partner.
 
-        ``GET /v1/rejected-events/summary``
+        ``POST /v1/affiliates``
         """
-        return cast("m.RejectedEventSummary", self._client._request("GET", "/v1/rejected-events/summary", options=options))
+        return cast("m.Affiliate", self._client._request("POST", "/v1/affiliates", body=body, response_wire='Affiliate', options=options))
 
+    def get_affiliate_balances(self, *, affiliate_id: str | None = None, options: RequestOptions | None = None) -> m.GetAffiliateBalancesResponse:
+        """What each partner has, per currency.
 
-class CustomersResource:
-    """``/v1/customers`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_customers(self, *, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListCustomersResponse:
-        """List customers (ordered by external_id, or searched, narrowed and sorted).
-
-        ``GET /v1/customers``
+        ``GET /v1/affiliates/balances``
         """
-        return cast("m.ListCustomersResponse", self._client._request("GET", "/v1/customers", query={"page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "country": country, "currency": currency, "subscription": subscription, "created_from": created_from, "created_to": created_to}, options=options))
+        return cast("m.GetAffiliateBalancesResponse", self._client._request("GET", "/v1/affiliates/balances", query={"affiliate_id": affiliate_id}, response_wire='GetAffiliateBalancesResponse', options=options))
 
-    def iter_customers(self, *, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> Iterator[m.Customer]:
-        """Every item of ``list_customers``, following ``next_page_token`` until the last page."""
+    def list_affiliate_commissions(self, *, affiliate_id: str | None = None, status: Literal["pending", "approved", "paid", "reversed"] | None = None, kind: Literal["commission", "reversal"] | None = None, invoice_id: str | None = None, payout_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateCommissionsResponse:
+        """Commissions and the reversal rows that net against them, newest first.
+
+        ``GET /v1/affiliates/commissions``
+        """
+        return cast("m.ListAffiliateCommissionsResponse", self._client._request("GET", "/v1/affiliates/commissions", query={"affiliate_id": affiliate_id, "status": status, "kind": kind, "invoice_id": invoice_id, "payout_id": payout_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliateCommissionsResponse', options=options))
+
+    def iter_affiliate_commissions(self, *, affiliate_id: str | None = None, status: Literal["pending", "approved", "paid", "reversed"] | None = None, kind: Literal["commission", "reversal"] | None = None, invoice_id: str | None = None, payout_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AffiliateCommission]:
+        """Every item of ``list_affiliate_commissions``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_customers(page_size=page_size, search=search, sort=sort, country=country, currency=currency, subscription=subscription, created_from=created_from, created_to=created_to, options=options, page_token=token)
-            yield from page.get("customers", [])
+            page = self.list_affiliate_commissions(affiliate_id=affiliate_id, status=status, kind=kind, invoice_id=invoice_id, payout_id=payout_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
+            yield from page.get("commissions", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def create_customer(self, body: m.CreateCustomerRequest, *, options: RequestOptions | None = None) -> m.Customer:
-        """Create a customer.
+    def reverse_affiliate_commission(self, body: m.ReverseAffiliateCommissionRequest, *, options: RequestOptions | None = None) -> m.ReverseAffiliateCommissionResponse:
+        """Take a commission back for a chargeback, or by hand.
 
-        ``POST /v1/customers``
+        ``POST /v1/affiliates/commissions/reverse``
         """
-        return cast("m.Customer", self._client._request("POST", "/v1/customers", body=body, options=options))
+        return cast("m.ReverseAffiliateCommissionResponse", self._client._request("POST", "/v1/affiliates/commissions/reverse", body=body, body_wire='ReverseAffiliateCommissionRequest', response_wire='ReverseAffiliateCommissionResponse', options=options))
 
-    def get_customer(self, external_id: str, *, options: RequestOptions | None = None) -> m.Customer:
-        """Get a customer by external id.
+    def get_affiliate_funnel(self, *, from_: str | date | None = None, to: str | date | None = None, affiliate_id: str | None = None, options: RequestOptions | None = None) -> m.AffiliateFunnel:
+        """Clicks, referred customers, paying customers and commissions over a period.
 
-        ``GET /v1/customers/{external_id}``
+        ``GET /v1/affiliates/funnel``
         """
-        return cast("m.Customer", self._client._request("GET", f"/v1/customers/{_p(external_id)}", options=options))
+        return cast("m.AffiliateFunnel", self._client._request("GET", "/v1/affiliates/funnel", query={"from": from_, "to": to, "affiliate_id": affiliate_id}, response_wire='AffiliateFunnel', options=options))
 
-    def set_payment_method(self, external_id: str, body: m.SetPaymentMethodRequest, *, options: RequestOptions | None = None) -> m.Customer:
-        """Set the customer's PSP token (sandbox accepts only pm_sandbox_* tokens).
+    def list_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateJournalResponse:
+        """The postings of paid payouts, with debit and credit totals per currency.
 
-        ``PUT /v1/customers/{external_id}/payment-method``
+        ``GET /v1/affiliates/journal``
         """
-        return cast("m.Customer", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/payment-method", body=body, options=options))
+        return cast("m.ListAffiliateJournalResponse", self._client._request("GET", "/v1/affiliates/journal", query={"payout_id": payout_id, "currency": currency, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliateJournalResponse', options=options))
 
-    def create_payment_method_setup(self, external_id: str, body: m.CreatePaymentMethodSetupRequest, *, options: RequestOptions | None = None) -> m.PaymentMethodSetup:
-        """Make the link to the provider's page where the customer saves a card for later charges.
-
-        ``POST /v1/customers/{external_id}/payment-method-setup``
-        """
-        return cast("m.PaymentMethodSetup", self._client._request("POST", f"/v1/customers/{_p(external_id)}/payment-method-setup", body=body, options=options))
-
-    def list_customer_cards(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerCards:
-        """The cards the payment provider holds for the customer.
-
-        ``GET /v1/customers/{external_id}/cards``
-        """
-        return cast("m.CustomerCards", self._client._request("GET", f"/v1/customers/{_p(external_id)}/cards", options=options))
-
-    def delete_customer_card(self, external_id: str, token: str, *, options: RequestOptions | None = None) -> m.DeletedCustomerCard:
-        """Delete one of the customer's stored cards at the provider.
-
-        ``DELETE /v1/customers/{external_id}/cards/{token}``
-        """
-        return cast("m.DeletedCustomerCard", self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/cards/{_p(token)}", options=options))
-
-    def set_customer_address(self, external_id: str, body: m.AddressInput, *, options: RequestOptions | None = None) -> m.Customer:
-        """Replace the customer's billing address.
-
-        ``PUT /v1/customers/{external_id}/address``
-        """
-        return cast("m.Customer", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/address", body=body, options=options))
-
-    def set_customer_contact(self, external_id: str, body: m.CustomerContact, *, options: RequestOptions | None = None) -> m.Customer:
-        """Replace the customer's name and e-mail address.
-
-        ``PUT /v1/customers/{external_id}/contact``
-        """
-        return cast("m.Customer", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/contact", body=body, options=options))
-
-    def block_customer(self, external_id: str, body: m.BlockCustomerRequest | None = None, *, options: RequestOptions | None = None) -> m.Customer:
-        """Block a customer from new purchases.
-
-        ``POST /v1/customers/{external_id}/block``
-        """
-        return cast("m.Customer", self._client._request("POST", f"/v1/customers/{_p(external_id)}/block", body=body, options=options))
-
-    def unblock_customer(self, external_id: str, *, options: RequestOptions | None = None) -> m.Customer:
-        """Lift a customer's block.
-
-        ``POST /v1/customers/{external_id}/unblock``
-        """
-        return cast("m.Customer", self._client._request("POST", f"/v1/customers/{_p(external_id)}/unblock", options=options))
-
-    def list_customer_block_events(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerBlockEventsResponse:
-        """A customer's blocks and lifts, newest first.
-
-        ``GET /v1/customers/{external_id}/block-events``
-        """
-        return cast("m.ListCustomerBlockEventsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/block-events", options=options))
-
-    def list_customer_block_appeals(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerBlockAppealsResponse:
-        """A blocked customer's appeals, newest first.
-
-        ``GET /v1/customers/{external_id}/appeals``
-        """
-        return cast("m.ListCustomerBlockAppealsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/appeals", options=options))
-
-    def decide_customer_block_appeal(self, external_id: str, id: str, body: m.DecideCustomerBlockAppealRequest, *, options: RequestOptions | None = None) -> m.CustomerBlockAppeal:
-        """Accept or reject a blocked customer's appeal.
-
-        ``POST /v1/customers/{external_id}/appeals/{id}/decision``
-        """
-        return cast("m.CustomerBlockAppeal", self._client._request("POST", f"/v1/customers/{_p(external_id)}/appeals/{_p(id)}/decision", body=body, options=options))
-
-    def set_customer_tax(self, external_id: str, body: m.CustomerTax, *, options: RequestOptions | None = None) -> m.Customer:
-        """Replace the customer's tax data used on e-invoices.
-
-        ``PUT /v1/customers/{external_id}/tax``
-        """
-        return cast("m.Customer", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/tax", body=body, options=options))
-
-    def get_contract_requirements(self, external_id: str, *, locale: str | None = None, customer_type: Literal["individual", "business"] | None = None, order_description: str | None = None, order_total: str | None = None, order_currency: str | None = None, options: RequestOptions | None = None) -> m.GetContractRequirementsResponse:
-        """What the customer must accept before a subscription starts, with the text to show.
-
-        ``GET /v1/customers/{external_id}/contract-requirements``
-        """
-        return cast("m.GetContractRequirementsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/contract-requirements", query={"locale": locale, "customer_type": customer_type, "order_description": order_description, "order_total": order_total, "order_currency": order_currency}, options=options))
-
-    def list_contract_acceptances(self, external_id: str, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, source: Literal["api", "hosted"] | None = None, version_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListContractAcceptancesResponse:
-        """What the customer accepted, newest first.
-
-        ``GET /v1/customers/{external_id}/contract-acceptances``
-        """
-        return cast("m.ListContractAcceptancesResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/contract-acceptances", query={"kind": kind, "source": source, "version_id": version_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, options=options))
-
-    def iter_contract_acceptances(self, external_id: str, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, source: Literal["api", "hosted"] | None = None, version_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.ContractAcceptance]:
-        """Every item of ``list_contract_acceptances``, following ``next_page_token`` until the last page."""
+    def iter_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AffiliateJournalEntry]:
+        """Every item of ``list_affiliate_journal``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_contract_acceptances(external_id, kind=kind, source=source, version_id=version_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
-            yield from page.get("acceptances", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def record_contract_acceptance(self, external_id: str, body: m.RecordContractAcceptanceRequest, *, options: RequestOptions | None = None) -> m.RecordContractAcceptanceResponse:
-        """Record that the customer accepted the current versions (an embedded checkout).
-
-        ``POST /v1/customers/{external_id}/contract-acceptances``
-        """
-        return cast("m.RecordContractAcceptanceResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/contract-acceptances", body=body, options=options))
-
-    def create_contract_withdrawal(self, external_id: str, body: m.CreateContractWithdrawalRequest | None = None, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
-        """Record that the customer withdrew from a contract.
-
-        ``POST /v1/customers/{external_id}/contract-withdrawals``
-        """
-        return cast("m.ContractWithdrawal", self._client._request("POST", f"/v1/customers/{_p(external_id)}/contract-withdrawals", body=body, options=options))
-
-    def get_customer_usage(self, external_id: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.GetCustomerUsageResponse:
-        """On-time usage of a customer in a period, per meter.
-
-        ``GET /v1/customers/{external_id}/usage``
-        """
-        return cast("m.GetCustomerUsageResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/usage", query={"period": period}, response_wire='GetCustomerUsageResponse', options=options))
-
-    def get_upcoming_invoice(self, external_id: str, *, options: RequestOptions | None = None) -> m.UpcomingInvoice:
-        """What the customer's next invoice would be if it were drafted now.
-
-        ``GET /v1/customers/{external_id}/upcoming-invoice``
-        """
-        return cast("m.UpcomingInvoice", self._client._request("GET", f"/v1/customers/{_p(external_id)}/upcoming-invoice", response_wire='UpcomingInvoice', options=options))
-
-    def list_entitlements(self, external_id: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.ListEntitlementsResponse:
-        """Usage against the limits of every meter the customer has an entitlement on.
-
-        ``GET /v1/customers/{external_id}/entitlements``
-        """
-        return cast("m.ListEntitlementsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements", query={"period": period}, response_wire='ListEntitlementsResponse', options=options))
-
-    def get_entitlement(self, external_id: str, meter: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.EntitlementStatus:
-        """Usage of one meter against the customer's limit.
-
-        ``GET /v1/customers/{external_id}/entitlements/{meter}``
-        """
-        return cast("m.EntitlementStatus", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements/{_p(meter)}", query={"period": period}, response_wire='EntitlementStatus', options=options))
-
-    def list_entitlement_overrides(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListEntitlementOverridesResponse:
-        """The customer's own limits, which replace its package's on their meters.
-
-        ``GET /v1/customers/{external_id}/entitlement-overrides``
-        """
-        return cast("m.ListEntitlementOverridesResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlement-overrides", options=options))
-
-    def set_entitlement_override(self, external_id: str, meter: str, body: m.EntitlementTerms, *, options: RequestOptions | None = None) -> m.EntitlementOverride:
-        """Give the customer its own limit on a meter.
-
-        ``PUT /v1/customers/{external_id}/entitlement-overrides/{meter}``
-        """
-        return cast("m.EntitlementOverride", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/entitlement-overrides/{_p(meter)}", body=body, options=options))
-
-    def delete_entitlement_override(self, external_id: str, meter: str, *, options: RequestOptions | None = None) -> None:
-        """Return the customer to its package's limit on the meter.
-
-        ``DELETE /v1/customers/{external_id}/entitlement-overrides/{meter}``
-        """
-        self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/entitlement-overrides/{_p(meter)}", returns="none", options=options)
-
-    def list_customer_members(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerMembersResponse:
-        """The people of a customer that is an organisation, the billing owner first.
-
-        ``GET /v1/customers/{external_id}/members``
-        """
-        return cast("m.ListCustomerMembersResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/members", options=options))
-
-    def get_customer_member(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> m.CustomerMember:
-        """One member, and whether they may manage billing.
-
-        ``GET /v1/customers/{external_id}/members/{member_id}``
-        """
-        return cast("m.CustomerMember", self._client._request("GET", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", options=options))
-
-    def set_customer_member(self, external_id: str, member_id: str, body: m.SetCustomerMemberRequest | None = None, *, options: RequestOptions | None = None) -> m.CustomerMember:
-        """Add a member to the customer, or change their name and e-mail.
-
-        ``PUT /v1/customers/{external_id}/members/{member_id}``
-        """
-        return cast("m.CustomerMember", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", body=body, options=options))
-
-    def delete_customer_member(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> None:
-        """Remove a member from the customer.
-
-        ``DELETE /v1/customers/{external_id}/members/{member_id}``
-        """
-        self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", returns="none", options=options)
-
-    def make_customer_owner(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> m.CustomerMember:
-        """Hand the billing ownership of the customer to this member.
-
-        ``POST /v1/customers/{external_id}/members/{member_id}/make-owner``
-        """
-        return cast("m.CustomerMember", self._client._request("POST", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}/make-owner", options=options))
-
-    def get_customer_account(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerAccount:
-        """A customer's account.
-
-        ``GET /v1/customers/{external_id}/account``
-        """
-        return cast("m.CustomerAccount", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account", response_wire='CustomerAccount', options=options))
-
-    def list_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.AccountLineList:
-        """The lines of a customer's account.
-
-        ``GET /v1/customers/{external_id}/account/lines``
-        """
-        return cast("m.AccountLineList", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/lines", query={"currency": currency, "page_size": page_size, "page_token": page_token}, response_wire='AccountLineList', options=options))
-
-    def iter_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AccountLine]:
-        """Every item of ``list_account_lines``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_account_lines(external_id, currency=currency, page_size=page_size, options=options, page_token=token)
-            yield from page.get("lines", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def add_account_entry(self, external_id: str, body: m.AddAccountEntryRequest, *, options: RequestOptions | None = None) -> m.AccountEntry:
-        """Record an opening balance or a correction.
-
-        ``POST /v1/customers/{external_id}/account/entries``
-        """
-        return cast("m.AccountEntry", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/entries", body=body, body_wire='AddAccountEntryRequest', response_wire='AccountEntry', options=options))
-
-    def record_account_payment(self, external_id: str, body: m.RecordAccountPaymentRequest, *, options: RequestOptions | None = None) -> m.AccountPayment:
-        """Record money received outside a provider.
-
-        ``POST /v1/customers/{external_id}/account/payments``
-        """
-        return cast("m.AccountPayment", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payments", body=body, body_wire='RecordAccountPaymentRequest', response_wire='AccountPayment', options=options))
-
-    def download_account_receipt(self, external_id: str, id: str, *, locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
-        """The receipt of a payment on the account.
-
-        ``GET /v1/customers/{external_id}/account/payments/{id}/receipt``
-        """
-        return cast("m.AccountStatementFile", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/payments/{_p(id)}/receipt", query={"locale": locale}, options=options))
-
-    def create_account_payment_link(self, external_id: str, body: m.CreateAccountPaymentLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.AccountPaymentLink:
-        """A link to pay what a customer owes.
-
-        ``POST /v1/customers/{external_id}/account/payment-links``
-        """
-        return cast("m.AccountPaymentLink", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payment-links", body=body, response_wire='AccountPaymentLink', options=options))
-
-    def get_account_statement(self, external_id: str, *, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatement:
-        """The statement of a customer's account.
-
-        ``GET /v1/customers/{external_id}/account/statement``
-        """
-        return cast("m.AccountStatement", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement", query={"from": from_, "to": to, "currency": currency}, response_wire='AccountStatement', options=options))
-
-    def download_account_statement(self, external_id: str, *, format: Literal["pdf", "csv"], locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
-        """The statement as a file.
-
-        ``GET /v1/customers/{external_id}/account/statement/file``
-        """
-        return cast("m.AccountStatementFile", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement/file", query={"format": format, "locale": locale, "from": from_, "to": to, "currency": currency}, options=options))
-
-    def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SendAccountStatementResponse:
-        """Mail the customer their statement.
-
-        ``POST /v1/customers/{external_id}/account/statement/send``
-        """
-        return cast("m.SendAccountStatementResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
-
-    def get_credit_balance(self, external_id: str, *, options: RequestOptions | None = None) -> m.CreditBalance:
-        """What a customer can spend now.
-
-        ``GET /v1/customers/{external_id}/credits``
-        """
-        return cast("m.CreditBalance", self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits", response_wire='CreditBalance', options=options))
-
-    def grant_credits(self, external_id: str, body: m.CreditGrantInput, *, options: RequestOptions | None = None) -> m.CreditResult:
-        """Add credits to a customer.
-
-        ``POST /v1/customers/{external_id}/credits/grant``
-        """
-        return cast("m.CreditResult", self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/grant", body=body, body_wire='CreditGrantInput', response_wire='CreditResult', options=options))
-
-    def consume_credits(self, external_id: str, body: m.CreditConsumeInput, *, options: RequestOptions | None = None) -> m.CreditResult:
-        """Spend credits.
-
-        ``POST /v1/customers/{external_id}/credits/consume``
-        """
-        return cast("m.CreditResult", self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/consume", body=body, body_wire='CreditConsumeInput', response_wire='CreditResult', options=options))
-
-    def list_credit_ledger(self, external_id: str, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.CreditLedgerPage:
-        """Every change to a customer's credits, newest first.
-
-        ``GET /v1/customers/{external_id}/credits/ledger``
-        """
-        return cast("m.CreditLedgerPage", self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits/ledger", query={"page_size": page_size, "page_token": page_token}, response_wire='CreditLedgerPage', options=options))
-
-    def iter_credit_ledger(self, external_id: str, *, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.CreditLedgerEntry]:
-        """Every item of ``list_credit_ledger``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_credit_ledger(external_id, page_size=page_size, options=options, page_token=token)
+            page = self.list_affiliate_journal(payout_id=payout_id, currency=currency, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
             yield from page.get("entries", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def list_credit_holds(self, external_id: str, *, status: Literal["held", "committed", "released", "expired"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.CreditHoldPage:
-        """A customer's credit holds, newest first.
+    def export_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, options: RequestOptions | None = None) -> str:
+        """The same postings as a CSV file, with a total line per currency.
 
-        ``GET /v1/customers/{external_id}/credits/holds``
+        ``GET /v1/affiliates/journal.csv``
         """
-        return cast("m.CreditHoldPage", self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits/holds", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='CreditHoldPage', options=options))
+        return cast("str", self._client._request("GET", "/v1/affiliates/journal.csv", query={"payout_id": payout_id, "currency": currency, "from": from_, "to": to}, returns="text", options=options))
 
-    def iter_credit_holds(self, external_id: str, *, status: Literal["held", "committed", "released", "expired"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.CreditHold]:
-        """Every item of ``list_credit_holds``, following ``next_page_token`` until the last page."""
+    def list_affiliate_payouts(self, *, affiliate_id: str | None = None, status: Literal["open", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliatePayoutsResponse:
+        """Payouts to partners, newest first.
+
+        ``GET /v1/affiliates/payouts``
+        """
+        return cast("m.ListAffiliatePayoutsResponse", self._client._request("GET", "/v1/affiliates/payouts", query={"affiliate_id": affiliate_id, "status": status, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliatePayoutsResponse', options=options))
+
+    def iter_affiliate_payouts(self, *, affiliate_id: str | None = None, status: Literal["open", "paid", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AffiliatePayout]:
+        """Every item of ``list_affiliate_payouts``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_credit_holds(external_id, status=status, page_size=page_size, options=options, page_token=token)
-            yield from page.get("holds", [])
+            page = self.list_affiliate_payouts(affiliate_id=affiliate_id, status=status, page_size=page_size, options=options, page_token=token)
+            yield from page.get("payouts", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def reserve_credits(self, external_id: str, body: m.CreditReserveInput, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
-        """Set credits aside for work that has started.
+    def create_affiliate_payouts(self, body: m.CreateAffiliatePayoutsRequest | None = None, *, options: RequestOptions | None = None) -> m.CreateAffiliatePayoutsResponse:
+        """Batch the approved commissions into open payouts.
 
-        ``POST /v1/customers/{external_id}/credits/holds``
+        ``POST /v1/affiliates/payouts``
         """
-        return cast("m.CreditHoldResult", self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/holds", body=body, body_wire='CreditReserveInput', response_wire='CreditHoldResult', options=options))
+        return cast("m.CreateAffiliatePayoutsResponse", self._client._request("POST", "/v1/affiliates/payouts", body=body, response_wire='CreateAffiliatePayoutsResponse', options=options))
 
-    def grant_customer_coupon(self, external_id: str, body: m.GrantCustomerCouponRequest, *, options: RequestOptions | None = None) -> m.GrantCustomerCouponResponse:
-        """Give a customer a coupon that their next eligible checkout uses without a code.
+    def cancel_affiliate_payout(self, id: str, *, options: RequestOptions | None = None) -> m.AffiliatePayout:
+        """Drop an open payout.
 
-        ``POST /v1/customers/{external_id}/coupons``
+        ``POST /v1/affiliates/payouts/{id}/cancel``
         """
-        return cast("m.GrantCustomerCouponResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/coupons", body=body, options=options))
+        return cast("m.AffiliatePayout", self._client._request("POST", f"/v1/affiliates/payouts/{_p(id)}/cancel", response_wire='AffiliatePayout', options=options))
 
-    def attribute_customer(self, external_id: str, body: m.AttributeCustomerRequest, *, options: RequestOptions | None = None) -> m.AttributeCustomerResponse:
-        """Say which partner brought a customer.
+    def mark_affiliate_payout_paid(self, id: str, body: m.MarkAffiliatePayoutPaidRequest | None = None, *, options: RequestOptions | None = None) -> m.AffiliatePayout:
+        """Record that you paid a payout, and post it.
 
-        ``POST /v1/customers/{external_id}/referral``
+        ``POST /v1/affiliates/payouts/{id}/pay``
         """
-        return cast("m.AttributeCustomerResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/referral", body=body, options=options))
+        return cast("m.AffiliatePayout", self._client._request("POST", f"/v1/affiliates/payouts/{_p(id)}/pay", body=body, response_wire='AffiliatePayout', options=options))
 
-    def connect_customer(self, external_id: str, body: m.ConnectCustomerRequest, *, options: RequestOptions | None = None) -> m.ConnectCustomerResponse:
-        """Connect a customer and get the link to their customer page.
+    def get_affiliate_program(self, *, options: RequestOptions | None = None) -> m.AffiliateProgram:
+        """The partner program of this environment.
 
-        ``PUT /v1/customers/{external_id}/session``
+        ``GET /v1/affiliates/program``
         """
-        return cast("m.ConnectCustomerResponse", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/session", body=body, options=options))
+        return cast("m.AffiliateProgram", self._client._request("GET", "/v1/affiliates/program", response_wire='AffiliateProgram', options=options))
 
-    def get_customer_access(self, external_id: str, *, meters: str | None = None, member: str | None = None, options: RequestOptions | None = None) -> m.CustomerAccess:
-        """Whether the customer may use the service now, by subscription, payment and limits.
+    def set_affiliate_program(self, body: m.AffiliateProgramInput, *, options: RequestOptions | None = None) -> m.AffiliateProgram:
+        """Set the rules of the partner program.
 
-        ``GET /v1/customers/{external_id}/access``
+        ``PUT /v1/affiliates/program``
         """
-        return cast("m.CustomerAccess", self._client._request("GET", f"/v1/customers/{_p(external_id)}/access", query={"meters": meters, "member": member}, response_wire='CustomerAccess', options=options))
+        return cast("m.AffiliateProgram", self._client._request("PUT", "/v1/affiliates/program", body=body, body_wire='AffiliateProgramInput', response_wire='AffiliateProgram', options=options))
 
-    def create_portal_link(self, external_id: str, body: m.CreatePortalLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreatePortalLinkResponse:
-        """Make the link to a customer's payment page.
+    def list_affiliate_referrals(self, *, affiliate_id: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateReferralsResponse:
+        """The customers partners brought, newest first.
 
-        ``POST /v1/customers/{external_id}/portal-links``
+        ``GET /v1/affiliates/referrals``
         """
-        return cast("m.CreatePortalLinkResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/portal-links", body=body, options=options))
+        return cast("m.ListAffiliateReferralsResponse", self._client._request("GET", "/v1/affiliates/referrals", query={"affiliate_id": affiliate_id, "page_size": page_size, "page_token": page_token}, options=options))
 
-    def revoke_portal_links(self, external_id: str, *, options: RequestOptions | None = None) -> m.RevokePortalLinksResponse:
-        """Make every portal link of the customer stop working.
+    def iter_affiliate_referrals(self, *, affiliate_id: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AffiliateReferral]:
+        """Every item of ``list_affiliate_referrals``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_affiliate_referrals(affiliate_id=affiliate_id, page_size=page_size, options=options, page_token=token)
+            yield from page.get("referrals", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
 
-        ``DELETE /v1/customers/{external_id}/portal-links``
+    def get_affiliate(self, id: str, *, options: RequestOptions | None = None) -> m.Affiliate:
+        """One partner with their click and referral counts.
+
+        ``GET /v1/affiliates/{id}``
         """
-        return cast("m.RevokePortalLinksResponse", self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/portal-links", options=options))
+        return cast("m.Affiliate", self._client._request("GET", f"/v1/affiliates/{_p(id)}", response_wire='Affiliate', options=options))
 
-    def list_customer_payments(self, external_id: str, *, limit: int | None = None, options: RequestOptions | None = None) -> m.ListCustomerPaymentsResponse:
-        """The customer's invoices and the payments recorded for them.
+    def update_affiliate(self, id: str, body: m.UpdateAffiliateRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
+        """Change a partner's name, payout details or status.
 
-        ``GET /v1/customers/{external_id}/payments``
+        ``PATCH /v1/affiliates/{id}``
         """
-        return cast("m.ListCustomerPaymentsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/payments", query={"limit": limit}, response_wire='ListCustomerPaymentsResponse', options=options))
+        return cast("m.Affiliate", self._client._request("PATCH", f"/v1/affiliates/{_p(id)}", body=body, response_wire='Affiliate', options=options))
+
+    def link_affiliate_promotion_code(self, id: str, body: m.LinkAffiliatePromotionCodeRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
+        """Make a promotion code the partner's.
+
+        ``PUT /v1/affiliates/{id}/promotion-code``
+        """
+        return cast("m.Affiliate", self._client._request("PUT", f"/v1/affiliates/{_p(id)}/promotion-code", body=body, response_wire='Affiliate', options=options))
+
+
+class AnalyticsResource:
+    """``/v1/analytics`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def get_top_customers(self, *, meter: str, period: str, limit: int | None = None, options: RequestOptions | None = None) -> m.GetTopCustomersResponse:
+        """Customers ranked by usage of a meter in a billing period (deduplicated).
+
+        ``GET /v1/analytics/top-customers``
+        """
+        return cast("m.GetTopCustomersResponse", self._client._request("GET", "/v1/analytics/top-customers", query={"meter": meter, "period": period, "limit": limit}, response_wire='GetTopCustomersResponse', options=options))
+
+    def get_analytics_usage(self, *, meter: str, from_: str | datetime, to: str | datetime, granularity: Literal["hour", "day"] | None = None, customer: str | None = None, exact: bool | None = None, options: RequestOptions | None = None) -> m.GetAnalyticsUsageResponse:
+        """Usage series of one meter (estimates; invoices come from billing).
+
+        ``GET /v1/analytics/usage``
+        """
+        return cast("m.GetAnalyticsUsageResponse", self._client._request("GET", "/v1/analytics/usage", query={"meter": meter, "from": from_, "to": to, "granularity": granularity, "customer": customer, "exact": exact}, response_wire='GetAnalyticsUsageResponse', options=options))
+
+
+class AssetsResource:
+    """``/v1/assets`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
+        """List READY assets.
+
+        ``GET /v1/assets``
+        """
+        return cast("m.ListAssetsResponse", self._client._request("GET", "/v1/assets", query={"purpose": purpose, "page_size": page_size, "page_token": page_token}, response_wire='ListAssetsResponse', options=options))
+
+    def iter_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Asset]:
+        """Every item of ``list_assets``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_assets(purpose=purpose, page_size=page_size, options=options, page_token=token)
+            yield from page.get("assets", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def upload_assets(self, files: Sequence[FileUpload], *, metadata: Mapping[str, Any] | None = None, options: RequestOptions | None = None) -> m.UploadAssetsResponse:
+        """Upload up to 20 small files in one multipart/form-data request.
+
+        ``POST /v1/assets``
+        """
+        return cast("m.UploadAssetsResponse", self._client._request("POST", "/v1/assets", files=files, form=metadata, response_wire='UploadAssetsResponse', options=options))
+
+    def create_upload_session(self, body: m.CreateUploadSessionRequest, *, options: RequestOptions | None = None) -> m.UploadSession:
+        """Open a direct multipart upload session for up to 50 files.
+
+        ``POST /v1/assets/uploads``
+        """
+        return cast("m.UploadSession", self._client._request("POST", "/v1/assets/uploads", body=body, response_wire='UploadSession', options=options))
+
+    def abort_upload_session(self, session: str, *, options: RequestOptions | None = None) -> m.UploadSession:
+        """Abort a session and every unfinished file in it.
+
+        ``DELETE /v1/assets/uploads/{session}``
+        """
+        return cast("m.UploadSession", self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}", response_wire='UploadSession', options=options))
+
+    def get_upload_file(self, session: str, asset: str, *, options: RequestOptions | None = None) -> m.UploadFile:
+        """State of one file, including the parts S3 already holds (to resume an interrupted upload).
+
+        ``GET /v1/assets/uploads/{session}/files/{asset}``
+        """
+        return cast("m.UploadFile", self._client._request("GET", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadFile', options=options))
+
+    def abort_upload_file(self, session: str, asset: str, *, options: RequestOptions | None = None) -> m.UploadSession:
+        """Abort one file of a session.
+
+        ``DELETE /v1/assets/uploads/{session}/files/{asset}``
+        """
+        return cast("m.UploadSession", self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadSession', options=options))
+
+    def complete_upload_file(self, session: str, asset: str, body: m.CompleteUploadFileRequest, *, options: RequestOptions | None = None) -> m.Asset:
+        """Verify the uploaded parts, assemble the object and make the asset READY.
+
+        ``POST /v1/assets/uploads/{session}/files/{asset}/complete``
+        """
+        return cast("m.Asset", self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/complete", body=body, response_wire='Asset', options=options))
+
+    def presign_parts(self, session: str, asset: str, *, from_: int | None = None, count: int | None = None, options: RequestOptions | None = None) -> m.PresignPartsResponse:
+        """More (or refreshed) presigned part URLs of a file.
+
+        ``POST /v1/assets/uploads/{session}/files/{asset}/parts``
+        """
+        return cast("m.PresignPartsResponse", self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/parts", query={"from": from_, "count": count}, options=options))
+
+    def get_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
+        """One asset.
+
+        ``GET /v1/assets/{id}``
+        """
+        return cast("m.Asset", self._client._request("GET", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
+
+    def delete_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
+        """Delete a READY asset (its bytes leave the storage quota).
+
+        ``DELETE /v1/assets/{id}``
+        """
+        return cast("m.Asset", self._client._request("DELETE", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
+
+    def download_asset(self, id: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
+        """A presigned link (5 minutes) that downloads the file as an attachment.
+
+        ``GET /v1/assets/{id}/download``
+        """
+        return cast("m.SignedUrl", self._client._request("GET", f"/v1/assets/{_p(id)}/download", options=options))
+
+
+class AuditEventsResource:
+    """``/v1/audit-events`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAuditEventsResponse:
+        """The audit log of the tenant, newest first.
+
+        ``GET /v1/audit-events``
+        """
+        return cast("m.ListAuditEventsResponse", self._client._request("GET", "/v1/audit-events", query={"action": action, "actor": actor, "target_type": target_type, "target_id": target_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, options=options))
+
+    def iter_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AuditEvent]:
+        """Every item of ``list_audit_events``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_audit_events(action=action, actor=actor, target_type=target_type, target_id=target_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
+            yield from page.get("events", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def export_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, options: RequestOptions | None = None) -> str:
+        """The audit log as CSV (the newest 5000 entries of the filter).
+
+        ``GET /v1/audit-events/export``
+        """
+        return cast("str", self._client._request("GET", "/v1/audit-events/export", query={"action": action, "actor": actor, "target_type": target_type, "target_id": target_id, "from": from_, "to": to}, returns="text", options=options))
 
 
 class BlocklistResource:
@@ -538,60 +397,32 @@ class BlocklistResource:
         self._client._request("DELETE", f"/v1/blocklist/{_p(id)}", returns="none", options=options)
 
 
-class ContractsResource:
-    """``/v1/contracts`` and related operations."""
+class CampaignsResource:
+    """``/v1/campaigns`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_contract_versions(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, audience: Literal["consumer", "business"] | None = None, options: RequestOptions | None = None) -> m.ListContractVersionsResponse:
-        """The versions of the agreements you present to your customers, newest first.
+    def list_campaigns(self, *, status: Literal["upcoming", "running", "ended"] | None = None, options: RequestOptions | None = None) -> m.ListCampaignsResponse:
+        """Campaigns, latest start first.
 
-        ``GET /v1/contracts/versions``
+        ``GET /v1/campaigns``
         """
-        return cast("m.ListContractVersionsResponse", self._client._request("GET", "/v1/contracts/versions", query={"kind": kind, "audience": audience}, options=options))
+        return cast("m.ListCampaignsResponse", self._client._request("GET", "/v1/campaigns", query={"status": status}, response_wire='ListCampaignsResponse', options=options))
 
-    def publish_contract_version(self, body: m.PublishContractVersionRequest, *, options: RequestOptions | None = None) -> m.ContractVersion:
-        """Publish the next version of an agreement.
+    def create_campaign(self, body: m.CampaignInput, *, options: RequestOptions | None = None) -> m.Campaign:
+        """Start a campaign, a discount that applies without a code.
 
-        ``POST /v1/contracts/versions``
+        ``POST /v1/campaigns``
         """
-        return cast("m.ContractVersion", self._client._request("POST", "/v1/contracts/versions", body=body, options=options))
+        return cast("m.Campaign", self._client._request("POST", "/v1/campaigns", body=body, body_wire='CampaignInput', response_wire='Campaign', options=options))
 
-    def get_contract_version(self, id: str, *, options: RequestOptions | None = None) -> m.ContractVersion:
-        """One version of an agreement.
+    def end_campaign(self, code: str, *, options: RequestOptions | None = None) -> m.Campaign:
+        """End a campaign now (purchases already made keep their discount).
 
-        ``GET /v1/contracts/versions/{id}``
+        ``DELETE /v1/campaigns/{code}``
         """
-        return cast("m.ContractVersion", self._client._request("GET", f"/v1/contracts/versions/{_p(id)}", options=options))
-
-    def preview_contract(self, body: m.PreviewContractRequest, *, options: RequestOptions | None = None) -> m.PreviewContractResponse:
-        """Render a text the way a customer would see it, with sample values.
-
-        ``POST /v1/contracts/preview``
-        """
-        return cast("m.PreviewContractResponse", self._client._request("POST", "/v1/contracts/preview", body=body, options=options))
-
-    def get_contract_starter(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"], locale: Literal["tr", "en"], audience: Literal["consumer", "business"] | None = None, goods: bool | None = None, options: RequestOptions | None = None) -> m.GetContractStarterResponse:
-        """The starter text of an agreement in Turkish or English.
-
-        ``GET /v1/contracts/starter``
-        """
-        return cast("m.GetContractStarterResponse", self._client._request("GET", "/v1/contracts/starter", query={"kind": kind, "locale": locale, "audience": audience, "goods": goods}, options=options))
-
-    def get_contract_settings(self, *, options: RequestOptions | None = None) -> m.ContractSettings:
-        """Which agreements are required, whether the service starts at once, and how long evidence is kept.
-
-        ``GET /v1/contracts/settings``
-        """
-        return cast("m.ContractSettings", self._client._request("GET", "/v1/contracts/settings", options=options))
-
-    def set_contract_settings(self, body: m.SetContractSettingsRequest, *, options: RequestOptions | None = None) -> m.ContractSettings:
-        """Change which agreements are required.
-
-        ``PUT /v1/contracts/settings``
-        """
-        return cast("m.ContractSettings", self._client._request("PUT", "/v1/contracts/settings", body=body, options=options))
+        return cast("m.Campaign", self._client._request("DELETE", f"/v1/campaigns/{_p(code)}", response_wire='Campaign', options=options))
 
 
 class ContractAcceptancesResource:
@@ -621,13 +452,6 @@ class ContractWithdrawalsResource:
         """
         return cast("m.ListContractWithdrawalsResponse", self._client._request("GET", "/v1/contract-withdrawals", query={"customer_external_id": customer_external_id, "status": status}, options=options))
 
-    def set_contract_withdrawal_status(self, id: str, body: m.SetContractWithdrawalStatusRequest, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
-        """Decide a withdrawal request, or mark an accepted one refunded.
-
-        ``PUT /v1/contract-withdrawals/{id}/status``
-        """
-        return cast("m.ContractWithdrawal", self._client._request("PUT", f"/v1/contract-withdrawals/{_p(id)}/status", body=body, body_wire='SetContractWithdrawalStatusRequest', options=options))
-
     def request_contract_withdrawal_refund(self, id: str, body: m.RequestContractWithdrawalRefundRequest | None = None, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
         """Ask for the refund of an accepted withdrawal.
 
@@ -635,942 +459,92 @@ class ContractWithdrawalsResource:
         """
         return cast("m.ContractWithdrawal", self._client._request("POST", f"/v1/contract-withdrawals/{_p(id)}/refund", body=body, body_wire='RequestContractWithdrawalRefundRequest', options=options))
 
+    def set_contract_withdrawal_status(self, id: str, body: m.SetContractWithdrawalStatusRequest, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
+        """Decide a withdrawal request, or mark an accepted one refunded.
 
-class EInvoicesResource:
-    """``/v1/e-invoices`` and related operations."""
+        ``PUT /v1/contract-withdrawals/{id}/status``
+        """
+        return cast("m.ContractWithdrawal", self._client._request("PUT", f"/v1/contract-withdrawals/{_p(id)}/status", body=body, body_wire='SetContractWithdrawalStatusRequest', options=options))
+
+
+class ContractsResource:
+    """``/v1/contracts`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_e_invoices(self, *, invoice_id: str | None = None, credit_note_id: str | None = None, status: Literal["pending", "issued", "failed", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.EInvoiceList:
-        """The legal e-documents (e-fatura, e-arşiv, Peppol) of invoices and credit notes, newest first.
+    def preview_contract(self, body: m.PreviewContractRequest, *, options: RequestOptions | None = None) -> m.PreviewContractResponse:
+        """Render a text the way a customer would see it, with sample values.
 
-        ``GET /v1/e-invoices``
+        ``POST /v1/contracts/preview``
         """
-        return cast("m.EInvoiceList", self._client._request("GET", "/v1/e-invoices", query={"invoice_id": invoice_id, "credit_note_id": credit_note_id, "status": status, "page_size": page_size, "page_token": page_token}, response_wire='EInvoiceList', options=options))
+        return cast("m.PreviewContractResponse", self._client._request("POST", "/v1/contracts/preview", body=body, options=options))
 
-    def iter_e_invoices(self, *, invoice_id: str | None = None, credit_note_id: str | None = None, status: Literal["pending", "issued", "failed", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.EInvoiceDocument]:
-        """Every item of ``list_e_invoices``, following ``next_page_token`` until the last page."""
+    def get_contract_settings(self, *, options: RequestOptions | None = None) -> m.ContractSettings:
+        """Which agreements are required, whether the service starts at once, and how long evidence is kept.
+
+        ``GET /v1/contracts/settings``
+        """
+        return cast("m.ContractSettings", self._client._request("GET", "/v1/contracts/settings", options=options))
+
+    def set_contract_settings(self, body: m.SetContractSettingsRequest, *, options: RequestOptions | None = None) -> m.ContractSettings:
+        """Change which agreements are required.
+
+        ``PUT /v1/contracts/settings``
+        """
+        return cast("m.ContractSettings", self._client._request("PUT", "/v1/contracts/settings", body=body, options=options))
+
+    def get_contract_starter(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"], locale: Literal["tr", "en"], audience: Literal["consumer", "business"] | None = None, goods: bool | None = None, options: RequestOptions | None = None) -> m.GetContractStarterResponse:
+        """The starter text of an agreement in Turkish or English.
+
+        ``GET /v1/contracts/starter``
+        """
+        return cast("m.GetContractStarterResponse", self._client._request("GET", "/v1/contracts/starter", query={"kind": kind, "locale": locale, "audience": audience, "goods": goods}, options=options))
+
+    def list_contract_versions(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, audience: Literal["consumer", "business"] | None = None, options: RequestOptions | None = None) -> m.ListContractVersionsResponse:
+        """The versions of the agreements you present to your customers, newest first.
+
+        ``GET /v1/contracts/versions``
+        """
+        return cast("m.ListContractVersionsResponse", self._client._request("GET", "/v1/contracts/versions", query={"kind": kind, "audience": audience}, options=options))
+
+    def publish_contract_version(self, body: m.PublishContractVersionRequest, *, options: RequestOptions | None = None) -> m.ContractVersion:
+        """Publish the next version of an agreement.
+
+        ``POST /v1/contracts/versions``
+        """
+        return cast("m.ContractVersion", self._client._request("POST", "/v1/contracts/versions", body=body, options=options))
+
+    def get_contract_version(self, id: str, *, options: RequestOptions | None = None) -> m.ContractVersion:
+        """One version of an agreement.
+
+        ``GET /v1/contracts/versions/{id}``
+        """
+        return cast("m.ContractVersion", self._client._request("GET", f"/v1/contracts/versions/{_p(id)}", options=options))
+
+
+class CouponRedemptionsResource:
+    """``/v1/coupon-redemptions`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_coupon_redemptions(self, *, coupon: str | None = None, promotion_code: str | None = None, customer_external_id: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCouponRedemptionsResponse:
+        """Uses of coupons, newest first.
+
+        ``GET /v1/coupon-redemptions``
+        """
+        return cast("m.ListCouponRedemptionsResponse", self._client._request("GET", "/v1/coupon-redemptions", query={"coupon": coupon, "promotion_code": promotion_code, "customer_external_id": customer_external_id, "page_size": page_size, "page_token": page_token}, response_wire='ListCouponRedemptionsResponse', options=options))
+
+    def iter_coupon_redemptions(self, *, coupon: str | None = None, promotion_code: str | None = None, customer_external_id: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.CouponRedemption]:
+        """Every item of ``list_coupon_redemptions``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_e_invoices(invoice_id=invoice_id, credit_note_id=credit_note_id, status=status, page_size=page_size, options=options, page_token=token)
-            yield from page.get("documents", [])
+            page = self.list_coupon_redemptions(coupon=coupon, promotion_code=promotion_code, customer_external_id=customer_external_id, page_size=page_size, options=options, page_token=token)
+            yield from page.get("redemptions", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
-
-    def get_e_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.EInvoiceDocument:
-        """One e-document.
-
-        ``GET /v1/e-invoices/{id}``
-        """
-        return cast("m.EInvoiceDocument", self._client._request("GET", f"/v1/e-invoices/{_p(id)}", options=options))
-
-    def get_e_invoice_file(self, id: str, kind: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
-        """A presigned link to the UBL XML or the PDF of an issued e-document (5 minutes).
-
-        ``GET /v1/e-invoices/{id}/files/{kind}``
-        """
-        return cast("m.SignedUrl", self._client._request("GET", f"/v1/e-invoices/{_p(id)}/files/{_p(kind)}", options=options))
-
-
-class MetersResource:
-    """``/v1/meters`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_meters(self, *, options: RequestOptions | None = None) -> m.ListMetersResponse:
-        """List meters (latest version of each code).
-
-        ``GET /v1/meters``
-        """
-        return cast("m.ListMetersResponse", self._client._request("GET", "/v1/meters", response_wire='ListMetersResponse', options=options))
-
-    def create_meter(self, body: m.CreateMeterRequest, *, options: RequestOptions | None = None) -> m.Meter:
-        """Create a meter, or the next version of an existing code.
-
-        ``POST /v1/meters``
-        """
-        return cast("m.Meter", self._client._request("POST", "/v1/meters", body=body, body_wire='CreateMeterRequest', response_wire='Meter', options=options))
-
-    def get_meter(self, code: str, *, options: RequestOptions | None = None) -> m.Meter:
-        """Get the latest version of a meter.
-
-        ``GET /v1/meters/{code}``
-        """
-        return cast("m.Meter", self._client._request("GET", f"/v1/meters/{_p(code)}", response_wire='Meter', options=options))
-
-
-class PlansResource:
-    """``/v1/plans`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_plans(self, *, options: RequestOptions | None = None) -> m.ListPlansResponse:
-        """List plans.
-
-        ``GET /v1/plans``
-        """
-        return cast("m.ListPlansResponse", self._client._request("GET", "/v1/plans", options=options))
-
-    def create_plan(self, body: m.CreatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
-        """Create a plan.
-
-        ``POST /v1/plans``
-        """
-        return cast("m.Plan", self._client._request("POST", "/v1/plans", body=body, options=options))
-
-    def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
-        """Change a plan's code, hide or list it, make it internal, or name it in other languages.
-
-        ``PATCH /v1/plans/{code}``
-        """
-        return cast("m.Plan", self._client._request("PATCH", f"/v1/plans/{_p(code)}", body=body, options=options))
-
-    def publish_plan_version(self, code: str, body: m.PublishPlanVersionRequest, *, options: RequestOptions | None = None) -> m.PlanVersion:
-        """Publish the next immutable plan version.
-
-        ``POST /v1/plans/{code}/versions``
-        """
-        return cast("m.PlanVersion", self._client._request("POST", f"/v1/plans/{_p(code)}/versions", body=body, body_wire='PublishPlanVersionRequest', response_wire='PlanVersion', options=options))
-
-    def get_plan_version(self, code: str, version: str, *, options: RequestOptions | None = None) -> m.PlanVersion:
-        """Get a plan version (a number or "latest").
-
-        ``GET /v1/plans/{code}/versions/{version}``
-        """
-        return cast("m.PlanVersion", self._client._request("GET", f"/v1/plans/{_p(code)}/versions/{_p(version)}", response_wire='PlanVersion', options=options))
-
-    def schedule_price_change(self, code: str, body: m.SchedulePriceChangeRequest, *, options: RequestOptions | None = None) -> m.SchedulePriceChangeResponse:
-        """Move every subscription on one plan version to another at its next renewal, and tell the customers.
-
-        ``POST /v1/plans/{code}/price-changes``
-        """
-        return cast("m.SchedulePriceChangeResponse", self._client._request("POST", f"/v1/plans/{_p(code)}/price-changes", body=body, options=options))
-
-
-class PlanCategoriesResource:
-    """``/v1/plan-categories`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def set_plan_categories(self, body: m.PlanCategories, *, options: RequestOptions | None = None) -> m.PlanCategories:
-        """Replace the categories plans are listed under.
-
-        ``PUT /v1/plan-categories``
-        """
-        return cast("m.PlanCategories", self._client._request("PUT", "/v1/plan-categories", body=body, options=options))
-
-
-class AddonsResource:
-    """``/v1/addons`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_addons(self, *, options: RequestOptions | None = None) -> m.ListAddonsResponse:
-        """The add-ons sold beside the plans.
-
-        ``GET /v1/addons``
-        """
-        return cast("m.ListAddonsResponse", self._client._request("GET", "/v1/addons", response_wire='ListAddonsResponse', options=options))
-
-    def put_addon(self, code: str, body: m.AddonInput, *, options: RequestOptions | None = None) -> m.Addon:
-        """Create an add-on, or replace it as a whole.
-
-        ``PUT /v1/addons/{code}``
-        """
-        return cast("m.Addon", self._client._request("PUT", f"/v1/addons/{_p(code)}", body=body, body_wire='AddonInput', response_wire='Addon', options=options))
-
-
-class SubscriptionsResource:
-    """``/v1/subscriptions`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
-        """Subscriptions, newest first (or searched, narrowed and sorted).
-
-        ``GET /v1/subscriptions``
-        """
-        return cast("m.ListSubscriptionsResponse", self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced}, response_wire='ListSubscriptionsResponse', options=options))
-
-    def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> Iterator[m.Subscription]:
-        """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, options=options, page_token=token)
-            yield from page.get("subscriptions", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def create_subscription(self, body: m.CreateSubscriptionRequest, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Subscribe a customer to a plan version (at most one overlapping subscription per customer).
-
-        ``POST /v1/subscriptions``
-        """
-        return cast("m.Subscription", self._client._request("POST", "/v1/subscriptions", body=body, response_wire='Subscription', options=options))
-
-    def get_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """One subscription with its state.
-
-        ``GET /v1/subscriptions/{id}``
-        """
-        return cast("m.Subscription", self._client._request("GET", f"/v1/subscriptions/{_p(id)}", response_wire='Subscription', options=options))
-
-    def cancel_subscription(self, id: str, *, end_time: str | datetime | None = None, credit_unused: bool | None = None, options: RequestOptions | None = None) -> m.CancelSubscriptionResponse:
-        """End a subscription (now, or at end_time).
-
-        ``DELETE /v1/subscriptions/{id}``
-        """
-        return cast("m.CancelSubscriptionResponse", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}", query={"end_time": end_time, "credit_unused": credit_unused}, response_wire='CancelSubscriptionResponse', options=options))
-
-    def pause_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Stop the fixed fee until the subscription is resumed (usage is still billed).
-
-        ``POST /v1/subscriptions/{id}/pause``
-        """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/pause", response_wire='Subscription', options=options))
-
-    def resume_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Resume a paused subscription.
-
-        ``POST /v1/subscriptions/{id}/resume``
-        """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/resume", response_wire='Subscription', options=options))
-
-    def end_trial(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """End a running trial now.
-
-        ``POST /v1/subscriptions/{id}/end-trial``
-        """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/end-trial", response_wire='Subscription', options=options))
-
-    def schedule_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """End the subscription at the end of its current billing period.
-
-        ``POST /v1/subscriptions/{id}/cancel-at-period-end``
-        """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
-
-    def withdraw_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Withdraw a scheduled cancellation.
-
-        ``DELETE /v1/subscriptions/{id}/cancel-at-period-end``
-        """
-        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
-
-    def change_plan(self, id: str, body: m.ChangePlanRequest, *, options: RequestOptions | None = None) -> m.ChangePlanResponse:
-        """Move the subscription to another plan version now, prorating the fixed fee.
-
-        ``POST /v1/subscriptions/{id}/change-plan``
-        """
-        return cast("m.ChangePlanResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-plan", body=body, response_wire='ChangePlanResponse', options=options))
-
-    def preview_subscription_change(self, id: str, body: m.ChangeRequest, *, options: RequestOptions | None = None) -> m.ChangeQuote:
-        """What a change of plan or interval would cost, without making it.
-
-        ``POST /v1/subscriptions/{id}/change-preview``
-        """
-        return cast("m.ChangeQuote", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-preview", body=body, response_wire='ChangeQuote', options=options))
-
-    def change_subscription(self, id: str, body: m.ChangeRequest, *, options: RequestOptions | None = None) -> m.ChangeSubscriptionResponse:
-        """Move a subscription to another plan version and/or interval, now or at the end of the paid period.
-
-        ``POST /v1/subscriptions/{id}/change``
-        """
-        return cast("m.ChangeSubscriptionResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change", body=body, response_wire='ChangeSubscriptionResponse', options=options))
-
-    def set_subscription_addon(self, id: str, body: m.SetSubscriptionAddonRequest, *, options: RequestOptions | None = None) -> m.SetSubscriptionAddonResponse:
-        """Buy an add-on for a subscription, change how many it has, or remove it.
-
-        ``POST /v1/subscriptions/{id}/addons``
-        """
-        return cast("m.SetSubscriptionAddonResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/addons", body=body, response_wire='SetSubscriptionAddonResponse', options=options))
-
-    def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.CreateSubscriptionCheckoutResponse:
-        """The page where the customer starts a subscription a payment provider renews (Paddle).
-
-        ``POST /v1/subscriptions/{id}/checkout``
-        """
-        return cast("m.CreateSubscriptionCheckoutResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/checkout", options=options))
-
-    def apply_coupon(self, id: str, body: m.ApplyCouponRequest, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Redeem a coupon on a subscription that has none.
-
-        ``POST /v1/subscriptions/{id}/coupon``
-        """
-        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/coupon", body=body, response_wire='Subscription', options=options))
-
-    def remove_coupon(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Take the coupon off a subscription (the redemption is not given back).
-
-        ``DELETE /v1/subscriptions/{id}/coupon``
-        """
-        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/coupon", response_wire='Subscription', options=options))
-
-    def cancel_scheduled_change(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Withdraw the change waiting for the end of the period.
-
-        ``DELETE /v1/subscriptions/{id}/scheduled-change``
-        """
-        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/scheduled-change", response_wire='Subscription', options=options))
-
-
-class PriceChangesResource:
-    """``/v1/price-changes`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_price_changes(self, *, plan_code: str | None = None, options: RequestOptions | None = None) -> m.ListPriceChangesResponse:
-        """The price changes made, newest first.
-
-        ``GET /v1/price-changes``
-        """
-        return cast("m.ListPriceChangesResponse", self._client._request("GET", "/v1/price-changes", query={"plan_code": plan_code}, options=options))
-
-    def get_price_change(self, id: str, *, state: Literal["scheduled", "applied", "withdrawn", "skipped"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.GetPriceChangeResponse:
-        """One price change with its subscriptions and what became of each.
-
-        ``GET /v1/price-changes/{id}``
-        """
-        return cast("m.GetPriceChangeResponse", self._client._request("GET", f"/v1/price-changes/{_p(id)}", query={"state": state, "page_size": page_size, "page_token": page_token}, options=options))
-
-    def iter_get_price_change(self, id: str, *, state: Literal["scheduled", "applied", "withdrawn", "skipped"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.PriceChangeItem]:
-        """Every item of ``get_price_change``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.get_price_change(id, state=state, page_size=page_size, options=options, page_token=token)
-            yield from page.get("items", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def retry_price_change(self, id: str, *, options: RequestOptions | None = None) -> m.SchedulePriceChangeResponse:
-        """Try the skipped subscriptions of a price change again.
-
-        ``POST /v1/price-changes/{id}/retry``
-        """
-        return cast("m.SchedulePriceChangeResponse", self._client._request("POST", f"/v1/price-changes/{_p(id)}/retry", options=options))
-
-    def withdraw_price_change(self, id: str, *, options: RequestOptions | None = None) -> m.WithdrawPriceChangeResponse:
-        """Cancel every change of a price change that is still waiting.
-
-        ``POST /v1/price-changes/{id}/withdraw``
-        """
-        return cast("m.WithdrawPriceChangeResponse", self._client._request("POST", f"/v1/price-changes/{_p(id)}/withdraw", options=options))
-
-
-class TaxRatesResource:
-    """``/v1/tax-rates`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def get_tax_rates(self, *, options: RequestOptions | None = None) -> m.TaxRates:
-        """The tax Payrudder adds to the invoices it raises, by customer country.
-
-        ``GET /v1/tax-rates``
-        """
-        return cast("m.TaxRates", self._client._request("GET", "/v1/tax-rates", options=options))
-
-    def set_tax_rates(self, body: m.TaxRatesInput, *, options: RequestOptions | None = None) -> m.TaxRates:
-        """Replace the tax rates.
-
-        ``PUT /v1/tax-rates``
-        """
-        return cast("m.TaxRates", self._client._request("PUT", "/v1/tax-rates", body=body, options=options))
-
-
-class DunningSettingsResource:
-    """``/v1/dunning-settings`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def get_dunning_settings(self, *, options: RequestOptions | None = None) -> m.DunningSettings:
-        """How long Payrudder waits before it retries a declined payment.
-
-        ``GET /v1/dunning-settings``
-        """
-        return cast("m.DunningSettings", self._client._request("GET", "/v1/dunning-settings", options=options))
-
-    def set_dunning_settings(self, body: m.DunningSettingsInput, *, options: RequestOptions | None = None) -> m.DunningSettings:
-        """Replace the retry delays.
-
-        ``PUT /v1/dunning-settings``
-        """
-        return cast("m.DunningSettings", self._client._request("PUT", "/v1/dunning-settings", body=body, options=options))
-
-
-class CreditPacksResource:
-    """``/v1/credit-packs`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_credit_packs(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.CreditPackList:
-        """The credit packs the tenant sells.
-
-        ``GET /v1/credit-packs``
-        """
-        return cast("m.CreditPackList", self._client._request("GET", "/v1/credit-packs", query={"active": active}, response_wire='CreditPackList', options=options))
-
-    def create_credit_pack(self, body: m.CreditPackInput, *, options: RequestOptions | None = None) -> m.CreditPack:
-        """Add a credit pack.
-
-        ``POST /v1/credit-packs``
-        """
-        return cast("m.CreditPack", self._client._request("POST", "/v1/credit-packs", body=body, body_wire='CreditPackInput', response_wire='CreditPack', options=options))
-
-    def update_credit_pack(self, id: str, body: m.CreditPackUpdate, *, options: RequestOptions | None = None) -> m.CreditPack:
-        """Name a credit pack in other languages.
-
-        ``PATCH /v1/credit-packs/{id}``
-        """
-        return cast("m.CreditPack", self._client._request("PATCH", f"/v1/credit-packs/{_p(id)}", body=body, response_wire='CreditPack', options=options))
-
-    def activate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
-        """Put a credit pack back on sale.
-
-        ``POST /v1/credit-packs/{id}/activate``
-        """
-        return cast("m.EmptyObject", self._client._request("POST", f"/v1/credit-packs/{_p(id)}/activate", options=options))
-
-    def deactivate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
-        """Withdraw a credit pack from sale.
-
-        ``POST /v1/credit-packs/{id}/deactivate``
-        """
-        return cast("m.EmptyObject", self._client._request("POST", f"/v1/credit-packs/{_p(id)}/deactivate", options=options))
-
-
-class DebtsResource:
-    """``/v1/debts`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def get_collection_settings(self, *, options: RequestOptions | None = None) -> m.CollectionSettings:
-        """How the app collects.
-
-        ``GET /v1/debts/settings``
-        """
-        return cast("m.CollectionSettings", self._client._request("GET", "/v1/debts/settings", options=options))
-
-    def update_collection_settings(self, body: m.CollectionSettings, *, options: RequestOptions | None = None) -> m.CollectionSettings:
-        """Change how the app collects.
-
-        ``PUT /v1/debts/settings``
-        """
-        return cast("m.CollectionSettings", self._client._request("PUT", "/v1/debts/settings", body=body, options=options))
-
-    def list_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListDebtorsResponse:
-        """Who owes you, the longest due first.
-
-        ``GET /v1/debts/debtors``
-        """
-        return cast("m.ListDebtorsResponse", self._client._request("GET", "/v1/debts/debtors", query={"currency": currency, "min_days_overdue": min_days_overdue, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListDebtorsResponse', options=options))
-
-    def iter_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Debtor]:
-        """Every item of ``list_debtors``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_debtors(currency=currency, min_days_overdue=min_days_overdue, search=search, page_size=page_size, options=options, page_token=token)
-            yield from page.get("debtors", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def get_collection_totals(self, *, from_: str | date | None = None, to: str | date | None = None, options: RequestOptions | None = None) -> m.CollectionTotalsResponse:
-        """What is owed by age, and what came in.
-
-        ``GET /v1/debts/totals``
-        """
-        return cast("m.CollectionTotalsResponse", self._client._request("GET", "/v1/debts/totals", query={"from": from_, "to": to}, response_wire='CollectionTotalsResponse', options=options))
-
-    def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindDebtorsResponse:
-        """Remind customers of what they owe.
-
-        ``POST /v1/debts/reminders``
-        """
-        return cast("m.RemindDebtorsResponse", self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindDebtorsResponse', options=options))
-
-    def list_account_bank_entries(self, *, status: Literal["matched", "unmatched", "ignored"] | None = None, options: RequestOptions | None = None) -> m.ListBankEntriesResponse:
-        """The credits read from your bank statements.
-
-        ``GET /v1/debts/bank-entries``
-        """
-        return cast("m.ListBankEntriesResponse", self._client._request("GET", "/v1/debts/bank-entries", query={"status": status}, response_wire='ListBankEntriesResponse', options=options))
-
-    def import_account_bank_statement(self, body: m.ImportAccountBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
-        """Upload a bank statement.
-
-        ``POST /v1/debts/bank-entries/import``
-        """
-        return cast("m.BankStatementImportResult", self._client._request("POST", "/v1/debts/bank-entries/import", body=body, options=options))
-
-    def read_account_bank_csv(self, body: m.ReadAccountBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
-        """See the columns of a bank's CSV.
-
-        ``POST /v1/debts/bank-entries/columns``
-        """
-        return cast("m.BankCsvTable", self._client._request("POST", "/v1/debts/bank-entries/columns", body=body, options=options))
-
-    def assign_account_bank_entry(self, id: str, body: m.AssignBankEntryRequest, *, options: RequestOptions | None = None) -> m.BankEntry:
-        """Say whose money an unmatched credit is.
-
-        ``POST /v1/debts/bank-entries/{id}/assign``
-        """
-        return cast("m.BankEntry", self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/assign", body=body, response_wire='BankEntry', options=options))
-
-    def ignore_account_bank_entry(self, id: str, *, options: RequestOptions | None = None) -> m.BankEntry:
-        """Set an unmatched credit aside.
-
-        ``POST /v1/debts/bank-entries/{id}/ignore``
-        """
-        return cast("m.BankEntry", self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/ignore", response_wire='BankEntry', options=options))
-
-    def list_debt_imports(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportList:
-        """The uploaded lists of debts.
-
-        ``GET /v1/debts/imports``
-        """
-        return cast("m.DebtImportList", self._client._request("GET", "/v1/debts/imports", query={"page_size": page_size, "page_token": page_token}, response_wire='DebtImportList', options=options))
-
-    def iter_debt_imports(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.DebtImport]:
-        """Every item of ``list_debt_imports``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_debt_imports(page_size=page_size, options=options, page_token=token)
-            yield from page.get("imports", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def create_debt_import(self, body: m.CreateDebtImportRequest, *, options: RequestOptions | None = None) -> m.DebtImport:
-        """Upload a list of debts.
-
-        ``POST /v1/debts/imports``
-        """
-        return cast("m.DebtImport", self._client._request("POST", "/v1/debts/imports", body=body, response_wire='DebtImport', options=options))
-
-    def get_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
-        """An uploaded list of debts.
-
-        ``GET /v1/debts/imports/{id}``
-        """
-        return cast("m.DebtImport", self._client._request("GET", f"/v1/debts/imports/{_p(id)}", response_wire='DebtImport', options=options))
-
-    def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> dict[str, Any]:
-        """Drop a list that was not confirmed.
-
-        ``DELETE /v1/debts/imports/{id}``
-        """
-        return cast("dict[str, Any]", self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
-
-    def list_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportRowList:
-        """The rows of an uploaded list.
-
-        ``GET /v1/debts/imports/{id}/rows``
-        """
-        return cast("m.DebtImportRowList", self._client._request("GET", f"/v1/debts/imports/{_p(id)}/rows", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='DebtImportRowList', options=options))
-
-    def iter_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.DebtImportRow]:
-        """Every item of ``list_debt_import_rows``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_debt_import_rows(id, status=status, page_size=page_size, options=options, page_token=token)
-            yield from page.get("rows", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def confirm_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
-        """Bill the rows that are ready.
-
-        ``POST /v1/debts/imports/{id}/confirm``
-        """
-        return cast("m.DebtImport", self._client._request("POST", f"/v1/debts/imports/{_p(id)}/confirm", response_wire='DebtImport', options=options))
-
-
-class StoreResource:
-    """``/v1/store`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def get_store(self, *, options: RequestOptions | None = None) -> m.StoreSettings:
-        """The hosted store's settings.
-
-        ``GET /v1/store``
-        """
-        return cast("m.StoreSettings", self._client._request("GET", "/v1/store", response_wire='StoreSettings', options=options))
-
-    def update_store(self, body: m.StoreSettings, *, options: RequestOptions | None = None) -> m.StoreSettings:
-        """Replace the hosted store's settings.
-
-        ``PUT /v1/store``
-        """
-        return cast("m.StoreSettings", self._client._request("PUT", "/v1/store", body=body, body_wire='StoreSettings', response_wire='StoreSettings', options=options))
-
-    def get_store_look(self, *, options: RequestOptions | None = None) -> m.StoreLook:
-        """How the store looks.
-
-        ``GET /v1/store/look``
-        """
-        return cast("m.StoreLook", self._client._request("GET", "/v1/store/look", options=options))
-
-    def update_store_look(self, body: m.StoreLook, *, options: RequestOptions | None = None) -> m.StoreLook:
-        """Replace how the store looks.
-
-        ``PUT /v1/store/look``
-        """
-        return cast("m.StoreLook", self._client._request("PUT", "/v1/store/look", body=body, options=options))
-
-    def get_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomainState:
-        """The seller's own domain for the store.
-
-        ``GET /v1/store/domain``
-        """
-        return cast("m.StoreDomainState", self._client._request("GET", "/v1/store/domain", options=options))
-
-    def set_store_domain(self, body: m.SetStoreDomainRequest, *, options: RequestOptions | None = None) -> m.StoreDomain:
-        """Show the store at a domain.
-
-        ``PUT /v1/store/domain``
-        """
-        return cast("m.StoreDomain", self._client._request("PUT", "/v1/store/domain", body=body, options=options))
-
-    def remove_store_domain(self, *, options: RequestOptions | None = None) -> None:
-        """Stop showing the store at its domain.
-
-        ``DELETE /v1/store/domain``
-        """
-        self._client._request("DELETE", "/v1/store/domain", returns="none", options=options)
-
-    def check_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomain:
-        """Look at the domain's DNS records now.
-
-        ``POST /v1/store/domain/check``
-        """
-        return cast("m.StoreDomain", self._client._request("POST", "/v1/store/domain/check", options=options))
-
-    def list_store_products(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.StoreProductList:
-        """The store's products.
-
-        ``GET /v1/store/products``
-        """
-        return cast("m.StoreProductList", self._client._request("GET", "/v1/store/products", query={"active": active}, response_wire='StoreProductList', options=options))
-
-    def create_store_product(self, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
-        """Add a product to the store.
-
-        ``POST /v1/store/products``
-        """
-        return cast("m.StoreProduct", self._client._request("POST", "/v1/store/products", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
-
-    def get_store_product(self, id: str, *, options: RequestOptions | None = None) -> m.StoreProduct:
-        """One product of the store.
-
-        ``GET /v1/store/products/{id}``
-        """
-        return cast("m.StoreProduct", self._client._request("GET", f"/v1/store/products/{_p(id)}", response_wire='StoreProduct', options=options))
-
-    def update_store_product(self, id: str, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
-        """Replace a product.
-
-        ``PUT /v1/store/products/{id}``
-        """
-        return cast("m.StoreProduct", self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
-
-    def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
-        """The orders of the store.
-
-        ``GET /v1/store/orders``
-        """
-        return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer, "search": search}, response_wire='StoreOrderList', options=options))
-
-    def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
-        """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_store_orders(status=status, page_size=page_size, customer=customer, search=search, options=options, page_token=token)
-            yield from page.get("orders", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def create_store_order(self, body: m.StoreOrderInput, *, options: RequestOptions | None = None) -> m.StoreOrderCreated:
-        """Make an order for a customer.
-
-        ``POST /v1/store/orders``
-        """
-        return cast("m.StoreOrderCreated", self._client._request("POST", "/v1/store/orders", body=body, response_wire='StoreOrderCreated', options=options))
-
-    def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """One order, with its items, buyer, delivery address, returns and history.
-
-        ``GET /v1/store/orders/{id}``
-        """
-        return cast("m.StoreOrder", self._client._request("GET", f"/v1/store/orders/{_p(id)}", response_wire='StoreOrder', options=options))
-
-    def prepare_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """A paid order is being prepared.
-
-        ``POST /v1/store/orders/{id}/prepare``
-        """
-        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/prepare", response_wire='StoreOrder', options=options))
-
-    def ship_store_order(self, id: str, body: m.ShipStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """A paid order was sent.
-
-        ``POST /v1/store/orders/{id}/ship``
-        """
-        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/ship", body=body, response_wire='StoreOrder', options=options))
-
-    def deliver_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """A sent order arrived.
-
-        ``POST /v1/store/orders/{id}/deliver``
-        """
-        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/deliver", response_wire='StoreOrder', options=options))
-
-    def cancel_store_order(self, id: str, body: m.CancelStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Cancel an order that was not sent.
-
-        ``POST /v1/store/orders/{id}/cancel``
-        """
-        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", body=body, response_wire='StoreOrder', options=options))
-
-    def create_store_return(self, id: str, body: m.CreateStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Record a return agreed with the buyer.
-
-        ``POST /v1/store/orders/{id}/return``
-        """
-        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return", body=body, body_wire='CreateStoreReturnRequest', response_wire='StoreOrder', options=options))
-
-    def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Accept or refuse the return a buyer asked for.
-
-        ``POST /v1/store/orders/{id}/return/answer``
-        """
-        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/answer", body=body, response_wire='StoreOrder', options=options))
-
-    def receive_store_return(self, id: str, body: m.ReceiveStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """The goods of the accepted return are back.
-
-        ``POST /v1/store/orders/{id}/return/receive``
-        """
-        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/receive", body=body, body_wire='ReceiveStoreReturnRequest', response_wire='StoreOrder', options=options))
-
-
-class OffersResource:
-    """``/v1/offers`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
-        """The offers made to customers.
-
-        ``GET /v1/offers``
-        """
-        return cast("m.OfferList", self._client._request("GET", "/v1/offers", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='OfferList', options=options))
-
-    def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> Iterator[m.Offer]:
-        """Every item of ``list_offers``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_offers(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
-            yield from page.get("offers", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def create_offer(self, body: m.OfferInput, *, options: RequestOptions | None = None) -> m.OfferCreated:
-        """Make an offer to a customer.
-
-        ``POST /v1/offers``
-        """
-        return cast("m.OfferCreated", self._client._request("POST", "/v1/offers", body=body, body_wire='OfferInput', response_wire='OfferCreated', options=options))
-
-    def get_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
-        """One offer, with its lines, invoices and history.
-
-        ``GET /v1/offers/{id}``
-        """
-        return cast("m.Offer", self._client._request("GET", f"/v1/offers/{_p(id)}", response_wire='Offer', options=options))
-
-    def update_offer(self, id: str, body: m.OfferTerms, *, options: RequestOptions | None = None) -> m.Offer:
-        """Replace what a draft says.
-
-        ``PUT /v1/offers/{id}``
-        """
-        return cast("m.Offer", self._client._request("PUT", f"/v1/offers/{_p(id)}", body=body, body_wire='OfferTerms', response_wire='Offer', options=options))
-
-    def send_offer(self, id: str, *, options: RequestOptions | None = None) -> m.OfferSent:
-        """Send a draft.
-
-        ``POST /v1/offers/{id}/send``
-        """
-        return cast("m.OfferSent", self._client._request("POST", f"/v1/offers/{_p(id)}/send", response_wire='OfferSent', options=options))
-
-    def create_offer_link(self, id: str, *, options: RequestOptions | None = None) -> m.OfferLink:
-        """Another address of an offer that was sent.
-
-        ``POST /v1/offers/{id}/link``
-        """
-        return cast("m.OfferLink", self._client._request("POST", f"/v1/offers/{_p(id)}/link", options=options))
-
-    def finish_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
-        """The work is done.
-
-        ``POST /v1/offers/{id}/finish``
-        """
-        return cast("m.Offer", self._client._request("POST", f"/v1/offers/{_p(id)}/finish", response_wire='Offer', options=options))
-
-    def cancel_offer(self, id: str, body: m.CancelOfferRequest | None = None, *, options: RequestOptions | None = None) -> m.Offer:
-        """Cancel an offer.
-
-        ``POST /v1/offers/{id}/cancel``
-        """
-        return cast("m.Offer", self._client._request("POST", f"/v1/offers/{_p(id)}/cancel", body=body, body_wire='CancelOfferRequest', response_wire='Offer', options=options))
-
-
-class CreditHoldsResource:
-    """``/v1/credit-holds`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def get_credit_hold(self, id: str, *, options: RequestOptions | None = None) -> m.CreditHold:
-        """One credit hold.
-
-        ``GET /v1/credit-holds/{id}``
-        """
-        return cast("m.CreditHold", self._client._request("GET", f"/v1/credit-holds/{_p(id)}", response_wire='CreditHold', options=options))
-
-    def commit_credit_hold(self, id: str, body: m.CreditCommitInput, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
-        """Consume what the work used and give the rest back.
-
-        ``POST /v1/credit-holds/{id}/commit``
-        """
-        return cast("m.CreditHoldResult", self._client._request("POST", f"/v1/credit-holds/{_p(id)}/commit", body=body, body_wire='CreditCommitInput', response_wire='CreditHoldResult', options=options))
-
-    def release_credit_hold(self, id: str, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
-        """Give a hold back whole.
-
-        ``POST /v1/credit-holds/{id}/release``
-        """
-        return cast("m.CreditHoldResult", self._client._request("POST", f"/v1/credit-holds/{_p(id)}/release", response_wire='CreditHoldResult', options=options))
-
-
-class CreditsResource:
-    """``/v1/credits`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def get_credit_settings(self, *, options: RequestOptions | None = None) -> m.CreditSettings:
-        """The low-balance threshold of the credits.low event.
-
-        ``GET /v1/credits/settings``
-        """
-        return cast("m.CreditSettings", self._client._request("GET", "/v1/credits/settings", response_wire='CreditSettings', options=options))
-
-    def set_credit_settings(self, body: m.CreditSettingsInput, *, options: RequestOptions | None = None) -> m.CreditSettings:
-        """Set the low-balance threshold.
-
-        ``PUT /v1/credits/settings``
-        """
-        return cast("m.CreditSettings", self._client._request("PUT", "/v1/credits/settings", body=body, body_wire='CreditSettingsInput', response_wire='CreditSettings', options=options))
-
-
-class WebhookEndpointsResource:
-    """``/v1/webhook-endpoints`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_webhook_endpoints(self, *, options: RequestOptions | None = None) -> m.ListWebhookEndpointsResponse:
-        """The tenant's webhook endpoints.
-
-        ``GET /v1/webhook-endpoints``
-        """
-        return cast("m.ListWebhookEndpointsResponse", self._client._request("GET", "/v1/webhook-endpoints", options=options))
-
-    def create_webhook_endpoint(self, body: m.CreateWebhookEndpointRequest, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
-        """Register an HTTPS endpoint that receives Payrudder's events.
-
-        ``POST /v1/webhook-endpoints``
-        """
-        return cast("m.WebhookEndpoint", self._client._request("POST", "/v1/webhook-endpoints", body=body, options=options))
-
-    def update_webhook_endpoint(self, id: str, body: m.WebhookEndpointInput, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
-        """Replace an endpoint's url, description, event types and active flag.
-
-        ``PUT /v1/webhook-endpoints/{id}``
-        """
-        return cast("m.WebhookEndpoint", self._client._request("PUT", f"/v1/webhook-endpoints/{_p(id)}", body=body, options=options))
-
-    def delete_webhook_endpoint(self, id: str, *, options: RequestOptions | None = None) -> None:
-        """Delete an endpoint and its delivery history.
-
-        ``DELETE /v1/webhook-endpoints/{id}``
-        """
-        self._client._request("DELETE", f"/v1/webhook-endpoints/{_p(id)}", returns="none", options=options)
-
-    def rotate_webhook_secret(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
-        """Make a new signing secret (returned once); the old one keeps signing for 24 hours.
-
-        ``POST /v1/webhook-endpoints/{id}/rotate-secret``
-        """
-        return cast("m.WebhookEndpoint", self._client._request("POST", f"/v1/webhook-endpoints/{_p(id)}/rotate-secret", options=options))
-
-    def send_test_webhook(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookDelivery:
-        """Send a ping event to one endpoint.
-
-        ``POST /v1/webhook-endpoints/{id}/test``
-        """
-        return cast("m.WebhookDelivery", self._client._request("POST", f"/v1/webhook-endpoints/{_p(id)}/test", options=options))
-
-
-class WebhookDeliveriesResource:
-    """``/v1/webhook-deliveries`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_webhook_deliveries(self, *, endpoint_id: str | None = None, state: Literal["pending", "delivered", "failed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListWebhookDeliveriesResponse:
-        """Deliveries, newest first, with how each attempt went.
-
-        ``GET /v1/webhook-deliveries``
-        """
-        return cast("m.ListWebhookDeliveriesResponse", self._client._request("GET", "/v1/webhook-deliveries", query={"endpoint_id": endpoint_id, "state": state, "page_size": page_size, "page_token": page_token}, options=options))
-
-    def iter_webhook_deliveries(self, *, endpoint_id: str | None = None, state: Literal["pending", "delivered", "failed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.WebhookDelivery]:
-        """Every item of ``list_webhook_deliveries``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_webhook_deliveries(endpoint_id=endpoint_id, state=state, page_size=page_size, options=options, page_token=token)
-            yield from page.get("deliveries", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def redeliver_webhook(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookDelivery:
-        """Send a delivery again from the start, whatever became of it.
-
-        ``POST /v1/webhook-deliveries/{id}/redeliver``
-        """
-        return cast("m.WebhookDelivery", self._client._request("POST", f"/v1/webhook-deliveries/{_p(id)}/redeliver", options=options))
 
 
 class CouponsResource:
@@ -1615,347 +589,975 @@ class CouponsResource:
         return cast("m.CreatePromotionCodesResponse", self._client._request("POST", f"/v1/coupons/{_p(code)}/promotion-codes", body=body, body_wire='CreatePromotionCodes', response_wire='CreatePromotionCodesResponse', options=options))
 
 
-class PromotionCodesResource:
-    """``/v1/promotion-codes`` and related operations."""
+class CreditHoldsResource:
+    """``/v1/credit-holds`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_promotion_codes(self, *, coupon: str | None = None, state: Literal["active", "inactive"] | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListPromotionCodesResponse:
-        """Promotion codes, newest first.
+    def get_credit_hold(self, id: str, *, options: RequestOptions | None = None) -> m.CreditHold:
+        """One credit hold.
 
-        ``GET /v1/promotion-codes``
+        ``GET /v1/credit-holds/{id}``
         """
-        return cast("m.ListPromotionCodesResponse", self._client._request("GET", "/v1/promotion-codes", query={"coupon": coupon, "state": state, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListPromotionCodesResponse', options=options))
+        return cast("m.CreditHold", self._client._request("GET", f"/v1/credit-holds/{_p(id)}", response_wire='CreditHold', options=options))
 
-    def iter_promotion_codes(self, *, coupon: str | None = None, state: Literal["active", "inactive"] | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.PromotionCode]:
-        """Every item of ``list_promotion_codes``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_promotion_codes(coupon=coupon, state=state, search=search, page_size=page_size, options=options, page_token=token)
-            yield from page.get("codes", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
+    def commit_credit_hold(self, id: str, body: m.CreditCommitInput, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
+        """Consume what the work used and give the rest back.
 
-    def deactivate_promotion_code(self, code: str, *, options: RequestOptions | None = None) -> m.PromotionCode:
-        """Stop new redemptions of one code (the coupon and its other codes keep working).
-
-        ``DELETE /v1/promotion-codes/{code}``
+        ``POST /v1/credit-holds/{id}/commit``
         """
-        return cast("m.PromotionCode", self._client._request("DELETE", f"/v1/promotion-codes/{_p(code)}", response_wire='PromotionCode', options=options))
+        return cast("m.CreditHoldResult", self._client._request("POST", f"/v1/credit-holds/{_p(id)}/commit", body=body, body_wire='CreditCommitInput', response_wire='CreditHoldResult', options=options))
+
+    def release_credit_hold(self, id: str, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
+        """Give a hold back whole.
+
+        ``POST /v1/credit-holds/{id}/release``
+        """
+        return cast("m.CreditHoldResult", self._client._request("POST", f"/v1/credit-holds/{_p(id)}/release", response_wire='CreditHoldResult', options=options))
 
 
-class CampaignsResource:
-    """``/v1/campaigns`` and related operations."""
+class CreditNotesResource:
+    """``/v1/credit-notes`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_campaigns(self, *, status: Literal["upcoming", "running", "ended"] | None = None, options: RequestOptions | None = None) -> m.ListCampaignsResponse:
-        """Campaigns, latest start first.
+    def list_credit_notes(self, *, invoice_id: str | None = None, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCreditNotesResponse:
+        """Credit notes, newest first.
 
-        ``GET /v1/campaigns``
+        ``GET /v1/credit-notes``
         """
-        return cast("m.ListCampaignsResponse", self._client._request("GET", "/v1/campaigns", query={"status": status}, response_wire='ListCampaignsResponse', options=options))
+        return cast("m.ListCreditNotesResponse", self._client._request("GET", "/v1/credit-notes", query={"invoice_id": invoice_id, "customer": customer, "page_size": page_size, "page_token": page_token}, response_wire='ListCreditNotesResponse', options=options))
 
-    def create_campaign(self, body: m.CampaignInput, *, options: RequestOptions | None = None) -> m.Campaign:
-        """Start a campaign, a discount that applies without a code.
+    def iter_credit_notes(self, *, invoice_id: str | None = None, customer: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.CreditNote]:
+        """Every item of ``list_credit_notes``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_credit_notes(invoice_id=invoice_id, customer=customer, page_size=page_size, options=options, page_token=token)
+            yield from page.get("credit_notes", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
 
-        ``POST /v1/campaigns``
+    def get_credit_note(self, id: str, *, options: RequestOptions | None = None) -> m.CreditNote:
+        """A credit note.
+
+        ``GET /v1/credit-notes/{id}``
         """
-        return cast("m.Campaign", self._client._request("POST", "/v1/campaigns", body=body, body_wire='CampaignInput', response_wire='Campaign', options=options))
+        return cast("m.CreditNote", self._client._request("GET", f"/v1/credit-notes/{_p(id)}", response_wire='CreditNote', options=options))
 
-    def end_campaign(self, code: str, *, options: RequestOptions | None = None) -> m.Campaign:
-        """End a campaign now (purchases already made keep their discount).
+    def retry_credit_note_refund(self, id: str, *, options: RequestOptions | None = None) -> m.CreditNote:
+        """Ask the payment provider again for a refund to the card that failed.
 
-        ``DELETE /v1/campaigns/{code}``
+        ``POST /v1/credit-notes/{id}/retry-refund``
         """
-        return cast("m.Campaign", self._client._request("DELETE", f"/v1/campaigns/{_p(code)}", response_wire='Campaign', options=options))
+        return cast("m.CreditNote", self._client._request("POST", f"/v1/credit-notes/{_p(id)}/retry-refund", response_wire='CreditNote', options=options))
 
 
-class CouponRedemptionsResource:
-    """``/v1/coupon-redemptions`` and related operations."""
+class CreditPacksResource:
+    """``/v1/credit-packs`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_coupon_redemptions(self, *, coupon: str | None = None, promotion_code: str | None = None, customer_external_id: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCouponRedemptionsResponse:
-        """Uses of coupons, newest first.
+    def list_credit_packs(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.CreditPackList:
+        """The credit packs the tenant sells.
 
-        ``GET /v1/coupon-redemptions``
+        ``GET /v1/credit-packs``
         """
-        return cast("m.ListCouponRedemptionsResponse", self._client._request("GET", "/v1/coupon-redemptions", query={"coupon": coupon, "promotion_code": promotion_code, "customer_external_id": customer_external_id, "page_size": page_size, "page_token": page_token}, response_wire='ListCouponRedemptionsResponse', options=options))
+        return cast("m.CreditPackList", self._client._request("GET", "/v1/credit-packs", query={"active": active}, response_wire='CreditPackList', options=options))
 
-    def iter_coupon_redemptions(self, *, coupon: str | None = None, promotion_code: str | None = None, customer_external_id: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.CouponRedemption]:
-        """Every item of ``list_coupon_redemptions``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_coupon_redemptions(coupon=coupon, promotion_code=promotion_code, customer_external_id=customer_external_id, page_size=page_size, options=options, page_token=token)
-            yield from page.get("redemptions", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
+    def create_credit_pack(self, body: m.CreditPackInput, *, options: RequestOptions | None = None) -> m.CreditPack:
+        """Add a credit pack.
+
+        ``POST /v1/credit-packs``
+        """
+        return cast("m.CreditPack", self._client._request("POST", "/v1/credit-packs", body=body, body_wire='CreditPackInput', response_wire='CreditPack', options=options))
+
+    def update_credit_pack(self, id: str, body: m.CreditPackUpdate, *, options: RequestOptions | None = None) -> m.CreditPack:
+        """Name a credit pack in other languages.
+
+        ``PATCH /v1/credit-packs/{id}``
+        """
+        return cast("m.CreditPack", self._client._request("PATCH", f"/v1/credit-packs/{_p(id)}", body=body, response_wire='CreditPack', options=options))
+
+    def activate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
+        """Put a credit pack back on sale.
+
+        ``POST /v1/credit-packs/{id}/activate``
+        """
+        return cast("m.EmptyObject", self._client._request("POST", f"/v1/credit-packs/{_p(id)}/activate", options=options))
+
+    def deactivate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
+        """Withdraw a credit pack from sale.
+
+        ``POST /v1/credit-packs/{id}/deactivate``
+        """
+        return cast("m.EmptyObject", self._client._request("POST", f"/v1/credit-packs/{_p(id)}/deactivate", options=options))
 
 
-class PromotionsResource:
-    """``/v1/promotions`` and related operations."""
+class CreditsResource:
+    """``/v1/credits`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def quote_promotion(self, body: m.PromotionQuoteRequest, *, options: RequestOptions | None = None) -> m.PromotionQuote:
-        """What a code would take off a purchase (claims nothing).
+    def get_credit_settings(self, *, options: RequestOptions | None = None) -> m.CreditSettings:
+        """The low-balance threshold of the credits.low event.
 
-        ``POST /v1/promotions/quote``
+        ``GET /v1/credits/settings``
         """
-        return cast("m.PromotionQuote", self._client._request("POST", "/v1/promotions/quote", body=body, body_wire='PromotionQuoteRequest', response_wire='PromotionQuote', options=options))
+        return cast("m.CreditSettings", self._client._request("GET", "/v1/credits/settings", response_wire='CreditSettings', options=options))
+
+    def set_credit_settings(self, body: m.CreditSettingsInput, *, options: RequestOptions | None = None) -> m.CreditSettings:
+        """Set the low-balance threshold.
+
+        ``PUT /v1/credits/settings``
+        """
+        return cast("m.CreditSettings", self._client._request("PUT", "/v1/credits/settings", body=body, body_wire='CreditSettingsInput', response_wire='CreditSettings', options=options))
 
 
-class AffiliatesResource:
-    """``/v1/affiliates`` and related operations."""
+class CustomersResource:
+    """``/v1/customers`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def get_affiliate_program(self, *, options: RequestOptions | None = None) -> m.AffiliateProgram:
-        """The partner program of this environment.
+    def list_customers(self, *, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListCustomersResponse:
+        """List customers (ordered by external_id, or searched, narrowed and sorted).
 
-        ``GET /v1/affiliates/program``
+        ``GET /v1/customers``
         """
-        return cast("m.AffiliateProgram", self._client._request("GET", "/v1/affiliates/program", response_wire='AffiliateProgram', options=options))
+        return cast("m.ListCustomersResponse", self._client._request("GET", "/v1/customers", query={"page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "country": country, "currency": currency, "subscription": subscription, "created_from": created_from, "created_to": created_to}, options=options))
 
-    def set_affiliate_program(self, body: m.AffiliateProgramInput, *, options: RequestOptions | None = None) -> m.AffiliateProgram:
-        """Set the rules of the partner program.
-
-        ``PUT /v1/affiliates/program``
-        """
-        return cast("m.AffiliateProgram", self._client._request("PUT", "/v1/affiliates/program", body=body, body_wire='AffiliateProgramInput', response_wire='AffiliateProgram', options=options))
-
-    def list_affiliates(self, *, status: Literal["pending", "active", "suspended"] | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliatesResponse:
-        """Partners, newest first.
-
-        ``GET /v1/affiliates``
-        """
-        return cast("m.ListAffiliatesResponse", self._client._request("GET", "/v1/affiliates", query={"status": status, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliatesResponse', options=options))
-
-    def iter_affiliates(self, *, status: Literal["pending", "active", "suspended"] | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Affiliate]:
-        """Every item of ``list_affiliates``, following ``next_page_token`` until the last page."""
+    def iter_customers(self, *, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> Iterator[m.Customer]:
+        """Every item of ``list_customers``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_affiliates(status=status, search=search, page_size=page_size, options=options, page_token=token)
-            yield from page.get("affiliates", [])
+            page = self.list_customers(page_size=page_size, search=search, sort=sort, country=country, currency=currency, subscription=subscription, created_from=created_from, created_to=created_to, options=options, page_token=token)
+            yield from page.get("customers", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def create_affiliate(self, body: m.CreateAffiliateRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
-        """Add a partner.
+    def create_customer(self, body: m.CreateCustomerRequest, *, options: RequestOptions | None = None) -> m.Customer:
+        """Create a customer.
 
-        ``POST /v1/affiliates``
+        ``POST /v1/customers``
         """
-        return cast("m.Affiliate", self._client._request("POST", "/v1/affiliates", body=body, response_wire='Affiliate', options=options))
+        return cast("m.Customer", self._client._request("POST", "/v1/customers", body=body, options=options))
 
-    def list_affiliate_referrals(self, *, affiliate_id: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateReferralsResponse:
-        """The customers partners brought, newest first.
+    def get_customer(self, external_id: str, *, options: RequestOptions | None = None) -> m.Customer:
+        """Get a customer by external id.
 
-        ``GET /v1/affiliates/referrals``
+        ``GET /v1/customers/{external_id}``
         """
-        return cast("m.ListAffiliateReferralsResponse", self._client._request("GET", "/v1/affiliates/referrals", query={"affiliate_id": affiliate_id, "page_size": page_size, "page_token": page_token}, options=options))
+        return cast("m.Customer", self._client._request("GET", f"/v1/customers/{_p(external_id)}", options=options))
 
-    def iter_affiliate_referrals(self, *, affiliate_id: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AffiliateReferral]:
-        """Every item of ``list_affiliate_referrals``, following ``next_page_token`` until the last page."""
+    def get_customer_access(self, external_id: str, *, meters: str | None = None, member: str | None = None, options: RequestOptions | None = None) -> m.CustomerAccess:
+        """Whether the customer may use the service now, by subscription, payment and limits.
+
+        ``GET /v1/customers/{external_id}/access``
+        """
+        return cast("m.CustomerAccess", self._client._request("GET", f"/v1/customers/{_p(external_id)}/access", query={"meters": meters, "member": member}, response_wire='CustomerAccess', options=options))
+
+    def get_customer_account(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerAccount:
+        """A customer's account.
+
+        ``GET /v1/customers/{external_id}/account``
+        """
+        return cast("m.CustomerAccount", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account", response_wire='CustomerAccount', options=options))
+
+    def add_account_entry(self, external_id: str, body: m.AddAccountEntryRequest, *, options: RequestOptions | None = None) -> m.AccountEntry:
+        """Record an opening balance or a correction.
+
+        ``POST /v1/customers/{external_id}/account/entries``
+        """
+        return cast("m.AccountEntry", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/entries", body=body, body_wire='AddAccountEntryRequest', response_wire='AccountEntry', options=options))
+
+    def list_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.AccountLineList:
+        """The lines of a customer's account.
+
+        ``GET /v1/customers/{external_id}/account/lines``
+        """
+        return cast("m.AccountLineList", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/lines", query={"currency": currency, "page_size": page_size, "page_token": page_token}, response_wire='AccountLineList', options=options))
+
+    def iter_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AccountLine]:
+        """Every item of ``list_account_lines``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_affiliate_referrals(affiliate_id=affiliate_id, page_size=page_size, options=options, page_token=token)
-            yield from page.get("referrals", [])
+            page = self.list_account_lines(external_id, currency=currency, page_size=page_size, options=options, page_token=token)
+            yield from page.get("lines", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def list_affiliate_commissions(self, *, affiliate_id: str | None = None, status: Literal["pending", "approved", "paid", "reversed"] | None = None, kind: Literal["commission", "reversal"] | None = None, invoice_id: str | None = None, payout_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateCommissionsResponse:
-        """Commissions and the reversal rows that net against them, newest first.
+    def create_account_payment_link(self, external_id: str, body: m.CreateAccountPaymentLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.AccountPaymentLink:
+        """A link to pay what a customer owes.
 
-        ``GET /v1/affiliates/commissions``
+        ``POST /v1/customers/{external_id}/account/payment-links``
         """
-        return cast("m.ListAffiliateCommissionsResponse", self._client._request("GET", "/v1/affiliates/commissions", query={"affiliate_id": affiliate_id, "status": status, "kind": kind, "invoice_id": invoice_id, "payout_id": payout_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliateCommissionsResponse', options=options))
+        return cast("m.AccountPaymentLink", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payment-links", body=body, response_wire='AccountPaymentLink', options=options))
 
-    def iter_affiliate_commissions(self, *, affiliate_id: str | None = None, status: Literal["pending", "approved", "paid", "reversed"] | None = None, kind: Literal["commission", "reversal"] | None = None, invoice_id: str | None = None, payout_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AffiliateCommission]:
-        """Every item of ``list_affiliate_commissions``, following ``next_page_token`` until the last page."""
+    def record_account_payment(self, external_id: str, body: m.RecordAccountPaymentRequest, *, options: RequestOptions | None = None) -> m.AccountPayment:
+        """Record money received outside a provider.
+
+        ``POST /v1/customers/{external_id}/account/payments``
+        """
+        return cast("m.AccountPayment", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payments", body=body, body_wire='RecordAccountPaymentRequest', response_wire='AccountPayment', options=options))
+
+    def download_account_receipt(self, external_id: str, id: str, *, locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
+        """The receipt of a payment on the account.
+
+        ``GET /v1/customers/{external_id}/account/payments/{id}/receipt``
+        """
+        return cast("m.AccountStatementFile", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/payments/{_p(id)}/receipt", query={"locale": locale}, options=options))
+
+    def get_account_statement(self, external_id: str, *, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatement:
+        """The statement of a customer's account.
+
+        ``GET /v1/customers/{external_id}/account/statement``
+        """
+        return cast("m.AccountStatement", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement", query={"from": from_, "to": to, "currency": currency}, response_wire='AccountStatement', options=options))
+
+    def download_account_statement(self, external_id: str, *, format: Literal["pdf", "csv"], locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
+        """The statement as a file.
+
+        ``GET /v1/customers/{external_id}/account/statement/file``
+        """
+        return cast("m.AccountStatementFile", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement/file", query={"format": format, "locale": locale, "from": from_, "to": to, "currency": currency}, options=options))
+
+    def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SendAccountStatementResponse:
+        """Mail the customer their statement.
+
+        ``POST /v1/customers/{external_id}/account/statement/send``
+        """
+        return cast("m.SendAccountStatementResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
+
+    def set_customer_address(self, external_id: str, body: m.AddressInput, *, options: RequestOptions | None = None) -> m.Customer:
+        """Replace the customer's billing address.
+
+        ``PUT /v1/customers/{external_id}/address``
+        """
+        return cast("m.Customer", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/address", body=body, options=options))
+
+    def list_customer_block_appeals(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerBlockAppealsResponse:
+        """A blocked customer's appeals, newest first.
+
+        ``GET /v1/customers/{external_id}/appeals``
+        """
+        return cast("m.ListCustomerBlockAppealsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/appeals", options=options))
+
+    def decide_customer_block_appeal(self, external_id: str, id: str, body: m.DecideCustomerBlockAppealRequest, *, options: RequestOptions | None = None) -> m.CustomerBlockAppeal:
+        """Accept or reject a blocked customer's appeal.
+
+        ``POST /v1/customers/{external_id}/appeals/{id}/decision``
+        """
+        return cast("m.CustomerBlockAppeal", self._client._request("POST", f"/v1/customers/{_p(external_id)}/appeals/{_p(id)}/decision", body=body, options=options))
+
+    def block_customer(self, external_id: str, body: m.BlockCustomerRequest | None = None, *, options: RequestOptions | None = None) -> m.Customer:
+        """Block a customer from new purchases.
+
+        ``POST /v1/customers/{external_id}/block``
+        """
+        return cast("m.Customer", self._client._request("POST", f"/v1/customers/{_p(external_id)}/block", body=body, options=options))
+
+    def list_customer_block_events(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerBlockEventsResponse:
+        """A customer's blocks and lifts, newest first.
+
+        ``GET /v1/customers/{external_id}/block-events``
+        """
+        return cast("m.ListCustomerBlockEventsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/block-events", options=options))
+
+    def list_customer_cards(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerCards:
+        """The cards the payment provider holds for the customer.
+
+        ``GET /v1/customers/{external_id}/cards``
+        """
+        return cast("m.CustomerCards", self._client._request("GET", f"/v1/customers/{_p(external_id)}/cards", options=options))
+
+    def delete_customer_card(self, external_id: str, token: str, *, options: RequestOptions | None = None) -> m.DeletedCustomerCard:
+        """Delete one of the customer's stored cards at the provider.
+
+        ``DELETE /v1/customers/{external_id}/cards/{token}``
+        """
+        return cast("m.DeletedCustomerCard", self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/cards/{_p(token)}", options=options))
+
+    def set_customer_contact(self, external_id: str, body: m.CustomerContact, *, options: RequestOptions | None = None) -> m.Customer:
+        """Replace the customer's name and e-mail address.
+
+        ``PUT /v1/customers/{external_id}/contact``
+        """
+        return cast("m.Customer", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/contact", body=body, options=options))
+
+    def list_contract_acceptances(self, external_id: str, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, source: Literal["api", "hosted"] | None = None, version_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListContractAcceptancesResponse:
+        """What the customer accepted, newest first.
+
+        ``GET /v1/customers/{external_id}/contract-acceptances``
+        """
+        return cast("m.ListContractAcceptancesResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/contract-acceptances", query={"kind": kind, "source": source, "version_id": version_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, options=options))
+
+    def iter_contract_acceptances(self, external_id: str, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, source: Literal["api", "hosted"] | None = None, version_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.ContractAcceptance]:
+        """Every item of ``list_contract_acceptances``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_affiliate_commissions(affiliate_id=affiliate_id, status=status, kind=kind, invoice_id=invoice_id, payout_id=payout_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
-            yield from page.get("commissions", [])
+            page = self.list_contract_acceptances(external_id, kind=kind, source=source, version_id=version_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
+            yield from page.get("acceptances", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def reverse_affiliate_commission(self, body: m.ReverseAffiliateCommissionRequest, *, options: RequestOptions | None = None) -> m.ReverseAffiliateCommissionResponse:
-        """Take a commission back for a chargeback, or by hand.
+    def record_contract_acceptance(self, external_id: str, body: m.RecordContractAcceptanceRequest, *, options: RequestOptions | None = None) -> m.RecordContractAcceptanceResponse:
+        """Record that the customer accepted the current versions (an embedded checkout).
 
-        ``POST /v1/affiliates/commissions/reverse``
+        ``POST /v1/customers/{external_id}/contract-acceptances``
         """
-        return cast("m.ReverseAffiliateCommissionResponse", self._client._request("POST", "/v1/affiliates/commissions/reverse", body=body, body_wire='ReverseAffiliateCommissionRequest', response_wire='ReverseAffiliateCommissionResponse', options=options))
+        return cast("m.RecordContractAcceptanceResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/contract-acceptances", body=body, options=options))
 
-    def get_affiliate_balances(self, *, affiliate_id: str | None = None, options: RequestOptions | None = None) -> m.GetAffiliateBalancesResponse:
-        """What each partner has, per currency.
+    def get_contract_requirements(self, external_id: str, *, locale: str | None = None, customer_type: Literal["individual", "business"] | None = None, order_description: str | None = None, order_total: str | None = None, order_currency: str | None = None, options: RequestOptions | None = None) -> m.GetContractRequirementsResponse:
+        """What the customer must accept before a subscription starts, with the text to show.
 
-        ``GET /v1/affiliates/balances``
+        ``GET /v1/customers/{external_id}/contract-requirements``
         """
-        return cast("m.GetAffiliateBalancesResponse", self._client._request("GET", "/v1/affiliates/balances", query={"affiliate_id": affiliate_id}, response_wire='GetAffiliateBalancesResponse', options=options))
+        return cast("m.GetContractRequirementsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/contract-requirements", query={"locale": locale, "customer_type": customer_type, "order_description": order_description, "order_total": order_total, "order_currency": order_currency}, options=options))
 
-    def get_affiliate_funnel(self, *, from_: str | date | None = None, to: str | date | None = None, affiliate_id: str | None = None, options: RequestOptions | None = None) -> m.AffiliateFunnel:
-        """Clicks, referred customers, paying customers and commissions over a period.
+    def create_contract_withdrawal(self, external_id: str, body: m.CreateContractWithdrawalRequest | None = None, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
+        """Record that the customer withdrew from a contract.
 
-        ``GET /v1/affiliates/funnel``
+        ``POST /v1/customers/{external_id}/contract-withdrawals``
         """
-        return cast("m.AffiliateFunnel", self._client._request("GET", "/v1/affiliates/funnel", query={"from": from_, "to": to, "affiliate_id": affiliate_id}, response_wire='AffiliateFunnel', options=options))
+        return cast("m.ContractWithdrawal", self._client._request("POST", f"/v1/customers/{_p(external_id)}/contract-withdrawals", body=body, options=options))
 
-    def list_affiliate_payouts(self, *, affiliate_id: str | None = None, status: Literal["open", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliatePayoutsResponse:
-        """Payouts to partners, newest first.
+    def grant_customer_coupon(self, external_id: str, body: m.GrantCustomerCouponRequest, *, options: RequestOptions | None = None) -> m.GrantCustomerCouponResponse:
+        """Give a customer a coupon that their next eligible checkout uses without a code.
 
-        ``GET /v1/affiliates/payouts``
+        ``POST /v1/customers/{external_id}/coupons``
         """
-        return cast("m.ListAffiliatePayoutsResponse", self._client._request("GET", "/v1/affiliates/payouts", query={"affiliate_id": affiliate_id, "status": status, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliatePayoutsResponse', options=options))
+        return cast("m.GrantCustomerCouponResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/coupons", body=body, options=options))
 
-    def iter_affiliate_payouts(self, *, affiliate_id: str | None = None, status: Literal["open", "paid", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AffiliatePayout]:
-        """Every item of ``list_affiliate_payouts``, following ``next_page_token`` until the last page."""
+    def get_credit_balance(self, external_id: str, *, options: RequestOptions | None = None) -> m.CreditBalance:
+        """What a customer can spend now.
+
+        ``GET /v1/customers/{external_id}/credits``
+        """
+        return cast("m.CreditBalance", self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits", response_wire='CreditBalance', options=options))
+
+    def consume_credits(self, external_id: str, body: m.CreditConsumeInput, *, options: RequestOptions | None = None) -> m.CreditResult:
+        """Spend credits.
+
+        ``POST /v1/customers/{external_id}/credits/consume``
+        """
+        return cast("m.CreditResult", self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/consume", body=body, body_wire='CreditConsumeInput', response_wire='CreditResult', options=options))
+
+    def grant_credits(self, external_id: str, body: m.CreditGrantInput, *, options: RequestOptions | None = None) -> m.CreditResult:
+        """Add credits to a customer.
+
+        ``POST /v1/customers/{external_id}/credits/grant``
+        """
+        return cast("m.CreditResult", self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/grant", body=body, body_wire='CreditGrantInput', response_wire='CreditResult', options=options))
+
+    def list_credit_holds(self, external_id: str, *, status: Literal["held", "committed", "released", "expired"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.CreditHoldPage:
+        """A customer's credit holds, newest first.
+
+        ``GET /v1/customers/{external_id}/credits/holds``
+        """
+        return cast("m.CreditHoldPage", self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits/holds", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='CreditHoldPage', options=options))
+
+    def iter_credit_holds(self, external_id: str, *, status: Literal["held", "committed", "released", "expired"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.CreditHold]:
+        """Every item of ``list_credit_holds``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_affiliate_payouts(affiliate_id=affiliate_id, status=status, page_size=page_size, options=options, page_token=token)
-            yield from page.get("payouts", [])
+            page = self.list_credit_holds(external_id, status=status, page_size=page_size, options=options, page_token=token)
+            yield from page.get("holds", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def create_affiliate_payouts(self, body: m.CreateAffiliatePayoutsRequest | None = None, *, options: RequestOptions | None = None) -> m.CreateAffiliatePayoutsResponse:
-        """Batch the approved commissions into open payouts.
+    def reserve_credits(self, external_id: str, body: m.CreditReserveInput, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
+        """Set credits aside for work that has started.
 
-        ``POST /v1/affiliates/payouts``
+        ``POST /v1/customers/{external_id}/credits/holds``
         """
-        return cast("m.CreateAffiliatePayoutsResponse", self._client._request("POST", "/v1/affiliates/payouts", body=body, response_wire='CreateAffiliatePayoutsResponse', options=options))
+        return cast("m.CreditHoldResult", self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/holds", body=body, body_wire='CreditReserveInput', response_wire='CreditHoldResult', options=options))
 
-    def mark_affiliate_payout_paid(self, id: str, body: m.MarkAffiliatePayoutPaidRequest | None = None, *, options: RequestOptions | None = None) -> m.AffiliatePayout:
-        """Record that you paid a payout, and post it.
+    def list_credit_ledger(self, external_id: str, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.CreditLedgerPage:
+        """Every change to a customer's credits, newest first.
 
-        ``POST /v1/affiliates/payouts/{id}/pay``
+        ``GET /v1/customers/{external_id}/credits/ledger``
         """
-        return cast("m.AffiliatePayout", self._client._request("POST", f"/v1/affiliates/payouts/{_p(id)}/pay", body=body, response_wire='AffiliatePayout', options=options))
+        return cast("m.CreditLedgerPage", self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits/ledger", query={"page_size": page_size, "page_token": page_token}, response_wire='CreditLedgerPage', options=options))
 
-    def cancel_affiliate_payout(self, id: str, *, options: RequestOptions | None = None) -> m.AffiliatePayout:
-        """Drop an open payout.
-
-        ``POST /v1/affiliates/payouts/{id}/cancel``
-        """
-        return cast("m.AffiliatePayout", self._client._request("POST", f"/v1/affiliates/payouts/{_p(id)}/cancel", response_wire='AffiliatePayout', options=options))
-
-    def list_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateJournalResponse:
-        """The postings of paid payouts, with debit and credit totals per currency.
-
-        ``GET /v1/affiliates/journal``
-        """
-        return cast("m.ListAffiliateJournalResponse", self._client._request("GET", "/v1/affiliates/journal", query={"payout_id": payout_id, "currency": currency, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliateJournalResponse', options=options))
-
-    def iter_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AffiliateJournalEntry]:
-        """Every item of ``list_affiliate_journal``, following ``next_page_token`` until the last page."""
+    def iter_credit_ledger(self, external_id: str, *, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.CreditLedgerEntry]:
+        """Every item of ``list_credit_ledger``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_affiliate_journal(payout_id=payout_id, currency=currency, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
+            page = self.list_credit_ledger(external_id, page_size=page_size, options=options, page_token=token)
             yield from page.get("entries", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def export_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, options: RequestOptions | None = None) -> str:
-        """The same postings as a CSV file, with a total line per currency.
+    def list_entitlement_overrides(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListEntitlementOverridesResponse:
+        """The customer's own limits, which replace its package's on their meters.
 
-        ``GET /v1/affiliates/journal.csv``
+        ``GET /v1/customers/{external_id}/entitlement-overrides``
         """
-        return cast("str", self._client._request("GET", "/v1/affiliates/journal.csv", query={"payout_id": payout_id, "currency": currency, "from": from_, "to": to}, returns="text", options=options))
+        return cast("m.ListEntitlementOverridesResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlement-overrides", options=options))
 
-    def get_affiliate(self, id: str, *, options: RequestOptions | None = None) -> m.Affiliate:
-        """One partner with their click and referral counts.
+    def set_entitlement_override(self, external_id: str, meter: str, body: m.EntitlementTerms, *, options: RequestOptions | None = None) -> m.EntitlementOverride:
+        """Give the customer its own limit on a meter.
 
-        ``GET /v1/affiliates/{id}``
+        ``PUT /v1/customers/{external_id}/entitlement-overrides/{meter}``
         """
-        return cast("m.Affiliate", self._client._request("GET", f"/v1/affiliates/{_p(id)}", response_wire='Affiliate', options=options))
+        return cast("m.EntitlementOverride", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/entitlement-overrides/{_p(meter)}", body=body, options=options))
 
-    def update_affiliate(self, id: str, body: m.UpdateAffiliateRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
-        """Change a partner's name, payout details or status.
+    def delete_entitlement_override(self, external_id: str, meter: str, *, options: RequestOptions | None = None) -> None:
+        """Return the customer to its package's limit on the meter.
 
-        ``PATCH /v1/affiliates/{id}``
+        ``DELETE /v1/customers/{external_id}/entitlement-overrides/{meter}``
         """
-        return cast("m.Affiliate", self._client._request("PATCH", f"/v1/affiliates/{_p(id)}", body=body, response_wire='Affiliate', options=options))
+        self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/entitlement-overrides/{_p(meter)}", returns="none", options=options)
 
-    def link_affiliate_promotion_code(self, id: str, body: m.LinkAffiliatePromotionCodeRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
-        """Make a promotion code the partner's.
+    def list_entitlements(self, external_id: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.ListEntitlementsResponse:
+        """Usage against the limits of every meter the customer has an entitlement on.
 
-        ``PUT /v1/affiliates/{id}/promotion-code``
+        ``GET /v1/customers/{external_id}/entitlements``
         """
-        return cast("m.Affiliate", self._client._request("PUT", f"/v1/affiliates/{_p(id)}/promotion-code", body=body, response_wire='Affiliate', options=options))
+        return cast("m.ListEntitlementsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements", query={"period": period}, response_wire='ListEntitlementsResponse', options=options))
+
+    def get_entitlement(self, external_id: str, meter: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.EntitlementStatus:
+        """Usage of one meter against the customer's limit.
+
+        ``GET /v1/customers/{external_id}/entitlements/{meter}``
+        """
+        return cast("m.EntitlementStatus", self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements/{_p(meter)}", query={"period": period}, response_wire='EntitlementStatus', options=options))
+
+    def list_customer_members(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerMembersResponse:
+        """The people of a customer that is an organisation, the billing owner first.
+
+        ``GET /v1/customers/{external_id}/members``
+        """
+        return cast("m.ListCustomerMembersResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/members", options=options))
+
+    def get_customer_member(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> m.CustomerMember:
+        """One member, and whether they may manage billing.
+
+        ``GET /v1/customers/{external_id}/members/{member_id}``
+        """
+        return cast("m.CustomerMember", self._client._request("GET", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", options=options))
+
+    def set_customer_member(self, external_id: str, member_id: str, body: m.SetCustomerMemberRequest | None = None, *, options: RequestOptions | None = None) -> m.CustomerMember:
+        """Add a member to the customer, or change their name and e-mail.
+
+        ``PUT /v1/customers/{external_id}/members/{member_id}``
+        """
+        return cast("m.CustomerMember", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", body=body, options=options))
+
+    def delete_customer_member(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> None:
+        """Remove a member from the customer.
+
+        ``DELETE /v1/customers/{external_id}/members/{member_id}``
+        """
+        self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", returns="none", options=options)
+
+    def make_customer_owner(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> m.CustomerMember:
+        """Hand the billing ownership of the customer to this member.
+
+        ``POST /v1/customers/{external_id}/members/{member_id}/make-owner``
+        """
+        return cast("m.CustomerMember", self._client._request("POST", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}/make-owner", options=options))
+
+    def set_payment_method(self, external_id: str, body: m.SetPaymentMethodRequest, *, options: RequestOptions | None = None) -> m.Customer:
+        """Set the customer's PSP token (sandbox accepts only pm_sandbox_* tokens).
+
+        ``PUT /v1/customers/{external_id}/payment-method``
+        """
+        return cast("m.Customer", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/payment-method", body=body, options=options))
+
+    def create_payment_method_setup(self, external_id: str, body: m.CreatePaymentMethodSetupRequest, *, options: RequestOptions | None = None) -> m.PaymentMethodSetup:
+        """Make the link to the provider's page where the customer saves a card for later charges.
+
+        ``POST /v1/customers/{external_id}/payment-method-setup``
+        """
+        return cast("m.PaymentMethodSetup", self._client._request("POST", f"/v1/customers/{_p(external_id)}/payment-method-setup", body=body, options=options))
+
+    def list_customer_payments(self, external_id: str, *, limit: int | None = None, options: RequestOptions | None = None) -> m.ListCustomerPaymentsResponse:
+        """The customer's invoices and the payments recorded for them.
+
+        ``GET /v1/customers/{external_id}/payments``
+        """
+        return cast("m.ListCustomerPaymentsResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/payments", query={"limit": limit}, response_wire='ListCustomerPaymentsResponse', options=options))
+
+    def create_portal_link(self, external_id: str, body: m.CreatePortalLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreatePortalLinkResponse:
+        """Make the link to a customer's payment page.
+
+        ``POST /v1/customers/{external_id}/portal-links``
+        """
+        return cast("m.CreatePortalLinkResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/portal-links", body=body, options=options))
+
+    def revoke_portal_links(self, external_id: str, *, options: RequestOptions | None = None) -> m.RevokePortalLinksResponse:
+        """Make every portal link of the customer stop working.
+
+        ``DELETE /v1/customers/{external_id}/portal-links``
+        """
+        return cast("m.RevokePortalLinksResponse", self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/portal-links", options=options))
+
+    def attribute_customer(self, external_id: str, body: m.AttributeCustomerRequest, *, options: RequestOptions | None = None) -> m.AttributeCustomerResponse:
+        """Say which partner brought a customer.
+
+        ``POST /v1/customers/{external_id}/referral``
+        """
+        return cast("m.AttributeCustomerResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/referral", body=body, options=options))
+
+    def connect_customer(self, external_id: str, body: m.ConnectCustomerRequest, *, options: RequestOptions | None = None) -> m.ConnectCustomerResponse:
+        """Connect a customer and get the link to their customer page.
+
+        ``PUT /v1/customers/{external_id}/session``
+        """
+        return cast("m.ConnectCustomerResponse", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/session", body=body, options=options))
+
+    def set_customer_tax(self, external_id: str, body: m.CustomerTax, *, options: RequestOptions | None = None) -> m.Customer:
+        """Replace the customer's tax data used on e-invoices.
+
+        ``PUT /v1/customers/{external_id}/tax``
+        """
+        return cast("m.Customer", self._client._request("PUT", f"/v1/customers/{_p(external_id)}/tax", body=body, options=options))
+
+    def unblock_customer(self, external_id: str, *, options: RequestOptions | None = None) -> m.Customer:
+        """Lift a customer's block.
+
+        ``POST /v1/customers/{external_id}/unblock``
+        """
+        return cast("m.Customer", self._client._request("POST", f"/v1/customers/{_p(external_id)}/unblock", options=options))
+
+    def get_upcoming_invoice(self, external_id: str, *, options: RequestOptions | None = None) -> m.UpcomingInvoice:
+        """What the customer's next invoice would be if it were drafted now.
+
+        ``GET /v1/customers/{external_id}/upcoming-invoice``
+        """
+        return cast("m.UpcomingInvoice", self._client._request("GET", f"/v1/customers/{_p(external_id)}/upcoming-invoice", response_wire='UpcomingInvoice', options=options))
+
+    def get_customer_usage(self, external_id: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.GetCustomerUsageResponse:
+        """On-time usage of a customer in a period, per meter.
+
+        ``GET /v1/customers/{external_id}/usage``
+        """
+        return cast("m.GetCustomerUsageResponse", self._client._request("GET", f"/v1/customers/{_p(external_id)}/usage", query={"period": period}, response_wire='GetCustomerUsageResponse', options=options))
 
 
-class ReportsResource:
-    """``/v1/reports`` and related operations."""
+class DebtsResource:
+    """``/v1/debts`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def get_revenue_report(self, *, from_: str | None = None, to: str | None = None, group_by: str | None = None, options: RequestOptions | None = None) -> m.GetRevenueReportResponse:
-        """Invoices summed by period, payment provider, customer country and currency (currencies are never added together).
+    def list_account_bank_entries(self, *, status: Literal["matched", "unmatched", "ignored"] | None = None, options: RequestOptions | None = None) -> m.ListBankEntriesResponse:
+        """The credits read from your bank statements.
 
-        ``GET /v1/reports/revenue``
+        ``GET /v1/debts/bank-entries``
         """
-        return cast("m.GetRevenueReportResponse", self._client._request("GET", "/v1/reports/revenue", query={"from": from_, "to": to, "group_by": group_by}, response_wire='GetRevenueReportResponse', options=options))
+        return cast("m.ListBankEntriesResponse", self._client._request("GET", "/v1/debts/bank-entries", query={"status": status}, response_wire='ListBankEntriesResponse', options=options))
 
-    def get_collection_report(self, *, from_: str | None = None, to: str | None = None, options: RequestOptions | None = None) -> m.GetCollectionReportResponse:
-        """What came in and what is still owed, month by month.
+    def read_account_bank_csv(self, body: m.ReadAccountBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
+        """See the columns of a bank's CSV.
 
-        ``GET /v1/reports/collections``
+        ``POST /v1/debts/bank-entries/columns``
         """
-        return cast("m.GetCollectionReportResponse", self._client._request("GET", "/v1/reports/collections", query={"from": from_, "to": to}, response_wire='GetCollectionReportResponse', options=options))
+        return cast("m.BankCsvTable", self._client._request("POST", "/v1/debts/bank-entries/columns", body=body, options=options))
 
-    def get_dunning_report(self, *, limit: int | None = None, options: RequestOptions | None = None) -> m.GetDunningReportResponse:
-        """Invoices whose payment has not gone through (declined and retrying, outcome unknown, given up).
+    def import_account_bank_statement(self, body: m.ImportAccountBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
+        """Upload a bank statement.
 
-        ``GET /v1/reports/dunning``
+        ``POST /v1/debts/bank-entries/import``
         """
-        return cast("m.GetDunningReportResponse", self._client._request("GET", "/v1/reports/dunning", query={"limit": limit}, response_wire='GetDunningReportResponse', options=options))
+        return cast("m.BankStatementImportResult", self._client._request("POST", "/v1/debts/bank-entries/import", body=body, options=options))
 
-    def get_subscription_report(self, *, month: str | None = None, group_by: str | None = None, options: RequestOptions | None = None) -> m.GetSubscriptionReportResponse:
-        """Subscriptions and monthly recurring revenue at the end of a month, with the new and the churned, by provider, country and currency.
+    def assign_account_bank_entry(self, id: str, body: m.AssignBankEntryRequest, *, options: RequestOptions | None = None) -> m.BankEntry:
+        """Say whose money an unmatched credit is.
 
-        ``GET /v1/reports/subscriptions``
+        ``POST /v1/debts/bank-entries/{id}/assign``
         """
-        return cast("m.GetSubscriptionReportResponse", self._client._request("GET", "/v1/reports/subscriptions", query={"month": month, "group_by": group_by}, response_wire='GetSubscriptionReportResponse', options=options))
+        return cast("m.BankEntry", self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/assign", body=body, response_wire='BankEntry', options=options))
+
+    def ignore_account_bank_entry(self, id: str, *, options: RequestOptions | None = None) -> m.BankEntry:
+        """Set an unmatched credit aside.
+
+        ``POST /v1/debts/bank-entries/{id}/ignore``
+        """
+        return cast("m.BankEntry", self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/ignore", response_wire='BankEntry', options=options))
+
+    def list_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListDebtorsResponse:
+        """Who owes you, the longest due first.
+
+        ``GET /v1/debts/debtors``
+        """
+        return cast("m.ListDebtorsResponse", self._client._request("GET", "/v1/debts/debtors", query={"currency": currency, "min_days_overdue": min_days_overdue, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListDebtorsResponse', options=options))
+
+    def iter_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Debtor]:
+        """Every item of ``list_debtors``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_debtors(currency=currency, min_days_overdue=min_days_overdue, search=search, page_size=page_size, options=options, page_token=token)
+            yield from page.get("debtors", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def list_debt_imports(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportList:
+        """The uploaded lists of debts.
+
+        ``GET /v1/debts/imports``
+        """
+        return cast("m.DebtImportList", self._client._request("GET", "/v1/debts/imports", query={"page_size": page_size, "page_token": page_token}, response_wire='DebtImportList', options=options))
+
+    def iter_debt_imports(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.DebtImport]:
+        """Every item of ``list_debt_imports``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_debt_imports(page_size=page_size, options=options, page_token=token)
+            yield from page.get("imports", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def create_debt_import(self, body: m.CreateDebtImportRequest, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """Upload a list of debts.
+
+        ``POST /v1/debts/imports``
+        """
+        return cast("m.DebtImport", self._client._request("POST", "/v1/debts/imports", body=body, response_wire='DebtImport', options=options))
+
+    def get_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """An uploaded list of debts.
+
+        ``GET /v1/debts/imports/{id}``
+        """
+        return cast("m.DebtImport", self._client._request("GET", f"/v1/debts/imports/{_p(id)}", response_wire='DebtImport', options=options))
+
+    def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> dict[str, Any]:
+        """Drop a list that was not confirmed.
+
+        ``DELETE /v1/debts/imports/{id}``
+        """
+        return cast("dict[str, Any]", self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
+
+    def confirm_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """Bill the rows that are ready.
+
+        ``POST /v1/debts/imports/{id}/confirm``
+        """
+        return cast("m.DebtImport", self._client._request("POST", f"/v1/debts/imports/{_p(id)}/confirm", response_wire='DebtImport', options=options))
+
+    def list_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportRowList:
+        """The rows of an uploaded list.
+
+        ``GET /v1/debts/imports/{id}/rows``
+        """
+        return cast("m.DebtImportRowList", self._client._request("GET", f"/v1/debts/imports/{_p(id)}/rows", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='DebtImportRowList', options=options))
+
+    def iter_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.DebtImportRow]:
+        """Every item of ``list_debt_import_rows``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_debt_import_rows(id, status=status, page_size=page_size, options=options, page_token=token)
+            yield from page.get("rows", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindDebtorsResponse:
+        """Remind customers of what they owe.
+
+        ``POST /v1/debts/reminders``
+        """
+        return cast("m.RemindDebtorsResponse", self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindDebtorsResponse', options=options))
+
+    def get_collection_settings(self, *, options: RequestOptions | None = None) -> m.CollectionSettings:
+        """How the app collects.
+
+        ``GET /v1/debts/settings``
+        """
+        return cast("m.CollectionSettings", self._client._request("GET", "/v1/debts/settings", options=options))
+
+    def update_collection_settings(self, body: m.CollectionSettings, *, options: RequestOptions | None = None) -> m.CollectionSettings:
+        """Change how the app collects.
+
+        ``PUT /v1/debts/settings``
+        """
+        return cast("m.CollectionSettings", self._client._request("PUT", "/v1/debts/settings", body=body, options=options))
+
+    def get_collection_totals(self, *, from_: str | date | None = None, to: str | date | None = None, options: RequestOptions | None = None) -> m.CollectionTotalsResponse:
+        """What is owed by age, and what came in.
+
+        ``GET /v1/debts/totals``
+        """
+        return cast("m.CollectionTotalsResponse", self._client._request("GET", "/v1/debts/totals", query={"from": from_, "to": to}, response_wire='CollectionTotalsResponse', options=options))
 
 
-class RoutingRulesResource:
-    """``/v1/routing-rules`` and related operations."""
+class DisputesResource:
+    """``/v1/disputes`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def get_routing_rules(self, *, options: RequestOptions | None = None) -> m.RoutingRules:
-        """The ordered rules that choose a new subscription's payment provider from the customer's country and the subscription's currency.
+    def list_disputes(self, *, invoice_id: str | None = None, outcome: Literal["open", "won", "lost"] | None = None, limit: int | None = None, options: RequestOptions | None = None) -> m.ListDisputesResponse:
+        """The cases customers opened with their banks about a payment, newest first.
 
-        ``GET /v1/routing-rules``
+        ``GET /v1/disputes``
         """
-        return cast("m.RoutingRules", self._client._request("GET", "/v1/routing-rules", options=options))
+        return cast("m.ListDisputesResponse", self._client._request("GET", "/v1/disputes", query={"invoice_id": invoice_id, "outcome": outcome, "limit": limit}, response_wire='ListDisputesResponse', options=options))
 
-    def set_routing_rules(self, body: m.RoutingRulesInput, *, options: RequestOptions | None = None) -> m.RoutingRules:
-        """Replace the rules (first match wins; a rule with neither country nor currency is the catch-all and must be last). Existing subscriptions keep their provider.
+    def set_dispute_handled(self, id: str, body: m.SetDisputeHandledRequest, *, options: RequestOptions | None = None) -> m.Dispute:
+        """Mark a dispute as handled in Payrudder, or lift the mark.
 
-        ``PUT /v1/routing-rules``
+        ``PUT /v1/disputes/{id}/handled``
         """
-        return cast("m.RoutingRules", self._client._request("PUT", "/v1/routing-rules", body=body, options=options))
+        return cast("m.Dispute", self._client._request("PUT", f"/v1/disputes/{_p(id)}/handled", body=body, response_wire='Dispute', options=options))
 
-    def preview_routing(self, body: m.PreviewRoutingRequest, *, options: RequestOptions | None = None) -> m.PreviewRoutingResponse:
-        """Where a customer in a country paying in a currency would go, without creating anything.
+    def list_dispute_history(self, id: str, *, options: RequestOptions | None = None) -> m.ListDisputeEventsResponse:
+        """The notes and marks you made on a dispute, newest first.
 
-        ``POST /v1/routing-rules/preview``
+        ``GET /v1/disputes/{id}/history``
         """
-        return cast("m.PreviewRoutingResponse", self._client._request("POST", "/v1/routing-rules/preview", body=body, options=options))
+        return cast("m.ListDisputeEventsResponse", self._client._request("GET", f"/v1/disputes/{_p(id)}/history", options=options))
+
+    def add_dispute_note(self, id: str, body: m.AddDisputeNoteRequest, *, options: RequestOptions | None = None) -> m.DisputeEvent:
+        """Write a note on a dispute.
+
+        ``POST /v1/disputes/{id}/notes``
+        """
+        return cast("m.DisputeEvent", self._client._request("POST", f"/v1/disputes/{_p(id)}/notes", body=body, options=options))
+
+
+class DunningSettingsResource:
+    """``/v1/dunning-settings`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def get_dunning_settings(self, *, options: RequestOptions | None = None) -> m.DunningSettings:
+        """How long Payrudder waits before it retries a declined payment.
+
+        ``GET /v1/dunning-settings``
+        """
+        return cast("m.DunningSettings", self._client._request("GET", "/v1/dunning-settings", options=options))
+
+    def set_dunning_settings(self, body: m.DunningSettingsInput, *, options: RequestOptions | None = None) -> m.DunningSettings:
+        """Replace the retry delays.
+
+        ``PUT /v1/dunning-settings``
+        """
+        return cast("m.DunningSettings", self._client._request("PUT", "/v1/dunning-settings", body=body, options=options))
+
+
+class EInvoicesResource:
+    """``/v1/e-invoices`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_e_invoices(self, *, invoice_id: str | None = None, credit_note_id: str | None = None, status: Literal["pending", "issued", "failed", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.EInvoiceList:
+        """The legal e-documents (e-fatura, e-arşiv, Peppol) of invoices and credit notes, newest first.
+
+        ``GET /v1/e-invoices``
+        """
+        return cast("m.EInvoiceList", self._client._request("GET", "/v1/e-invoices", query={"invoice_id": invoice_id, "credit_note_id": credit_note_id, "status": status, "page_size": page_size, "page_token": page_token}, response_wire='EInvoiceList', options=options))
+
+    def iter_e_invoices(self, *, invoice_id: str | None = None, credit_note_id: str | None = None, status: Literal["pending", "issued", "failed", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.EInvoiceDocument]:
+        """Every item of ``list_e_invoices``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_e_invoices(invoice_id=invoice_id, credit_note_id=credit_note_id, status=status, page_size=page_size, options=options, page_token=token)
+            yield from page.get("documents", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def get_e_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.EInvoiceDocument:
+        """One e-document.
+
+        ``GET /v1/e-invoices/{id}``
+        """
+        return cast("m.EInvoiceDocument", self._client._request("GET", f"/v1/e-invoices/{_p(id)}", options=options))
+
+    def get_e_invoice_file(self, id: str, kind: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
+        """A presigned link to the UBL XML or the PDF of an issued e-document (5 minutes).
+
+        ``GET /v1/e-invoices/{id}/files/{kind}``
+        """
+        return cast("m.SignedUrl", self._client._request("GET", f"/v1/e-invoices/{_p(id)}/files/{_p(kind)}", options=options))
+
+
+class EventsResource:
+    """``/v1/events`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def ingest_events(self, body: m.IngestEventsRequest, *, options: RequestOptions | None = None) -> m.IngestEventsResponse:
+        """Ingest usage events (1..500 per request, at most 1 MiB).
+
+        ``POST /v1/events``
+        """
+        return cast("m.IngestEventsResponse", self._client._request("POST", "/v1/events", body=body, options=options))
+
+    def ingest(self, events: Sequence[m.IncomingEvent], *, options: RequestOptions | None = None) -> list[m.EventResult]:
+        """Send any number of events: split into valid batches (1..500 events, under 1 MiB), fill a missing
+        ``idempotency_key`` once (so automatic retries of a batch are safe), and return one result per event in
+        input order. A rejected event is a result with ``status == "rejected"``, not an exception; a failed batch
+        raises the usual error."""
+        results: list[m.EventResult] = []
+        for batch in prepare_ingest_batches(events):
+            response = self.ingest_events({"events": batch}, options=options)
+            results.extend(response.get("results", []))
+        return results
+
+    def correct_events(self, body: m.CorrectEventsRequest, *, options: RequestOptions | None = None) -> m.IngestEventsResponse:
+        """Correct usage events (1..500 per request, at most 1 MiB).
+
+        ``POST /v1/events/corrections``
+        """
+        return cast("m.IngestEventsResponse", self._client._request("POST", "/v1/events/corrections", body=body, options=options))
+
+
+class InvoicesResource:
+    """``/v1/invoices`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListInvoicesResponse:
+        """List invoices (ordered by id, or searched, narrowed and sorted).
+
+        ``GET /v1/invoices``
+        """
+        return cast("m.ListInvoicesResponse", self._client._request("GET", "/v1/invoices", query={"customer": customer, "period": period, "status": status, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "kind": kind, "created_from": created_from, "created_to": created_to}, response_wire='ListInvoicesResponse', options=options))
+
+    def iter_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> Iterator[m.Invoice]:
+        """Every item of ``list_invoices``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_invoices(customer=customer, period=period, status=status, page_size=page_size, search=search, sort=sort, kind=kind, created_from=created_from, created_to=created_to, options=options, page_token=token)
+            yield from page.get("invoices", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def get_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.Invoice:
+        """One invoice with its lines.
+
+        ``GET /v1/invoices/{id}``
+        """
+        return cast("m.Invoice", self._client._request("GET", f"/v1/invoices/{_p(id)}", response_wire='Invoice', options=options))
+
+    def create_credit_note(self, id: str, body: m.CreateCreditNoteRequest, *, options: RequestOptions | None = None) -> m.CreditNote:
+        """Correct one of your paid invoices with a numbered credit note, added to the customer's credit balance or refunded to the card.
+
+        ``POST /v1/invoices/{id}/credit-notes``
+        """
+        return cast("m.CreditNote", self._client._request("POST", f"/v1/invoices/{_p(id)}/credit-notes", body=body, body_wire='CreateCreditNoteRequest', response_wire='CreditNote', options=options))
+
+    def create_invoice_link(self, id: str, body: m.CreateInvoiceLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreateInvoiceLinkResponse:
+        """Make a link to the invoice that its customer can open without signing in.
+
+        ``POST /v1/invoices/{id}/links``
+        """
+        return cast("m.CreateInvoiceLinkResponse", self._client._request("POST", f"/v1/invoices/{_p(id)}/links", body=body, options=options))
+
+    def revoke_invoice_links(self, id: str, *, options: RequestOptions | None = None) -> m.RevokeInvoiceLinksResponse:
+        """Make every link to the invoice stop working.
+
+        ``DELETE /v1/invoices/{id}/links``
+        """
+        return cast("m.RevokeInvoiceLinksResponse", self._client._request("DELETE", f"/v1/invoices/{_p(id)}/links", options=options))
+
+    def get_invoice_payment_wait(self, id: str, *, options: RequestOptions | None = None) -> m.PaymentWait:
+        """What an invoice's payment is waiting for (a first charge that is held, a customer who has to confirm it).
+
+        ``GET /v1/invoices/{id}/payment-wait``
+        """
+        return cast("m.PaymentWait", self._client._request("GET", f"/v1/invoices/{_p(id)}/payment-wait", options=options))
+
+    def get_invoice_pdf(self, id: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
+        """A presigned link to the invoice PDF (valid for 5 minutes).
+
+        ``GET /v1/invoices/{id}/pdf``
+        """
+        return cast("m.SignedUrl", self._client._request("GET", f"/v1/invoices/{_p(id)}/pdf", options=options))
+
+    def release_held_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceSaga:
+        """Ask again for an invoice whose first charge is held, and charge it if nothing holds it any more.
+
+        ``POST /v1/invoices/{id}/release``
+        """
+        return cast("m.InvoiceSaga", self._client._request("POST", f"/v1/invoices/{_p(id)}/release", options=options))
+
+    def get_invoice_bank_transfer(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
+        """What an invoice paid by bank transfer waits for and what has arrived.
+
+        ``GET /v1/invoices/{id}/transfer``
+        """
+        return cast("m.InvoiceTransfer", self._client._request("GET", f"/v1/invoices/{_p(id)}/transfer", response_wire='InvoiceTransfer', options=options))
+
+    def confirm_invoice_bank_transfer(self, id: str, body: m.ConfirmInvoiceTransferRequest, *, options: RequestOptions | None = None) -> m.TransferReceiptResult:
+        """Say that money arrived in your bank account for an invoice.
+
+        ``POST /v1/invoices/{id}/transfer/receipts``
+        """
+        return cast("m.TransferReceiptResult", self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/receipts", body=body, body_wire='ConfirmInvoiceTransferRequest', response_wire='TransferReceiptResult', options=options))
+
+    def reject_invoice_bank_transfer(self, id: str, body: m.RejectInvoiceTransferRequest | None = None, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
+        """Give up waiting for a customer's bank transfer.
+
+        ``POST /v1/invoices/{id}/transfer/reject``
+        """
+        return cast("m.InvoiceTransfer", self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/reject", body=body, response_wire='InvoiceTransfer', options=options))
+
+    def void_held_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceSaga:
+        """Void an invoice whose first charge is held.
+
+        ``POST /v1/invoices/{id}/void``
+        """
+        return cast("m.InvoiceSaga", self._client._request("POST", f"/v1/invoices/{_p(id)}/void", options=options))
+
+
+class MailMessagesResource:
+    """``/v1/mail-messages`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_mail_messages(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListMailMessagesResponse:
+        """The tenant's recent mail, newest first.
+
+        ``GET /v1/mail-messages``
+        """
+        return cast("m.ListMailMessagesResponse", self._client._request("GET", "/v1/mail-messages", query={"page_size": page_size, "page_token": page_token}, options=options))
+
+    def iter_mail_messages(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.MailMessage]:
+        """Every item of ``list_mail_messages``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_mail_messages(page_size=page_size, options=options, page_token=token)
+            yield from page.get("messages", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+
+class MailPreviewsResource:
+    """``/v1/mail-previews`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def preview_price_change_mail(self, body: m.PriceChangeMailPreviewRequest, *, options: RequestOptions | None = None) -> m.RenderedMail:
+        """The notice a customer would get of a price change, without sending anything.
+
+        ``POST /v1/mail-previews/price-change``
+        """
+        return cast("m.RenderedMail", self._client._request("POST", "/v1/mail-previews/price-change", body=body, body_wire='PriceChangeMailPreviewRequest', options=options))
 
 
 class MailSettingsResource:
@@ -2010,181 +1612,105 @@ class MailSuppressionsResource:
         self._client._request("DELETE", f"/v1/mail-suppressions/{_p(address)}", returns="none", options=options)
 
 
-class MailMessagesResource:
-    """``/v1/mail-messages`` and related operations."""
+class MetersResource:
+    """``/v1/meters`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_mail_messages(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListMailMessagesResponse:
-        """The tenant's recent mail, newest first.
+    def list_meters(self, *, options: RequestOptions | None = None) -> m.ListMetersResponse:
+        """List meters (latest version of each code).
 
-        ``GET /v1/mail-messages``
+        ``GET /v1/meters``
         """
-        return cast("m.ListMailMessagesResponse", self._client._request("GET", "/v1/mail-messages", query={"page_size": page_size, "page_token": page_token}, options=options))
+        return cast("m.ListMetersResponse", self._client._request("GET", "/v1/meters", response_wire='ListMetersResponse', options=options))
 
-    def iter_mail_messages(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.MailMessage]:
-        """Every item of ``list_mail_messages``, following ``next_page_token`` until the last page."""
+    def create_meter(self, body: m.CreateMeterRequest, *, options: RequestOptions | None = None) -> m.Meter:
+        """Create a meter, or the next version of an existing code.
+
+        ``POST /v1/meters``
+        """
+        return cast("m.Meter", self._client._request("POST", "/v1/meters", body=body, body_wire='CreateMeterRequest', response_wire='Meter', options=options))
+
+    def get_meter(self, code: str, *, options: RequestOptions | None = None) -> m.Meter:
+        """Get the latest version of a meter.
+
+        ``GET /v1/meters/{code}``
+        """
+        return cast("m.Meter", self._client._request("GET", f"/v1/meters/{_p(code)}", response_wire='Meter', options=options))
+
+
+class OffersResource:
+    """``/v1/offers`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
+        """The offers made to customers.
+
+        ``GET /v1/offers``
+        """
+        return cast("m.OfferList", self._client._request("GET", "/v1/offers", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='OfferList', options=options))
+
+    def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> Iterator[m.Offer]:
+        """Every item of ``list_offers``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_mail_messages(page_size=page_size, options=options, page_token=token)
-            yield from page.get("messages", [])
+            page = self.list_offers(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
+            yield from page.get("offers", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
+    def create_offer(self, body: m.OfferInput, *, options: RequestOptions | None = None) -> m.OfferCreated:
+        """Make an offer to a customer.
 
-class MailPreviewsResource:
-    """``/v1/mail-previews`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def preview_price_change_mail(self, body: m.PriceChangeMailPreviewRequest, *, options: RequestOptions | None = None) -> m.RenderedMail:
-        """The notice a customer would get of a price change, without sending anything.
-
-        ``POST /v1/mail-previews/price-change``
+        ``POST /v1/offers``
         """
-        return cast("m.RenderedMail", self._client._request("POST", "/v1/mail-previews/price-change", body=body, body_wire='PriceChangeMailPreviewRequest', options=options))
+        return cast("m.OfferCreated", self._client._request("POST", "/v1/offers", body=body, body_wire='OfferInput', response_wire='OfferCreated', options=options))
 
+    def get_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
+        """One offer, with its lines, invoices and history.
 
-class InvoicesResource:
-    """``/v1/invoices`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListInvoicesResponse:
-        """List invoices (ordered by id, or searched, narrowed and sorted).
-
-        ``GET /v1/invoices``
+        ``GET /v1/offers/{id}``
         """
-        return cast("m.ListInvoicesResponse", self._client._request("GET", "/v1/invoices", query={"customer": customer, "period": period, "status": status, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "kind": kind, "created_from": created_from, "created_to": created_to}, response_wire='ListInvoicesResponse', options=options))
+        return cast("m.Offer", self._client._request("GET", f"/v1/offers/{_p(id)}", response_wire='Offer', options=options))
 
-    def iter_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> Iterator[m.Invoice]:
-        """Every item of ``list_invoices``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_invoices(customer=customer, period=period, status=status, page_size=page_size, search=search, sort=sort, kind=kind, created_from=created_from, created_to=created_to, options=options, page_token=token)
-            yield from page.get("invoices", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
+    def update_offer(self, id: str, body: m.OfferTerms, *, options: RequestOptions | None = None) -> m.Offer:
+        """Replace what a draft says.
 
-    def get_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.Invoice:
-        """One invoice with its lines.
-
-        ``GET /v1/invoices/{id}``
+        ``PUT /v1/offers/{id}``
         """
-        return cast("m.Invoice", self._client._request("GET", f"/v1/invoices/{_p(id)}", response_wire='Invoice', options=options))
+        return cast("m.Offer", self._client._request("PUT", f"/v1/offers/{_p(id)}", body=body, body_wire='OfferTerms', response_wire='Offer', options=options))
 
-    def create_invoice_link(self, id: str, body: m.CreateInvoiceLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreateInvoiceLinkResponse:
-        """Make a link to the invoice that its customer can open without signing in.
+    def cancel_offer(self, id: str, body: m.CancelOfferRequest | None = None, *, options: RequestOptions | None = None) -> m.Offer:
+        """Cancel an offer.
 
-        ``POST /v1/invoices/{id}/links``
+        ``POST /v1/offers/{id}/cancel``
         """
-        return cast("m.CreateInvoiceLinkResponse", self._client._request("POST", f"/v1/invoices/{_p(id)}/links", body=body, options=options))
+        return cast("m.Offer", self._client._request("POST", f"/v1/offers/{_p(id)}/cancel", body=body, body_wire='CancelOfferRequest', response_wire='Offer', options=options))
 
-    def revoke_invoice_links(self, id: str, *, options: RequestOptions | None = None) -> m.RevokeInvoiceLinksResponse:
-        """Make every link to the invoice stop working.
+    def finish_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
+        """The work is done.
 
-        ``DELETE /v1/invoices/{id}/links``
+        ``POST /v1/offers/{id}/finish``
         """
-        return cast("m.RevokeInvoiceLinksResponse", self._client._request("DELETE", f"/v1/invoices/{_p(id)}/links", options=options))
+        return cast("m.Offer", self._client._request("POST", f"/v1/offers/{_p(id)}/finish", response_wire='Offer', options=options))
 
-    def get_invoice_pdf(self, id: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
-        """A presigned link to the invoice PDF (valid for 5 minutes).
+    def create_offer_link(self, id: str, *, options: RequestOptions | None = None) -> m.OfferLink:
+        """Another address of an offer that was sent.
 
-        ``GET /v1/invoices/{id}/pdf``
+        ``POST /v1/offers/{id}/link``
         """
-        return cast("m.SignedUrl", self._client._request("GET", f"/v1/invoices/{_p(id)}/pdf", options=options))
+        return cast("m.OfferLink", self._client._request("POST", f"/v1/offers/{_p(id)}/link", options=options))
 
-    def get_invoice_payment_wait(self, id: str, *, options: RequestOptions | None = None) -> m.PaymentWait:
-        """What an invoice's payment is waiting for (a first charge that is held, a customer who has to confirm it).
+    def send_offer(self, id: str, *, options: RequestOptions | None = None) -> m.OfferSent:
+        """Send a draft.
 
-        ``GET /v1/invoices/{id}/payment-wait``
+        ``POST /v1/offers/{id}/send``
         """
-        return cast("m.PaymentWait", self._client._request("GET", f"/v1/invoices/{_p(id)}/payment-wait", options=options))
-
-    def release_held_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceSaga:
-        """Ask again for an invoice whose first charge is held, and charge it if nothing holds it any more.
-
-        ``POST /v1/invoices/{id}/release``
-        """
-        return cast("m.InvoiceSaga", self._client._request("POST", f"/v1/invoices/{_p(id)}/release", options=options))
-
-    def create_credit_note(self, id: str, body: m.CreateCreditNoteRequest, *, options: RequestOptions | None = None) -> m.CreditNote:
-        """Correct one of your paid invoices with a numbered credit note, added to the customer's credit balance or refunded to the card.
-
-        ``POST /v1/invoices/{id}/credit-notes``
-        """
-        return cast("m.CreditNote", self._client._request("POST", f"/v1/invoices/{_p(id)}/credit-notes", body=body, body_wire='CreateCreditNoteRequest', response_wire='CreditNote', options=options))
-
-    def void_held_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceSaga:
-        """Void an invoice whose first charge is held.
-
-        ``POST /v1/invoices/{id}/void``
-        """
-        return cast("m.InvoiceSaga", self._client._request("POST", f"/v1/invoices/{_p(id)}/void", options=options))
-
-    def get_invoice_bank_transfer(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
-        """What an invoice paid by bank transfer waits for and what has arrived.
-
-        ``GET /v1/invoices/{id}/transfer``
-        """
-        return cast("m.InvoiceTransfer", self._client._request("GET", f"/v1/invoices/{_p(id)}/transfer", response_wire='InvoiceTransfer', options=options))
-
-    def confirm_invoice_bank_transfer(self, id: str, body: m.ConfirmInvoiceTransferRequest, *, options: RequestOptions | None = None) -> m.TransferReceiptResult:
-        """Say that money arrived in your bank account for an invoice.
-
-        ``POST /v1/invoices/{id}/transfer/receipts``
-        """
-        return cast("m.TransferReceiptResult", self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/receipts", body=body, body_wire='ConfirmInvoiceTransferRequest', response_wire='TransferReceiptResult', options=options))
-
-    def reject_invoice_bank_transfer(self, id: str, body: m.RejectInvoiceTransferRequest | None = None, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
-        """Give up waiting for a customer's bank transfer.
-
-        ``POST /v1/invoices/{id}/transfer/reject``
-        """
-        return cast("m.InvoiceTransfer", self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/reject", body=body, response_wire='InvoiceTransfer', options=options))
-
-
-class CreditNotesResource:
-    """``/v1/credit-notes`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_credit_notes(self, *, invoice_id: str | None = None, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCreditNotesResponse:
-        """Credit notes, newest first.
-
-        ``GET /v1/credit-notes``
-        """
-        return cast("m.ListCreditNotesResponse", self._client._request("GET", "/v1/credit-notes", query={"invoice_id": invoice_id, "customer": customer, "page_size": page_size, "page_token": page_token}, response_wire='ListCreditNotesResponse', options=options))
-
-    def iter_credit_notes(self, *, invoice_id: str | None = None, customer: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.CreditNote]:
-        """Every item of ``list_credit_notes``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_credit_notes(invoice_id=invoice_id, customer=customer, page_size=page_size, options=options, page_token=token)
-            yield from page.get("credit_notes", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def retry_credit_note_refund(self, id: str, *, options: RequestOptions | None = None) -> m.CreditNote:
-        """Ask the payment provider again for a refund to the card that failed.
-
-        ``POST /v1/credit-notes/{id}/retry-refund``
-        """
-        return cast("m.CreditNote", self._client._request("POST", f"/v1/credit-notes/{_p(id)}/retry-refund", response_wire='CreditNote', options=options))
-
-    def get_credit_note(self, id: str, *, options: RequestOptions | None = None) -> m.CreditNote:
-        """A credit note.
-
-        ``GET /v1/credit-notes/{id}``
-        """
-        return cast("m.CreditNote", self._client._request("GET", f"/v1/credit-notes/{_p(id)}", response_wire='CreditNote', options=options))
+        return cast("m.OfferSent", self._client._request("POST", f"/v1/offers/{_p(id)}/send", response_wire='OfferSent', options=options))
 
 
 class PaymentLinksResource:
@@ -2232,37 +1758,6 @@ class PaymentLinksResource:
         return cast("m.PaymentLink", self._client._request("DELETE", f"/v1/payment-links/{_p(id)}", response_wire='PaymentLink', options=options))
 
 
-class AuditEventsResource:
-    """``/v1/audit-events`` and related operations."""
-
-    def __init__(self, client: Payrudder) -> None:
-        self._client = client
-
-    def list_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAuditEventsResponse:
-        """The audit log of the tenant, newest first.
-
-        ``GET /v1/audit-events``
-        """
-        return cast("m.ListAuditEventsResponse", self._client._request("GET", "/v1/audit-events", query={"action": action, "actor": actor, "target_type": target_type, "target_id": target_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, options=options))
-
-    def iter_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.AuditEvent]:
-        """Every item of ``list_audit_events``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = self.list_audit_events(action=action, actor=actor, target_type=target_type, target_id=target_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
-            yield from page.get("events", [])
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    def export_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, options: RequestOptions | None = None) -> str:
-        """The audit log as CSV (the newest 5000 entries of the filter).
-
-        ``GET /v1/audit-events/export``
-        """
-        return cast("str", self._client._request("GET", "/v1/audit-events/export", query={"action": action, "actor": actor, "target_type": target_type, "target_id": target_id, "from": from_, "to": to}, returns="text", options=options))
-
-
 class PaymentsResource:
     """``/v1/payments`` and related operations."""
 
@@ -2294,133 +1789,614 @@ class PaymentsResource:
         return cast("m.Payment", self._client._request("GET", f"/v1/payments/{_p(id)}", response_wire='Payment', options=options))
 
 
-class DisputesResource:
-    """``/v1/disputes`` and related operations."""
+class PlanCategoriesResource:
+    """``/v1/plan-categories`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_disputes(self, *, invoice_id: str | None = None, outcome: Literal["open", "won", "lost"] | None = None, limit: int | None = None, options: RequestOptions | None = None) -> m.ListDisputesResponse:
-        """The cases customers opened with their banks about a payment, newest first.
+    def set_plan_categories(self, body: m.PlanCategories, *, options: RequestOptions | None = None) -> m.PlanCategories:
+        """Replace the categories plans are listed under.
 
-        ``GET /v1/disputes``
+        ``PUT /v1/plan-categories``
         """
-        return cast("m.ListDisputesResponse", self._client._request("GET", "/v1/disputes", query={"invoice_id": invoice_id, "outcome": outcome, "limit": limit}, response_wire='ListDisputesResponse', options=options))
-
-    def list_dispute_history(self, id: str, *, options: RequestOptions | None = None) -> m.ListDisputeEventsResponse:
-        """The notes and marks you made on a dispute, newest first.
-
-        ``GET /v1/disputes/{id}/history``
-        """
-        return cast("m.ListDisputeEventsResponse", self._client._request("GET", f"/v1/disputes/{_p(id)}/history", options=options))
-
-    def add_dispute_note(self, id: str, body: m.AddDisputeNoteRequest, *, options: RequestOptions | None = None) -> m.DisputeEvent:
-        """Write a note on a dispute.
-
-        ``POST /v1/disputes/{id}/notes``
-        """
-        return cast("m.DisputeEvent", self._client._request("POST", f"/v1/disputes/{_p(id)}/notes", body=body, options=options))
-
-    def set_dispute_handled(self, id: str, body: m.SetDisputeHandledRequest, *, options: RequestOptions | None = None) -> m.Dispute:
-        """Mark a dispute as handled in Payrudder, or lift the mark.
-
-        ``PUT /v1/disputes/{id}/handled``
-        """
-        return cast("m.Dispute", self._client._request("PUT", f"/v1/disputes/{_p(id)}/handled", body=body, response_wire='Dispute', options=options))
+        return cast("m.PlanCategories", self._client._request("PUT", "/v1/plan-categories", body=body, options=options))
 
 
-class AssetsResource:
-    """``/v1/assets`` and related operations."""
+class PlansResource:
+    """``/v1/plans`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def create_upload_session(self, body: m.CreateUploadSessionRequest, *, options: RequestOptions | None = None) -> m.UploadSession:
-        """Open a direct multipart upload session for up to 50 files.
+    def list_plans(self, *, options: RequestOptions | None = None) -> m.ListPlansResponse:
+        """List plans.
 
-        ``POST /v1/assets/uploads``
+        ``GET /v1/plans``
         """
-        return cast("m.UploadSession", self._client._request("POST", "/v1/assets/uploads", body=body, response_wire='UploadSession', options=options))
+        return cast("m.ListPlansResponse", self._client._request("GET", "/v1/plans", options=options))
 
-    def abort_upload_session(self, session: str, *, options: RequestOptions | None = None) -> m.UploadSession:
-        """Abort a session and every unfinished file in it.
+    def create_plan(self, body: m.CreatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
+        """Create a plan.
 
-        ``DELETE /v1/assets/uploads/{session}``
+        ``POST /v1/plans``
         """
-        return cast("m.UploadSession", self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}", response_wire='UploadSession', options=options))
+        return cast("m.Plan", self._client._request("POST", "/v1/plans", body=body, options=options))
 
-    def get_upload_file(self, session: str, asset: str, *, options: RequestOptions | None = None) -> m.UploadFile:
-        """State of one file, including the parts S3 already holds (to resume an interrupted upload).
+    def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
+        """Change a plan's code, hide or list it, make it internal, or name it in other languages.
 
-        ``GET /v1/assets/uploads/{session}/files/{asset}``
+        ``PATCH /v1/plans/{code}``
         """
-        return cast("m.UploadFile", self._client._request("GET", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadFile', options=options))
+        return cast("m.Plan", self._client._request("PATCH", f"/v1/plans/{_p(code)}", body=body, options=options))
 
-    def abort_upload_file(self, session: str, asset: str, *, options: RequestOptions | None = None) -> m.UploadSession:
-        """Abort one file of a session.
+    def schedule_price_change(self, code: str, body: m.SchedulePriceChangeRequest, *, options: RequestOptions | None = None) -> m.SchedulePriceChangeResponse:
+        """Move every subscription on one plan version to another at its next renewal, and tell the customers.
 
-        ``DELETE /v1/assets/uploads/{session}/files/{asset}``
+        ``POST /v1/plans/{code}/price-changes``
         """
-        return cast("m.UploadSession", self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadSession', options=options))
+        return cast("m.SchedulePriceChangeResponse", self._client._request("POST", f"/v1/plans/{_p(code)}/price-changes", body=body, options=options))
 
-    def presign_parts(self, session: str, asset: str, *, from_: int | None = None, count: int | None = None, options: RequestOptions | None = None) -> m.PresignPartsResponse:
-        """More (or refreshed) presigned part URLs of a file.
+    def publish_plan_version(self, code: str, body: m.PublishPlanVersionRequest, *, options: RequestOptions | None = None) -> m.PlanVersion:
+        """Publish the next immutable plan version.
 
-        ``POST /v1/assets/uploads/{session}/files/{asset}/parts``
+        ``POST /v1/plans/{code}/versions``
         """
-        return cast("m.PresignPartsResponse", self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/parts", query={"from": from_, "count": count}, options=options))
+        return cast("m.PlanVersion", self._client._request("POST", f"/v1/plans/{_p(code)}/versions", body=body, body_wire='PublishPlanVersionRequest', response_wire='PlanVersion', options=options))
 
-    def complete_upload_file(self, session: str, asset: str, body: m.CompleteUploadFileRequest, *, options: RequestOptions | None = None) -> m.Asset:
-        """Verify the uploaded parts, assemble the object and make the asset READY.
+    def get_plan_version(self, code: str, version: str, *, options: RequestOptions | None = None) -> m.PlanVersion:
+        """Get a plan version (a number or "latest").
 
-        ``POST /v1/assets/uploads/{session}/files/{asset}/complete``
+        ``GET /v1/plans/{code}/versions/{version}``
         """
-        return cast("m.Asset", self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/complete", body=body, response_wire='Asset', options=options))
+        return cast("m.PlanVersion", self._client._request("GET", f"/v1/plans/{_p(code)}/versions/{_p(version)}", response_wire='PlanVersion', options=options))
 
-    def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
-        """List READY assets.
 
-        ``GET /v1/assets``
+class PriceChangesResource:
+    """``/v1/price-changes`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_price_changes(self, *, plan_code: str | None = None, options: RequestOptions | None = None) -> m.ListPriceChangesResponse:
+        """The price changes made, newest first.
+
+        ``GET /v1/price-changes``
         """
-        return cast("m.ListAssetsResponse", self._client._request("GET", "/v1/assets", query={"purpose": purpose, "page_size": page_size, "page_token": page_token}, response_wire='ListAssetsResponse', options=options))
+        return cast("m.ListPriceChangesResponse", self._client._request("GET", "/v1/price-changes", query={"plan_code": plan_code}, options=options))
 
-    def iter_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Asset]:
-        """Every item of ``list_assets``, following ``next_page_token`` until the last page."""
+    def get_price_change(self, id: str, *, state: Literal["scheduled", "applied", "withdrawn", "skipped"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.GetPriceChangeResponse:
+        """One price change with its subscriptions and what became of each.
+
+        ``GET /v1/price-changes/{id}``
+        """
+        return cast("m.GetPriceChangeResponse", self._client._request("GET", f"/v1/price-changes/{_p(id)}", query={"state": state, "page_size": page_size, "page_token": page_token}, options=options))
+
+    def iter_get_price_change(self, id: str, *, state: Literal["scheduled", "applied", "withdrawn", "skipped"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.PriceChangeItem]:
+        """Every item of ``get_price_change``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_assets(purpose=purpose, page_size=page_size, options=options, page_token=token)
-            yield from page.get("assets", [])
+            page = self.get_price_change(id, state=state, page_size=page_size, options=options, page_token=token)
+            yield from page.get("items", [])
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    def upload_assets(self, files: Sequence[FileUpload], *, metadata: Mapping[str, Any] | None = None, options: RequestOptions | None = None) -> m.UploadAssetsResponse:
-        """Upload up to 20 small files in one multipart/form-data request.
+    def retry_price_change(self, id: str, *, options: RequestOptions | None = None) -> m.SchedulePriceChangeResponse:
+        """Try the skipped subscriptions of a price change again.
 
-        ``POST /v1/assets``
+        ``POST /v1/price-changes/{id}/retry``
         """
-        return cast("m.UploadAssetsResponse", self._client._request("POST", "/v1/assets", files=files, form=metadata, response_wire='UploadAssetsResponse', options=options))
+        return cast("m.SchedulePriceChangeResponse", self._client._request("POST", f"/v1/price-changes/{_p(id)}/retry", options=options))
 
-    def get_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
-        """One asset.
+    def withdraw_price_change(self, id: str, *, options: RequestOptions | None = None) -> m.WithdrawPriceChangeResponse:
+        """Cancel every change of a price change that is still waiting.
 
-        ``GET /v1/assets/{id}``
+        ``POST /v1/price-changes/{id}/withdraw``
         """
-        return cast("m.Asset", self._client._request("GET", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
+        return cast("m.WithdrawPriceChangeResponse", self._client._request("POST", f"/v1/price-changes/{_p(id)}/withdraw", options=options))
 
-    def delete_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
-        """Delete a READY asset (its bytes leave the storage quota).
 
-        ``DELETE /v1/assets/{id}``
+class PromotionCodesResource:
+    """``/v1/promotion-codes`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_promotion_codes(self, *, coupon: str | None = None, state: Literal["active", "inactive"] | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListPromotionCodesResponse:
+        """Promotion codes, newest first.
+
+        ``GET /v1/promotion-codes``
         """
-        return cast("m.Asset", self._client._request("DELETE", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
+        return cast("m.ListPromotionCodesResponse", self._client._request("GET", "/v1/promotion-codes", query={"coupon": coupon, "state": state, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListPromotionCodesResponse', options=options))
 
-    def download_asset(self, id: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
-        """A presigned link (5 minutes) that downloads the file as an attachment.
+    def iter_promotion_codes(self, *, coupon: str | None = None, state: Literal["active", "inactive"] | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.PromotionCode]:
+        """Every item of ``list_promotion_codes``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_promotion_codes(coupon=coupon, state=state, search=search, page_size=page_size, options=options, page_token=token)
+            yield from page.get("codes", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
 
-        ``GET /v1/assets/{id}/download``
+    def deactivate_promotion_code(self, code: str, *, options: RequestOptions | None = None) -> m.PromotionCode:
+        """Stop new redemptions of one code (the coupon and its other codes keep working).
+
+        ``DELETE /v1/promotion-codes/{code}``
         """
-        return cast("m.SignedUrl", self._client._request("GET", f"/v1/assets/{_p(id)}/download", options=options))
+        return cast("m.PromotionCode", self._client._request("DELETE", f"/v1/promotion-codes/{_p(code)}", response_wire='PromotionCode', options=options))
+
+
+class PromotionsResource:
+    """``/v1/promotions`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def quote_promotion(self, body: m.PromotionQuoteRequest, *, options: RequestOptions | None = None) -> m.PromotionQuote:
+        """What a code would take off a purchase (claims nothing).
+
+        ``POST /v1/promotions/quote``
+        """
+        return cast("m.PromotionQuote", self._client._request("POST", "/v1/promotions/quote", body=body, body_wire='PromotionQuoteRequest', response_wire='PromotionQuote', options=options))
+
+
+class RejectedEventsResource:
+    """``/v1/rejected-events`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_rejected_events(self, *, error_code: str | None = None, meter: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListRejectedEventsResponse:
+        """Events refused by POST /v1/events, newest first.
+
+        ``GET /v1/rejected-events``
+        """
+        return cast("m.ListRejectedEventsResponse", self._client._request("GET", "/v1/rejected-events", query={"error_code": error_code, "meter": meter, "page_size": page_size, "page_token": page_token}, options=options))
+
+    def iter_rejected_events(self, *, error_code: str | None = None, meter: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.RejectedEvent]:
+        """Every item of ``list_rejected_events``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_rejected_events(error_code=error_code, meter=meter, page_size=page_size, options=options, page_token=token)
+            yield from page.get("events", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def get_rejected_event_summary(self, *, options: RequestOptions | None = None) -> m.RejectedEventSummary:
+        """Rejected events of the last 24 hours, by error code and by hour.
+
+        ``GET /v1/rejected-events/summary``
+        """
+        return cast("m.RejectedEventSummary", self._client._request("GET", "/v1/rejected-events/summary", options=options))
+
+
+class ReportsResource:
+    """``/v1/reports`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def get_collection_report(self, *, from_: str | None = None, to: str | None = None, options: RequestOptions | None = None) -> m.GetCollectionReportResponse:
+        """What came in and what is still owed, month by month.
+
+        ``GET /v1/reports/collections``
+        """
+        return cast("m.GetCollectionReportResponse", self._client._request("GET", "/v1/reports/collections", query={"from": from_, "to": to}, response_wire='GetCollectionReportResponse', options=options))
+
+    def get_dunning_report(self, *, limit: int | None = None, options: RequestOptions | None = None) -> m.GetDunningReportResponse:
+        """Invoices whose payment has not gone through (declined and retrying, outcome unknown, given up).
+
+        ``GET /v1/reports/dunning``
+        """
+        return cast("m.GetDunningReportResponse", self._client._request("GET", "/v1/reports/dunning", query={"limit": limit}, response_wire='GetDunningReportResponse', options=options))
+
+    def get_revenue_report(self, *, from_: str | None = None, to: str | None = None, group_by: str | None = None, options: RequestOptions | None = None) -> m.GetRevenueReportResponse:
+        """Invoices summed by period, payment provider, customer country and currency (currencies are never added together).
+
+        ``GET /v1/reports/revenue``
+        """
+        return cast("m.GetRevenueReportResponse", self._client._request("GET", "/v1/reports/revenue", query={"from": from_, "to": to, "group_by": group_by}, response_wire='GetRevenueReportResponse', options=options))
+
+    def get_subscription_report(self, *, month: str | None = None, group_by: str | None = None, options: RequestOptions | None = None) -> m.GetSubscriptionReportResponse:
+        """Subscriptions and monthly recurring revenue at the end of a month, with the new and the churned, by provider, country and currency.
+
+        ``GET /v1/reports/subscriptions``
+        """
+        return cast("m.GetSubscriptionReportResponse", self._client._request("GET", "/v1/reports/subscriptions", query={"month": month, "group_by": group_by}, response_wire='GetSubscriptionReportResponse', options=options))
+
+
+class RoutingRulesResource:
+    """``/v1/routing-rules`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def get_routing_rules(self, *, options: RequestOptions | None = None) -> m.RoutingRules:
+        """The ordered rules that choose a new subscription's payment provider from the customer's country and the subscription's currency.
+
+        ``GET /v1/routing-rules``
+        """
+        return cast("m.RoutingRules", self._client._request("GET", "/v1/routing-rules", options=options))
+
+    def set_routing_rules(self, body: m.RoutingRulesInput, *, options: RequestOptions | None = None) -> m.RoutingRules:
+        """Replace the rules (first match wins; a rule with neither country nor currency is the catch-all and must be last). Existing subscriptions keep their provider.
+
+        ``PUT /v1/routing-rules``
+        """
+        return cast("m.RoutingRules", self._client._request("PUT", "/v1/routing-rules", body=body, options=options))
+
+    def preview_routing(self, body: m.PreviewRoutingRequest, *, options: RequestOptions | None = None) -> m.PreviewRoutingResponse:
+        """Where a customer in a country paying in a currency would go, without creating anything.
+
+        ``POST /v1/routing-rules/preview``
+        """
+        return cast("m.PreviewRoutingResponse", self._client._request("POST", "/v1/routing-rules/preview", body=body, options=options))
+
+
+class SandboxResource:
+    """``/v1/sandbox`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def sandbox_close_period(self, body: m.SandboxClosePeriodRequest | None = None, *, options: RequestOptions | None = None) -> m.BillingRun:
+        """Sandbox only - close a period now and run the real billing flow.
+
+        ``POST /v1/sandbox/close-period``
+        """
+        return cast("m.BillingRun", self._client._request("POST", "/v1/sandbox/close-period", body=body, options=options))
+
+    def set_payment_scenario(self, external_id: str, body: m.SetPaymentScenarioRequest, *, options: RequestOptions | None = None) -> m.Customer:
+        """Sandbox only - choose the mock payment outcome for a customer.
+
+        ``POST /v1/sandbox/customers/{external_id}/payment-scenario``
+        """
+        return cast("m.Customer", self._client._request("POST", f"/v1/sandbox/customers/{_p(external_id)}/payment-scenario", body=body, options=options))
+
+    def sandbox_simulate_invoice(self, id: str, body: m.SandboxSimulateInvoiceRequest, *, options: RequestOptions | None = None) -> m.SandboxSimulateInvoiceResponse:
+        """Run an invoice's payment again under a scenario.
+
+        ``POST /v1/sandbox/invoices/{id}/simulate``
+        """
+        return cast("m.SandboxSimulateInvoiceResponse", self._client._request("POST", f"/v1/sandbox/invoices/{_p(id)}/simulate", body=body, options=options))
+
+    def sandbox_scenarios(self, *, options: RequestOptions | None = None) -> m.SandboxScenariosResponse:
+        """The payment scenarios of a sandbox customer.
+
+        ``GET /v1/sandbox/scenarios``
+        """
+        return cast("m.SandboxScenariosResponse", self._client._request("GET", "/v1/sandbox/scenarios", options=options))
+
+
+class StoreResource:
+    """``/v1/store`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def get_store(self, *, options: RequestOptions | None = None) -> m.StoreSettings:
+        """The hosted store's settings.
+
+        ``GET /v1/store``
+        """
+        return cast("m.StoreSettings", self._client._request("GET", "/v1/store", response_wire='StoreSettings', options=options))
+
+    def update_store(self, body: m.StoreSettings, *, options: RequestOptions | None = None) -> m.StoreSettings:
+        """Replace the hosted store's settings.
+
+        ``PUT /v1/store``
+        """
+        return cast("m.StoreSettings", self._client._request("PUT", "/v1/store", body=body, body_wire='StoreSettings', response_wire='StoreSettings', options=options))
+
+    def get_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomainState:
+        """The seller's own domain for the store.
+
+        ``GET /v1/store/domain``
+        """
+        return cast("m.StoreDomainState", self._client._request("GET", "/v1/store/domain", options=options))
+
+    def set_store_domain(self, body: m.SetStoreDomainRequest, *, options: RequestOptions | None = None) -> m.StoreDomain:
+        """Show the store at a domain.
+
+        ``PUT /v1/store/domain``
+        """
+        return cast("m.StoreDomain", self._client._request("PUT", "/v1/store/domain", body=body, options=options))
+
+    def remove_store_domain(self, *, options: RequestOptions | None = None) -> None:
+        """Stop showing the store at its domain.
+
+        ``DELETE /v1/store/domain``
+        """
+        self._client._request("DELETE", "/v1/store/domain", returns="none", options=options)
+
+    def check_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomain:
+        """Look at the domain's DNS records now.
+
+        ``POST /v1/store/domain/check``
+        """
+        return cast("m.StoreDomain", self._client._request("POST", "/v1/store/domain/check", options=options))
+
+    def get_store_look(self, *, options: RequestOptions | None = None) -> m.StoreLook:
+        """How the store looks.
+
+        ``GET /v1/store/look``
+        """
+        return cast("m.StoreLook", self._client._request("GET", "/v1/store/look", options=options))
+
+    def update_store_look(self, body: m.StoreLook, *, options: RequestOptions | None = None) -> m.StoreLook:
+        """Replace how the store looks.
+
+        ``PUT /v1/store/look``
+        """
+        return cast("m.StoreLook", self._client._request("PUT", "/v1/store/look", body=body, options=options))
+
+    def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+        """The orders of the store.
+
+        ``GET /v1/store/orders``
+        """
+        return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer, "search": search}, response_wire='StoreOrderList', options=options))
+
+    def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
+        """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_store_orders(status=status, page_size=page_size, customer=customer, search=search, options=options, page_token=token)
+            yield from page.get("orders", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def create_store_order(self, body: m.StoreOrderInput, *, options: RequestOptions | None = None) -> m.StoreOrderCreated:
+        """Make an order for a customer.
+
+        ``POST /v1/store/orders``
+        """
+        return cast("m.StoreOrderCreated", self._client._request("POST", "/v1/store/orders", body=body, response_wire='StoreOrderCreated', options=options))
+
+    def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """One order, with its items, buyer, delivery address, returns and history.
+
+        ``GET /v1/store/orders/{id}``
+        """
+        return cast("m.StoreOrder", self._client._request("GET", f"/v1/store/orders/{_p(id)}", response_wire='StoreOrder', options=options))
+
+    def cancel_store_order(self, id: str, body: m.CancelStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Cancel an order that was not sent.
+
+        ``POST /v1/store/orders/{id}/cancel``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", body=body, response_wire='StoreOrder', options=options))
+
+    def deliver_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A sent order arrived.
+
+        ``POST /v1/store/orders/{id}/deliver``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/deliver", response_wire='StoreOrder', options=options))
+
+    def prepare_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A paid order is being prepared.
+
+        ``POST /v1/store/orders/{id}/prepare``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/prepare", response_wire='StoreOrder', options=options))
+
+    def create_store_return(self, id: str, body: m.CreateStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Record a return agreed with the buyer.
+
+        ``POST /v1/store/orders/{id}/return``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return", body=body, body_wire='CreateStoreReturnRequest', response_wire='StoreOrder', options=options))
+
+    def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Accept or refuse the return a buyer asked for.
+
+        ``POST /v1/store/orders/{id}/return/answer``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/answer", body=body, response_wire='StoreOrder', options=options))
+
+    def receive_store_return(self, id: str, body: m.ReceiveStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """The goods of the accepted return are back.
+
+        ``POST /v1/store/orders/{id}/return/receive``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/receive", body=body, body_wire='ReceiveStoreReturnRequest', response_wire='StoreOrder', options=options))
+
+    def ship_store_order(self, id: str, body: m.ShipStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A paid order was sent.
+
+        ``POST /v1/store/orders/{id}/ship``
+        """
+        return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/ship", body=body, response_wire='StoreOrder', options=options))
+
+    def list_store_products(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.StoreProductList:
+        """The store's products.
+
+        ``GET /v1/store/products``
+        """
+        return cast("m.StoreProductList", self._client._request("GET", "/v1/store/products", query={"active": active}, response_wire='StoreProductList', options=options))
+
+    def create_store_product(self, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """Add a product to the store.
+
+        ``POST /v1/store/products``
+        """
+        return cast("m.StoreProduct", self._client._request("POST", "/v1/store/products", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
+
+    def get_store_product(self, id: str, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """One product of the store.
+
+        ``GET /v1/store/products/{id}``
+        """
+        return cast("m.StoreProduct", self._client._request("GET", f"/v1/store/products/{_p(id)}", response_wire='StoreProduct', options=options))
+
+    def update_store_product(self, id: str, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """Replace a product.
+
+        ``PUT /v1/store/products/{id}``
+        """
+        return cast("m.StoreProduct", self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
+
+
+class SubscriptionsResource:
+    """``/v1/subscriptions`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
+        """Subscriptions, newest first (or searched, narrowed and sorted).
+
+        ``GET /v1/subscriptions``
+        """
+        return cast("m.ListSubscriptionsResponse", self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced}, response_wire='ListSubscriptionsResponse', options=options))
+
+    def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> Iterator[m.Subscription]:
+        """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, options=options, page_token=token)
+            yield from page.get("subscriptions", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    def create_subscription(self, body: m.CreateSubscriptionRequest, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Subscribe a customer to a plan version (at most one overlapping subscription per customer).
+
+        ``POST /v1/subscriptions``
+        """
+        return cast("m.Subscription", self._client._request("POST", "/v1/subscriptions", body=body, response_wire='Subscription', options=options))
+
+    def get_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """One subscription with its state.
+
+        ``GET /v1/subscriptions/{id}``
+        """
+        return cast("m.Subscription", self._client._request("GET", f"/v1/subscriptions/{_p(id)}", response_wire='Subscription', options=options))
+
+    def cancel_subscription(self, id: str, *, end_time: str | datetime | None = None, credit_unused: bool | None = None, options: RequestOptions | None = None) -> m.CancelSubscriptionResponse:
+        """End a subscription (now, or at end_time).
+
+        ``DELETE /v1/subscriptions/{id}``
+        """
+        return cast("m.CancelSubscriptionResponse", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}", query={"end_time": end_time, "credit_unused": credit_unused}, response_wire='CancelSubscriptionResponse', options=options))
+
+    def set_subscription_addon(self, id: str, body: m.SetSubscriptionAddonRequest, *, options: RequestOptions | None = None) -> m.SetSubscriptionAddonResponse:
+        """Buy an add-on for a subscription, change how many it has, or remove it.
+
+        ``POST /v1/subscriptions/{id}/addons``
+        """
+        return cast("m.SetSubscriptionAddonResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/addons", body=body, response_wire='SetSubscriptionAddonResponse', options=options))
+
+    def schedule_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """End the subscription at the end of its current billing period.
+
+        ``POST /v1/subscriptions/{id}/cancel-at-period-end``
+        """
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
+
+    def withdraw_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Withdraw a scheduled cancellation.
+
+        ``DELETE /v1/subscriptions/{id}/cancel-at-period-end``
+        """
+        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
+
+    def change_subscription(self, id: str, body: m.ChangeRequest, *, options: RequestOptions | None = None) -> m.ChangeSubscriptionResponse:
+        """Move a subscription to another plan version and/or interval, now or at the end of the paid period.
+
+        ``POST /v1/subscriptions/{id}/change``
+        """
+        return cast("m.ChangeSubscriptionResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change", body=body, response_wire='ChangeSubscriptionResponse', options=options))
+
+    def change_plan(self, id: str, body: m.ChangePlanRequest, *, options: RequestOptions | None = None) -> m.ChangePlanResponse:
+        """Move the subscription to another plan version now, prorating the fixed fee.
+
+        ``POST /v1/subscriptions/{id}/change-plan``
+        """
+        return cast("m.ChangePlanResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-plan", body=body, response_wire='ChangePlanResponse', options=options))
+
+    def preview_subscription_change(self, id: str, body: m.ChangeRequest, *, options: RequestOptions | None = None) -> m.ChangeQuote:
+        """What a change of plan or interval would cost, without making it.
+
+        ``POST /v1/subscriptions/{id}/change-preview``
+        """
+        return cast("m.ChangeQuote", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-preview", body=body, response_wire='ChangeQuote', options=options))
+
+    def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.CreateSubscriptionCheckoutResponse:
+        """The page where the customer starts a subscription a payment provider renews (Paddle).
+
+        ``POST /v1/subscriptions/{id}/checkout``
+        """
+        return cast("m.CreateSubscriptionCheckoutResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/checkout", options=options))
+
+    def apply_coupon(self, id: str, body: m.ApplyCouponRequest, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Redeem a coupon on a subscription that has none.
+
+        ``POST /v1/subscriptions/{id}/coupon``
+        """
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/coupon", body=body, response_wire='Subscription', options=options))
+
+    def remove_coupon(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Take the coupon off a subscription (the redemption is not given back).
+
+        ``DELETE /v1/subscriptions/{id}/coupon``
+        """
+        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/coupon", response_wire='Subscription', options=options))
+
+    def end_trial(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """End a running trial now.
+
+        ``POST /v1/subscriptions/{id}/end-trial``
+        """
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/end-trial", response_wire='Subscription', options=options))
+
+    def pause_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Stop the fixed fee until the subscription is resumed (usage is still billed).
+
+        ``POST /v1/subscriptions/{id}/pause``
+        """
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/pause", response_wire='Subscription', options=options))
+
+    def resume_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Resume a paused subscription.
+
+        ``POST /v1/subscriptions/{id}/resume``
+        """
+        return cast("m.Subscription", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/resume", response_wire='Subscription', options=options))
+
+    def cancel_scheduled_change(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Withdraw the change waiting for the end of the period.
+
+        ``DELETE /v1/subscriptions/{id}/scheduled-change``
+        """
+        return cast("m.Subscription", self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/scheduled-change", response_wire='Subscription', options=options))
+
+
+class TaxRatesResource:
+    """``/v1/tax-rates`` and related operations."""
+
+    def __init__(self, client: Payrudder) -> None:
+        self._client = client
+
+    def get_tax_rates(self, *, options: RequestOptions | None = None) -> m.TaxRates:
+        """The tax Payrudder adds to the invoices it raises, by customer country.
+
+        ``GET /v1/tax-rates``
+        """
+        return cast("m.TaxRates", self._client._request("GET", "/v1/tax-rates", options=options))
+
+    def set_tax_rates(self, body: m.TaxRatesInput, *, options: RequestOptions | None = None) -> m.TaxRates:
+        """Replace the tax rates.
+
+        ``PUT /v1/tax-rates``
+        """
+        return cast("m.TaxRates", self._client._request("PUT", "/v1/tax-rates", body=body, options=options))
 
 
 class TenantResource:
@@ -2444,656 +2420,540 @@ class TenantResource:
         return cast("m.ClearInvoiceLogoResponse", self._client._request("DELETE", "/v1/tenant/invoice-logo", options=options))
 
 
-class AnalyticsResource:
-    """``/v1/analytics`` and related operations."""
+class WebhookDeliveriesResource:
+    """``/v1/webhook-deliveries`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def get_analytics_usage(self, *, meter: str, from_: str | datetime, to: str | datetime, granularity: Literal["hour", "day"] | None = None, customer: str | None = None, exact: bool | None = None, options: RequestOptions | None = None) -> m.GetAnalyticsUsageResponse:
-        """Usage series of one meter (estimates; invoices come from billing).
+    def list_webhook_deliveries(self, *, endpoint_id: str | None = None, state: Literal["pending", "delivered", "failed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListWebhookDeliveriesResponse:
+        """Deliveries, newest first, with how each attempt went.
 
-        ``GET /v1/analytics/usage``
+        ``GET /v1/webhook-deliveries``
         """
-        return cast("m.GetAnalyticsUsageResponse", self._client._request("GET", "/v1/analytics/usage", query={"meter": meter, "from": from_, "to": to, "granularity": granularity, "customer": customer, "exact": exact}, response_wire='GetAnalyticsUsageResponse', options=options))
+        return cast("m.ListWebhookDeliveriesResponse", self._client._request("GET", "/v1/webhook-deliveries", query={"endpoint_id": endpoint_id, "state": state, "page_size": page_size, "page_token": page_token}, options=options))
 
-    def get_top_customers(self, *, meter: str, period: str, limit: int | None = None, options: RequestOptions | None = None) -> m.GetTopCustomersResponse:
-        """Customers ranked by usage of a meter in a billing period (deduplicated).
+    def iter_webhook_deliveries(self, *, endpoint_id: str | None = None, state: Literal["pending", "delivered", "failed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.WebhookDelivery]:
+        """Every item of ``list_webhook_deliveries``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = self.list_webhook_deliveries(endpoint_id=endpoint_id, state=state, page_size=page_size, options=options, page_token=token)
+            yield from page.get("deliveries", [])
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
 
-        ``GET /v1/analytics/top-customers``
+    def redeliver_webhook(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookDelivery:
+        """Send a delivery again from the start, whatever became of it.
+
+        ``POST /v1/webhook-deliveries/{id}/redeliver``
         """
-        return cast("m.GetTopCustomersResponse", self._client._request("GET", "/v1/analytics/top-customers", query={"meter": meter, "period": period, "limit": limit}, response_wire='GetTopCustomersResponse', options=options))
+        return cast("m.WebhookDelivery", self._client._request("POST", f"/v1/webhook-deliveries/{_p(id)}/redeliver", options=options))
 
 
-class SandboxResource:
-    """``/v1/sandbox`` and related operations."""
+class WebhookEndpointsResource:
+    """``/v1/webhook-endpoints`` and related operations."""
 
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def sandbox_close_period(self, body: m.SandboxClosePeriodRequest | None = None, *, options: RequestOptions | None = None) -> m.BillingRun:
-        """Sandbox only - close a period now and run the real billing flow.
+    def list_webhook_endpoints(self, *, options: RequestOptions | None = None) -> m.ListWebhookEndpointsResponse:
+        """The tenant's webhook endpoints.
 
-        ``POST /v1/sandbox/close-period``
+        ``GET /v1/webhook-endpoints``
         """
-        return cast("m.BillingRun", self._client._request("POST", "/v1/sandbox/close-period", body=body, options=options))
+        return cast("m.ListWebhookEndpointsResponse", self._client._request("GET", "/v1/webhook-endpoints", options=options))
 
-    def set_payment_scenario(self, external_id: str, body: m.SetPaymentScenarioRequest, *, options: RequestOptions | None = None) -> m.Customer:
-        """Sandbox only - choose the mock payment outcome for a customer.
+    def create_webhook_endpoint(self, body: m.CreateWebhookEndpointRequest, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
+        """Register an HTTPS endpoint that receives Payrudder's events.
 
-        ``POST /v1/sandbox/customers/{external_id}/payment-scenario``
+        ``POST /v1/webhook-endpoints``
         """
-        return cast("m.Customer", self._client._request("POST", f"/v1/sandbox/customers/{_p(external_id)}/payment-scenario", body=body, options=options))
+        return cast("m.WebhookEndpoint", self._client._request("POST", "/v1/webhook-endpoints", body=body, options=options))
 
-    def sandbox_scenarios(self, *, options: RequestOptions | None = None) -> m.SandboxScenariosResponse:
-        """The payment scenarios of a sandbox customer.
+    def update_webhook_endpoint(self, id: str, body: m.WebhookEndpointInput, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
+        """Replace an endpoint's url, description, event types and active flag.
 
-        ``GET /v1/sandbox/scenarios``
+        ``PUT /v1/webhook-endpoints/{id}``
         """
-        return cast("m.SandboxScenariosResponse", self._client._request("GET", "/v1/sandbox/scenarios", options=options))
+        return cast("m.WebhookEndpoint", self._client._request("PUT", f"/v1/webhook-endpoints/{_p(id)}", body=body, options=options))
 
-    def sandbox_simulate_invoice(self, id: str, body: m.SandboxSimulateInvoiceRequest, *, options: RequestOptions | None = None) -> m.SandboxSimulateInvoiceResponse:
-        """Run an invoice's payment again under a scenario.
+    def delete_webhook_endpoint(self, id: str, *, options: RequestOptions | None = None) -> None:
+        """Delete an endpoint and its delivery history.
 
-        ``POST /v1/sandbox/invoices/{id}/simulate``
+        ``DELETE /v1/webhook-endpoints/{id}``
         """
-        return cast("m.SandboxSimulateInvoiceResponse", self._client._request("POST", f"/v1/sandbox/invoices/{_p(id)}/simulate", body=body, options=options))
+        self._client._request("DELETE", f"/v1/webhook-endpoints/{_p(id)}", returns="none", options=options)
+
+    def rotate_webhook_secret(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
+        """Make a new signing secret (returned once); the old one keeps signing for 24 hours.
+
+        ``POST /v1/webhook-endpoints/{id}/rotate-secret``
+        """
+        return cast("m.WebhookEndpoint", self._client._request("POST", f"/v1/webhook-endpoints/{_p(id)}/rotate-secret", options=options))
+
+    def send_test_webhook(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookDelivery:
+        """Send a ping event to one endpoint.
+
+        ``POST /v1/webhook-endpoints/{id}/test``
+        """
+        return cast("m.WebhookDelivery", self._client._request("POST", f"/v1/webhook-endpoints/{_p(id)}/test", options=options))
 
 
 class Resources:
     """The resource namespaces of a client."""
 
-    events: EventsResource
-    rejected_events: RejectedEventsResource
-    customers: CustomersResource
+    addons: AddonsResource
+    affiliates: AffiliatesResource
+    analytics: AnalyticsResource
+    assets: AssetsResource
+    audit_events: AuditEventsResource
     blocklist: BlocklistResource
-    contracts: ContractsResource
+    campaigns: CampaignsResource
     contract_acceptances: ContractAcceptancesResource
     contract_withdrawals: ContractWithdrawalsResource
-    e_invoices: EInvoicesResource
-    meters: MetersResource
-    plans: PlansResource
-    plan_categories: PlanCategoriesResource
-    addons: AddonsResource
-    subscriptions: SubscriptionsResource
-    price_changes: PriceChangesResource
-    tax_rates: TaxRatesResource
-    dunning_settings: DunningSettingsResource
-    credit_packs: CreditPacksResource
-    debts: DebtsResource
-    store: StoreResource
-    offers: OffersResource
-    credit_holds: CreditHoldsResource
-    credits: CreditsResource
-    webhook_endpoints: WebhookEndpointsResource
-    webhook_deliveries: WebhookDeliveriesResource
-    coupons: CouponsResource
-    promotion_codes: PromotionCodesResource
-    campaigns: CampaignsResource
+    contracts: ContractsResource
     coupon_redemptions: CouponRedemptionsResource
-    promotions: PromotionsResource
-    affiliates: AffiliatesResource
-    reports: ReportsResource
-    routing_rules: RoutingRulesResource
-    mail_settings: MailSettingsResource
-    mail_suppressions: MailSuppressionsResource
+    coupons: CouponsResource
+    credit_holds: CreditHoldsResource
+    credit_notes: CreditNotesResource
+    credit_packs: CreditPacksResource
+    credits: CreditsResource
+    customers: CustomersResource
+    debts: DebtsResource
+    disputes: DisputesResource
+    dunning_settings: DunningSettingsResource
+    e_invoices: EInvoicesResource
+    events: EventsResource
+    invoices: InvoicesResource
     mail_messages: MailMessagesResource
     mail_previews: MailPreviewsResource
-    invoices: InvoicesResource
-    credit_notes: CreditNotesResource
+    mail_settings: MailSettingsResource
+    mail_suppressions: MailSuppressionsResource
+    meters: MetersResource
+    offers: OffersResource
     payment_links: PaymentLinksResource
-    audit_events: AuditEventsResource
     payments: PaymentsResource
-    disputes: DisputesResource
-    assets: AssetsResource
-    tenant: TenantResource
-    analytics: AnalyticsResource
+    plan_categories: PlanCategoriesResource
+    plans: PlansResource
+    price_changes: PriceChangesResource
+    promotion_codes: PromotionCodesResource
+    promotions: PromotionsResource
+    rejected_events: RejectedEventsResource
+    reports: ReportsResource
+    routing_rules: RoutingRulesResource
     sandbox: SandboxResource
+    store: StoreResource
+    subscriptions: SubscriptionsResource
+    tax_rates: TaxRatesResource
+    tenant: TenantResource
+    webhook_deliveries: WebhookDeliveriesResource
+    webhook_endpoints: WebhookEndpointsResource
 
     def _init_resources(self, client: Payrudder) -> None:
-        self.events = EventsResource(client)
-        self.rejected_events = RejectedEventsResource(client)
-        self.customers = CustomersResource(client)
+        self.addons = AddonsResource(client)
+        self.affiliates = AffiliatesResource(client)
+        self.analytics = AnalyticsResource(client)
+        self.assets = AssetsResource(client)
+        self.audit_events = AuditEventsResource(client)
         self.blocklist = BlocklistResource(client)
-        self.contracts = ContractsResource(client)
+        self.campaigns = CampaignsResource(client)
         self.contract_acceptances = ContractAcceptancesResource(client)
         self.contract_withdrawals = ContractWithdrawalsResource(client)
-        self.e_invoices = EInvoicesResource(client)
-        self.meters = MetersResource(client)
-        self.plans = PlansResource(client)
-        self.plan_categories = PlanCategoriesResource(client)
-        self.addons = AddonsResource(client)
-        self.subscriptions = SubscriptionsResource(client)
-        self.price_changes = PriceChangesResource(client)
-        self.tax_rates = TaxRatesResource(client)
-        self.dunning_settings = DunningSettingsResource(client)
-        self.credit_packs = CreditPacksResource(client)
-        self.debts = DebtsResource(client)
-        self.store = StoreResource(client)
-        self.offers = OffersResource(client)
-        self.credit_holds = CreditHoldsResource(client)
-        self.credits = CreditsResource(client)
-        self.webhook_endpoints = WebhookEndpointsResource(client)
-        self.webhook_deliveries = WebhookDeliveriesResource(client)
-        self.coupons = CouponsResource(client)
-        self.promotion_codes = PromotionCodesResource(client)
-        self.campaigns = CampaignsResource(client)
+        self.contracts = ContractsResource(client)
         self.coupon_redemptions = CouponRedemptionsResource(client)
-        self.promotions = PromotionsResource(client)
-        self.affiliates = AffiliatesResource(client)
-        self.reports = ReportsResource(client)
-        self.routing_rules = RoutingRulesResource(client)
-        self.mail_settings = MailSettingsResource(client)
-        self.mail_suppressions = MailSuppressionsResource(client)
+        self.coupons = CouponsResource(client)
+        self.credit_holds = CreditHoldsResource(client)
+        self.credit_notes = CreditNotesResource(client)
+        self.credit_packs = CreditPacksResource(client)
+        self.credits = CreditsResource(client)
+        self.customers = CustomersResource(client)
+        self.debts = DebtsResource(client)
+        self.disputes = DisputesResource(client)
+        self.dunning_settings = DunningSettingsResource(client)
+        self.e_invoices = EInvoicesResource(client)
+        self.events = EventsResource(client)
+        self.invoices = InvoicesResource(client)
         self.mail_messages = MailMessagesResource(client)
         self.mail_previews = MailPreviewsResource(client)
-        self.invoices = InvoicesResource(client)
-        self.credit_notes = CreditNotesResource(client)
+        self.mail_settings = MailSettingsResource(client)
+        self.mail_suppressions = MailSuppressionsResource(client)
+        self.meters = MetersResource(client)
+        self.offers = OffersResource(client)
         self.payment_links = PaymentLinksResource(client)
-        self.audit_events = AuditEventsResource(client)
         self.payments = PaymentsResource(client)
-        self.disputes = DisputesResource(client)
-        self.assets = AssetsResource(client)
-        self.tenant = TenantResource(client)
-        self.analytics = AnalyticsResource(client)
+        self.plan_categories = PlanCategoriesResource(client)
+        self.plans = PlansResource(client)
+        self.price_changes = PriceChangesResource(client)
+        self.promotion_codes = PromotionCodesResource(client)
+        self.promotions = PromotionsResource(client)
+        self.rejected_events = RejectedEventsResource(client)
+        self.reports = ReportsResource(client)
+        self.routing_rules = RoutingRulesResource(client)
         self.sandbox = SandboxResource(client)
+        self.store = StoreResource(client)
+        self.subscriptions = SubscriptionsResource(client)
+        self.tax_rates = TaxRatesResource(client)
+        self.tenant = TenantResource(client)
+        self.webhook_deliveries = WebhookDeliveriesResource(client)
+        self.webhook_endpoints = WebhookEndpointsResource(client)
 
 
-class AsyncEventsResource:
-    """``/v1/events`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def ingest_events(self, body: m.IngestEventsRequest, *, options: RequestOptions | None = None) -> m.IngestEventsResponse:
-        """Ingest usage events (1..500 per request, at most 1 MiB).
-
-        ``POST /v1/events``
-        """
-        return cast("m.IngestEventsResponse", await self._client._request("POST", "/v1/events", body=body, options=options))
-
-    async def ingest(self, events: Sequence[m.IncomingEvent], *, options: RequestOptions | None = None) -> list[m.EventResult]:
-        """Send any number of events: split into valid batches (1..500 events, under 1 MiB), fill a missing
-        ``idempotency_key`` once (so automatic retries of a batch are safe), and return one result per event in
-        input order. A rejected event is a result with ``status == "rejected"``, not an exception; a failed batch
-        raises the usual error."""
-        results: list[m.EventResult] = []
-        for batch in prepare_ingest_batches(events):
-            response = await self.ingest_events({"events": batch}, options=options)
-            results.extend(response.get("results", []))
-        return results
-
-    async def correct_events(self, body: m.CorrectEventsRequest, *, options: RequestOptions | None = None) -> m.IngestEventsResponse:
-        """Correct usage events (1..500 per request, at most 1 MiB).
-
-        ``POST /v1/events/corrections``
-        """
-        return cast("m.IngestEventsResponse", await self._client._request("POST", "/v1/events/corrections", body=body, options=options))
-
-
-class AsyncRejectedEventsResource:
-    """``/v1/rejected-events`` and related operations."""
+class AsyncAddonsResource:
+    """``/v1/addons`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_rejected_events(self, *, error_code: str | None = None, meter: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListRejectedEventsResponse:
-        """Events refused by POST /v1/events, newest first.
+    async def list_addons(self, *, options: RequestOptions | None = None) -> m.ListAddonsResponse:
+        """The add-ons sold beside the plans.
 
-        ``GET /v1/rejected-events``
+        ``GET /v1/addons``
         """
-        return cast("m.ListRejectedEventsResponse", await self._client._request("GET", "/v1/rejected-events", query={"error_code": error_code, "meter": meter, "page_size": page_size, "page_token": page_token}, options=options))
+        return cast("m.ListAddonsResponse", await self._client._request("GET", "/v1/addons", response_wire='ListAddonsResponse', options=options))
 
-    async def iter_rejected_events(self, *, error_code: str | None = None, meter: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.RejectedEvent]:
-        """Every item of ``list_rejected_events``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_rejected_events(error_code=error_code, meter=meter, page_size=page_size, options=options, page_token=token)
-            for item in page.get("events", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
+    async def put_addon(self, code: str, body: m.AddonInput, *, options: RequestOptions | None = None) -> m.Addon:
+        """Create an add-on, or replace it as a whole.
 
-    async def get_rejected_event_summary(self, *, options: RequestOptions | None = None) -> m.RejectedEventSummary:
-        """Rejected events of the last 24 hours, by error code and by hour.
-
-        ``GET /v1/rejected-events/summary``
+        ``PUT /v1/addons/{code}``
         """
-        return cast("m.RejectedEventSummary", await self._client._request("GET", "/v1/rejected-events/summary", options=options))
+        return cast("m.Addon", await self._client._request("PUT", f"/v1/addons/{_p(code)}", body=body, body_wire='AddonInput', response_wire='Addon', options=options))
 
 
-class AsyncCustomersResource:
-    """``/v1/customers`` and related operations."""
+class AsyncAffiliatesResource:
+    """``/v1/affiliates`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_customers(self, *, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListCustomersResponse:
-        """List customers (ordered by external_id, or searched, narrowed and sorted).
+    async def list_affiliates(self, *, status: Literal["pending", "active", "suspended"] | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliatesResponse:
+        """Partners, newest first.
 
-        ``GET /v1/customers``
+        ``GET /v1/affiliates``
         """
-        return cast("m.ListCustomersResponse", await self._client._request("GET", "/v1/customers", query={"page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "country": country, "currency": currency, "subscription": subscription, "created_from": created_from, "created_to": created_to}, options=options))
+        return cast("m.ListAffiliatesResponse", await self._client._request("GET", "/v1/affiliates", query={"status": status, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliatesResponse', options=options))
 
-    async def iter_customers(self, *, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Customer]:
-        """Every item of ``list_customers``, following ``next_page_token`` until the last page."""
+    async def iter_affiliates(self, *, status: Literal["pending", "active", "suspended"] | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Affiliate]:
+        """Every item of ``list_affiliates``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_customers(page_size=page_size, search=search, sort=sort, country=country, currency=currency, subscription=subscription, created_from=created_from, created_to=created_to, options=options, page_token=token)
-            for item in page.get("customers", []):
+            page = await self.list_affiliates(status=status, search=search, page_size=page_size, options=options, page_token=token)
+            for item in page.get("affiliates", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def create_customer(self, body: m.CreateCustomerRequest, *, options: RequestOptions | None = None) -> m.Customer:
-        """Create a customer.
+    async def create_affiliate(self, body: m.CreateAffiliateRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
+        """Add a partner.
 
-        ``POST /v1/customers``
+        ``POST /v1/affiliates``
         """
-        return cast("m.Customer", await self._client._request("POST", "/v1/customers", body=body, options=options))
+        return cast("m.Affiliate", await self._client._request("POST", "/v1/affiliates", body=body, response_wire='Affiliate', options=options))
 
-    async def get_customer(self, external_id: str, *, options: RequestOptions | None = None) -> m.Customer:
-        """Get a customer by external id.
+    async def get_affiliate_balances(self, *, affiliate_id: str | None = None, options: RequestOptions | None = None) -> m.GetAffiliateBalancesResponse:
+        """What each partner has, per currency.
 
-        ``GET /v1/customers/{external_id}``
+        ``GET /v1/affiliates/balances``
         """
-        return cast("m.Customer", await self._client._request("GET", f"/v1/customers/{_p(external_id)}", options=options))
+        return cast("m.GetAffiliateBalancesResponse", await self._client._request("GET", "/v1/affiliates/balances", query={"affiliate_id": affiliate_id}, response_wire='GetAffiliateBalancesResponse', options=options))
 
-    async def set_payment_method(self, external_id: str, body: m.SetPaymentMethodRequest, *, options: RequestOptions | None = None) -> m.Customer:
-        """Set the customer's PSP token (sandbox accepts only pm_sandbox_* tokens).
+    async def list_affiliate_commissions(self, *, affiliate_id: str | None = None, status: Literal["pending", "approved", "paid", "reversed"] | None = None, kind: Literal["commission", "reversal"] | None = None, invoice_id: str | None = None, payout_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateCommissionsResponse:
+        """Commissions and the reversal rows that net against them, newest first.
 
-        ``PUT /v1/customers/{external_id}/payment-method``
+        ``GET /v1/affiliates/commissions``
         """
-        return cast("m.Customer", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/payment-method", body=body, options=options))
+        return cast("m.ListAffiliateCommissionsResponse", await self._client._request("GET", "/v1/affiliates/commissions", query={"affiliate_id": affiliate_id, "status": status, "kind": kind, "invoice_id": invoice_id, "payout_id": payout_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliateCommissionsResponse', options=options))
 
-    async def create_payment_method_setup(self, external_id: str, body: m.CreatePaymentMethodSetupRequest, *, options: RequestOptions | None = None) -> m.PaymentMethodSetup:
-        """Make the link to the provider's page where the customer saves a card for later charges.
-
-        ``POST /v1/customers/{external_id}/payment-method-setup``
-        """
-        return cast("m.PaymentMethodSetup", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/payment-method-setup", body=body, options=options))
-
-    async def list_customer_cards(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerCards:
-        """The cards the payment provider holds for the customer.
-
-        ``GET /v1/customers/{external_id}/cards``
-        """
-        return cast("m.CustomerCards", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/cards", options=options))
-
-    async def delete_customer_card(self, external_id: str, token: str, *, options: RequestOptions | None = None) -> m.DeletedCustomerCard:
-        """Delete one of the customer's stored cards at the provider.
-
-        ``DELETE /v1/customers/{external_id}/cards/{token}``
-        """
-        return cast("m.DeletedCustomerCard", await self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/cards/{_p(token)}", options=options))
-
-    async def set_customer_address(self, external_id: str, body: m.AddressInput, *, options: RequestOptions | None = None) -> m.Customer:
-        """Replace the customer's billing address.
-
-        ``PUT /v1/customers/{external_id}/address``
-        """
-        return cast("m.Customer", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/address", body=body, options=options))
-
-    async def set_customer_contact(self, external_id: str, body: m.CustomerContact, *, options: RequestOptions | None = None) -> m.Customer:
-        """Replace the customer's name and e-mail address.
-
-        ``PUT /v1/customers/{external_id}/contact``
-        """
-        return cast("m.Customer", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/contact", body=body, options=options))
-
-    async def block_customer(self, external_id: str, body: m.BlockCustomerRequest | None = None, *, options: RequestOptions | None = None) -> m.Customer:
-        """Block a customer from new purchases.
-
-        ``POST /v1/customers/{external_id}/block``
-        """
-        return cast("m.Customer", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/block", body=body, options=options))
-
-    async def unblock_customer(self, external_id: str, *, options: RequestOptions | None = None) -> m.Customer:
-        """Lift a customer's block.
-
-        ``POST /v1/customers/{external_id}/unblock``
-        """
-        return cast("m.Customer", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/unblock", options=options))
-
-    async def list_customer_block_events(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerBlockEventsResponse:
-        """A customer's blocks and lifts, newest first.
-
-        ``GET /v1/customers/{external_id}/block-events``
-        """
-        return cast("m.ListCustomerBlockEventsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/block-events", options=options))
-
-    async def list_customer_block_appeals(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerBlockAppealsResponse:
-        """A blocked customer's appeals, newest first.
-
-        ``GET /v1/customers/{external_id}/appeals``
-        """
-        return cast("m.ListCustomerBlockAppealsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/appeals", options=options))
-
-    async def decide_customer_block_appeal(self, external_id: str, id: str, body: m.DecideCustomerBlockAppealRequest, *, options: RequestOptions | None = None) -> m.CustomerBlockAppeal:
-        """Accept or reject a blocked customer's appeal.
-
-        ``POST /v1/customers/{external_id}/appeals/{id}/decision``
-        """
-        return cast("m.CustomerBlockAppeal", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/appeals/{_p(id)}/decision", body=body, options=options))
-
-    async def set_customer_tax(self, external_id: str, body: m.CustomerTax, *, options: RequestOptions | None = None) -> m.Customer:
-        """Replace the customer's tax data used on e-invoices.
-
-        ``PUT /v1/customers/{external_id}/tax``
-        """
-        return cast("m.Customer", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/tax", body=body, options=options))
-
-    async def get_contract_requirements(self, external_id: str, *, locale: str | None = None, customer_type: Literal["individual", "business"] | None = None, order_description: str | None = None, order_total: str | None = None, order_currency: str | None = None, options: RequestOptions | None = None) -> m.GetContractRequirementsResponse:
-        """What the customer must accept before a subscription starts, with the text to show.
-
-        ``GET /v1/customers/{external_id}/contract-requirements``
-        """
-        return cast("m.GetContractRequirementsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/contract-requirements", query={"locale": locale, "customer_type": customer_type, "order_description": order_description, "order_total": order_total, "order_currency": order_currency}, options=options))
-
-    async def list_contract_acceptances(self, external_id: str, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, source: Literal["api", "hosted"] | None = None, version_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListContractAcceptancesResponse:
-        """What the customer accepted, newest first.
-
-        ``GET /v1/customers/{external_id}/contract-acceptances``
-        """
-        return cast("m.ListContractAcceptancesResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/contract-acceptances", query={"kind": kind, "source": source, "version_id": version_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, options=options))
-
-    async def iter_contract_acceptances(self, external_id: str, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, source: Literal["api", "hosted"] | None = None, version_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.ContractAcceptance]:
-        """Every item of ``list_contract_acceptances``, following ``next_page_token`` until the last page."""
+    async def iter_affiliate_commissions(self, *, affiliate_id: str | None = None, status: Literal["pending", "approved", "paid", "reversed"] | None = None, kind: Literal["commission", "reversal"] | None = None, invoice_id: str | None = None, payout_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AffiliateCommission]:
+        """Every item of ``list_affiliate_commissions``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_contract_acceptances(external_id, kind=kind, source=source, version_id=version_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
-            for item in page.get("acceptances", []):
+            page = await self.list_affiliate_commissions(affiliate_id=affiliate_id, status=status, kind=kind, invoice_id=invoice_id, payout_id=payout_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
+            for item in page.get("commissions", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def record_contract_acceptance(self, external_id: str, body: m.RecordContractAcceptanceRequest, *, options: RequestOptions | None = None) -> m.RecordContractAcceptanceResponse:
-        """Record that the customer accepted the current versions (an embedded checkout).
+    async def reverse_affiliate_commission(self, body: m.ReverseAffiliateCommissionRequest, *, options: RequestOptions | None = None) -> m.ReverseAffiliateCommissionResponse:
+        """Take a commission back for a chargeback, or by hand.
 
-        ``POST /v1/customers/{external_id}/contract-acceptances``
+        ``POST /v1/affiliates/commissions/reverse``
         """
-        return cast("m.RecordContractAcceptanceResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/contract-acceptances", body=body, options=options))
+        return cast("m.ReverseAffiliateCommissionResponse", await self._client._request("POST", "/v1/affiliates/commissions/reverse", body=body, body_wire='ReverseAffiliateCommissionRequest', response_wire='ReverseAffiliateCommissionResponse', options=options))
 
-    async def create_contract_withdrawal(self, external_id: str, body: m.CreateContractWithdrawalRequest | None = None, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
-        """Record that the customer withdrew from a contract.
+    async def get_affiliate_funnel(self, *, from_: str | date | None = None, to: str | date | None = None, affiliate_id: str | None = None, options: RequestOptions | None = None) -> m.AffiliateFunnel:
+        """Clicks, referred customers, paying customers and commissions over a period.
 
-        ``POST /v1/customers/{external_id}/contract-withdrawals``
+        ``GET /v1/affiliates/funnel``
         """
-        return cast("m.ContractWithdrawal", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/contract-withdrawals", body=body, options=options))
+        return cast("m.AffiliateFunnel", await self._client._request("GET", "/v1/affiliates/funnel", query={"from": from_, "to": to, "affiliate_id": affiliate_id}, response_wire='AffiliateFunnel', options=options))
 
-    async def get_customer_usage(self, external_id: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.GetCustomerUsageResponse:
-        """On-time usage of a customer in a period, per meter.
+    async def list_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateJournalResponse:
+        """The postings of paid payouts, with debit and credit totals per currency.
 
-        ``GET /v1/customers/{external_id}/usage``
+        ``GET /v1/affiliates/journal``
         """
-        return cast("m.GetCustomerUsageResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/usage", query={"period": period}, response_wire='GetCustomerUsageResponse', options=options))
+        return cast("m.ListAffiliateJournalResponse", await self._client._request("GET", "/v1/affiliates/journal", query={"payout_id": payout_id, "currency": currency, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliateJournalResponse', options=options))
 
-    async def get_upcoming_invoice(self, external_id: str, *, options: RequestOptions | None = None) -> m.UpcomingInvoice:
-        """What the customer's next invoice would be if it were drafted now.
-
-        ``GET /v1/customers/{external_id}/upcoming-invoice``
-        """
-        return cast("m.UpcomingInvoice", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/upcoming-invoice", response_wire='UpcomingInvoice', options=options))
-
-    async def list_entitlements(self, external_id: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.ListEntitlementsResponse:
-        """Usage against the limits of every meter the customer has an entitlement on.
-
-        ``GET /v1/customers/{external_id}/entitlements``
-        """
-        return cast("m.ListEntitlementsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements", query={"period": period}, response_wire='ListEntitlementsResponse', options=options))
-
-    async def get_entitlement(self, external_id: str, meter: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.EntitlementStatus:
-        """Usage of one meter against the customer's limit.
-
-        ``GET /v1/customers/{external_id}/entitlements/{meter}``
-        """
-        return cast("m.EntitlementStatus", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements/{_p(meter)}", query={"period": period}, response_wire='EntitlementStatus', options=options))
-
-    async def list_entitlement_overrides(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListEntitlementOverridesResponse:
-        """The customer's own limits, which replace its package's on their meters.
-
-        ``GET /v1/customers/{external_id}/entitlement-overrides``
-        """
-        return cast("m.ListEntitlementOverridesResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlement-overrides", options=options))
-
-    async def set_entitlement_override(self, external_id: str, meter: str, body: m.EntitlementTerms, *, options: RequestOptions | None = None) -> m.EntitlementOverride:
-        """Give the customer its own limit on a meter.
-
-        ``PUT /v1/customers/{external_id}/entitlement-overrides/{meter}``
-        """
-        return cast("m.EntitlementOverride", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/entitlement-overrides/{_p(meter)}", body=body, options=options))
-
-    async def delete_entitlement_override(self, external_id: str, meter: str, *, options: RequestOptions | None = None) -> None:
-        """Return the customer to its package's limit on the meter.
-
-        ``DELETE /v1/customers/{external_id}/entitlement-overrides/{meter}``
-        """
-        await self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/entitlement-overrides/{_p(meter)}", returns="none", options=options)
-
-    async def list_customer_members(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerMembersResponse:
-        """The people of a customer that is an organisation, the billing owner first.
-
-        ``GET /v1/customers/{external_id}/members``
-        """
-        return cast("m.ListCustomerMembersResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/members", options=options))
-
-    async def get_customer_member(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> m.CustomerMember:
-        """One member, and whether they may manage billing.
-
-        ``GET /v1/customers/{external_id}/members/{member_id}``
-        """
-        return cast("m.CustomerMember", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", options=options))
-
-    async def set_customer_member(self, external_id: str, member_id: str, body: m.SetCustomerMemberRequest | None = None, *, options: RequestOptions | None = None) -> m.CustomerMember:
-        """Add a member to the customer, or change their name and e-mail.
-
-        ``PUT /v1/customers/{external_id}/members/{member_id}``
-        """
-        return cast("m.CustomerMember", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", body=body, options=options))
-
-    async def delete_customer_member(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> None:
-        """Remove a member from the customer.
-
-        ``DELETE /v1/customers/{external_id}/members/{member_id}``
-        """
-        await self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", returns="none", options=options)
-
-    async def make_customer_owner(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> m.CustomerMember:
-        """Hand the billing ownership of the customer to this member.
-
-        ``POST /v1/customers/{external_id}/members/{member_id}/make-owner``
-        """
-        return cast("m.CustomerMember", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}/make-owner", options=options))
-
-    async def get_customer_account(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerAccount:
-        """A customer's account.
-
-        ``GET /v1/customers/{external_id}/account``
-        """
-        return cast("m.CustomerAccount", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account", response_wire='CustomerAccount', options=options))
-
-    async def list_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.AccountLineList:
-        """The lines of a customer's account.
-
-        ``GET /v1/customers/{external_id}/account/lines``
-        """
-        return cast("m.AccountLineList", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/lines", query={"currency": currency, "page_size": page_size, "page_token": page_token}, response_wire='AccountLineList', options=options))
-
-    async def iter_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AccountLine]:
-        """Every item of ``list_account_lines``, following ``next_page_token`` until the last page."""
+    async def iter_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AffiliateJournalEntry]:
+        """Every item of ``list_affiliate_journal``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_account_lines(external_id, currency=currency, page_size=page_size, options=options, page_token=token)
-            for item in page.get("lines", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def add_account_entry(self, external_id: str, body: m.AddAccountEntryRequest, *, options: RequestOptions | None = None) -> m.AccountEntry:
-        """Record an opening balance or a correction.
-
-        ``POST /v1/customers/{external_id}/account/entries``
-        """
-        return cast("m.AccountEntry", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/entries", body=body, body_wire='AddAccountEntryRequest', response_wire='AccountEntry', options=options))
-
-    async def record_account_payment(self, external_id: str, body: m.RecordAccountPaymentRequest, *, options: RequestOptions | None = None) -> m.AccountPayment:
-        """Record money received outside a provider.
-
-        ``POST /v1/customers/{external_id}/account/payments``
-        """
-        return cast("m.AccountPayment", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payments", body=body, body_wire='RecordAccountPaymentRequest', response_wire='AccountPayment', options=options))
-
-    async def download_account_receipt(self, external_id: str, id: str, *, locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
-        """The receipt of a payment on the account.
-
-        ``GET /v1/customers/{external_id}/account/payments/{id}/receipt``
-        """
-        return cast("m.AccountStatementFile", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/payments/{_p(id)}/receipt", query={"locale": locale}, options=options))
-
-    async def create_account_payment_link(self, external_id: str, body: m.CreateAccountPaymentLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.AccountPaymentLink:
-        """A link to pay what a customer owes.
-
-        ``POST /v1/customers/{external_id}/account/payment-links``
-        """
-        return cast("m.AccountPaymentLink", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payment-links", body=body, response_wire='AccountPaymentLink', options=options))
-
-    async def get_account_statement(self, external_id: str, *, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatement:
-        """The statement of a customer's account.
-
-        ``GET /v1/customers/{external_id}/account/statement``
-        """
-        return cast("m.AccountStatement", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement", query={"from": from_, "to": to, "currency": currency}, response_wire='AccountStatement', options=options))
-
-    async def download_account_statement(self, external_id: str, *, format: Literal["pdf", "csv"], locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
-        """The statement as a file.
-
-        ``GET /v1/customers/{external_id}/account/statement/file``
-        """
-        return cast("m.AccountStatementFile", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement/file", query={"format": format, "locale": locale, "from": from_, "to": to, "currency": currency}, options=options))
-
-    async def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SendAccountStatementResponse:
-        """Mail the customer their statement.
-
-        ``POST /v1/customers/{external_id}/account/statement/send``
-        """
-        return cast("m.SendAccountStatementResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
-
-    async def get_credit_balance(self, external_id: str, *, options: RequestOptions | None = None) -> m.CreditBalance:
-        """What a customer can spend now.
-
-        ``GET /v1/customers/{external_id}/credits``
-        """
-        return cast("m.CreditBalance", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits", response_wire='CreditBalance', options=options))
-
-    async def grant_credits(self, external_id: str, body: m.CreditGrantInput, *, options: RequestOptions | None = None) -> m.CreditResult:
-        """Add credits to a customer.
-
-        ``POST /v1/customers/{external_id}/credits/grant``
-        """
-        return cast("m.CreditResult", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/grant", body=body, body_wire='CreditGrantInput', response_wire='CreditResult', options=options))
-
-    async def consume_credits(self, external_id: str, body: m.CreditConsumeInput, *, options: RequestOptions | None = None) -> m.CreditResult:
-        """Spend credits.
-
-        ``POST /v1/customers/{external_id}/credits/consume``
-        """
-        return cast("m.CreditResult", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/consume", body=body, body_wire='CreditConsumeInput', response_wire='CreditResult', options=options))
-
-    async def list_credit_ledger(self, external_id: str, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.CreditLedgerPage:
-        """Every change to a customer's credits, newest first.
-
-        ``GET /v1/customers/{external_id}/credits/ledger``
-        """
-        return cast("m.CreditLedgerPage", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits/ledger", query={"page_size": page_size, "page_token": page_token}, response_wire='CreditLedgerPage', options=options))
-
-    async def iter_credit_ledger(self, external_id: str, *, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.CreditLedgerEntry]:
-        """Every item of ``list_credit_ledger``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_credit_ledger(external_id, page_size=page_size, options=options, page_token=token)
+            page = await self.list_affiliate_journal(payout_id=payout_id, currency=currency, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
             for item in page.get("entries", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def list_credit_holds(self, external_id: str, *, status: Literal["held", "committed", "released", "expired"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.CreditHoldPage:
-        """A customer's credit holds, newest first.
+    async def export_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, options: RequestOptions | None = None) -> str:
+        """The same postings as a CSV file, with a total line per currency.
 
-        ``GET /v1/customers/{external_id}/credits/holds``
+        ``GET /v1/affiliates/journal.csv``
         """
-        return cast("m.CreditHoldPage", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits/holds", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='CreditHoldPage', options=options))
+        return cast("str", await self._client._request("GET", "/v1/affiliates/journal.csv", query={"payout_id": payout_id, "currency": currency, "from": from_, "to": to}, returns="text", options=options))
 
-    async def iter_credit_holds(self, external_id: str, *, status: Literal["held", "committed", "released", "expired"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.CreditHold]:
-        """Every item of ``list_credit_holds``, following ``next_page_token`` until the last page."""
+    async def list_affiliate_payouts(self, *, affiliate_id: str | None = None, status: Literal["open", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliatePayoutsResponse:
+        """Payouts to partners, newest first.
+
+        ``GET /v1/affiliates/payouts``
+        """
+        return cast("m.ListAffiliatePayoutsResponse", await self._client._request("GET", "/v1/affiliates/payouts", query={"affiliate_id": affiliate_id, "status": status, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliatePayoutsResponse', options=options))
+
+    async def iter_affiliate_payouts(self, *, affiliate_id: str | None = None, status: Literal["open", "paid", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AffiliatePayout]:
+        """Every item of ``list_affiliate_payouts``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_credit_holds(external_id, status=status, page_size=page_size, options=options, page_token=token)
-            for item in page.get("holds", []):
+            page = await self.list_affiliate_payouts(affiliate_id=affiliate_id, status=status, page_size=page_size, options=options, page_token=token)
+            for item in page.get("payouts", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def reserve_credits(self, external_id: str, body: m.CreditReserveInput, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
-        """Set credits aside for work that has started.
+    async def create_affiliate_payouts(self, body: m.CreateAffiliatePayoutsRequest | None = None, *, options: RequestOptions | None = None) -> m.CreateAffiliatePayoutsResponse:
+        """Batch the approved commissions into open payouts.
 
-        ``POST /v1/customers/{external_id}/credits/holds``
+        ``POST /v1/affiliates/payouts``
         """
-        return cast("m.CreditHoldResult", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/holds", body=body, body_wire='CreditReserveInput', response_wire='CreditHoldResult', options=options))
+        return cast("m.CreateAffiliatePayoutsResponse", await self._client._request("POST", "/v1/affiliates/payouts", body=body, response_wire='CreateAffiliatePayoutsResponse', options=options))
 
-    async def grant_customer_coupon(self, external_id: str, body: m.GrantCustomerCouponRequest, *, options: RequestOptions | None = None) -> m.GrantCustomerCouponResponse:
-        """Give a customer a coupon that their next eligible checkout uses without a code.
+    async def cancel_affiliate_payout(self, id: str, *, options: RequestOptions | None = None) -> m.AffiliatePayout:
+        """Drop an open payout.
 
-        ``POST /v1/customers/{external_id}/coupons``
+        ``POST /v1/affiliates/payouts/{id}/cancel``
         """
-        return cast("m.GrantCustomerCouponResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/coupons", body=body, options=options))
+        return cast("m.AffiliatePayout", await self._client._request("POST", f"/v1/affiliates/payouts/{_p(id)}/cancel", response_wire='AffiliatePayout', options=options))
 
-    async def attribute_customer(self, external_id: str, body: m.AttributeCustomerRequest, *, options: RequestOptions | None = None) -> m.AttributeCustomerResponse:
-        """Say which partner brought a customer.
+    async def mark_affiliate_payout_paid(self, id: str, body: m.MarkAffiliatePayoutPaidRequest | None = None, *, options: RequestOptions | None = None) -> m.AffiliatePayout:
+        """Record that you paid a payout, and post it.
 
-        ``POST /v1/customers/{external_id}/referral``
+        ``POST /v1/affiliates/payouts/{id}/pay``
         """
-        return cast("m.AttributeCustomerResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/referral", body=body, options=options))
+        return cast("m.AffiliatePayout", await self._client._request("POST", f"/v1/affiliates/payouts/{_p(id)}/pay", body=body, response_wire='AffiliatePayout', options=options))
 
-    async def connect_customer(self, external_id: str, body: m.ConnectCustomerRequest, *, options: RequestOptions | None = None) -> m.ConnectCustomerResponse:
-        """Connect a customer and get the link to their customer page.
+    async def get_affiliate_program(self, *, options: RequestOptions | None = None) -> m.AffiliateProgram:
+        """The partner program of this environment.
 
-        ``PUT /v1/customers/{external_id}/session``
+        ``GET /v1/affiliates/program``
         """
-        return cast("m.ConnectCustomerResponse", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/session", body=body, options=options))
+        return cast("m.AffiliateProgram", await self._client._request("GET", "/v1/affiliates/program", response_wire='AffiliateProgram', options=options))
 
-    async def get_customer_access(self, external_id: str, *, meters: str | None = None, member: str | None = None, options: RequestOptions | None = None) -> m.CustomerAccess:
-        """Whether the customer may use the service now, by subscription, payment and limits.
+    async def set_affiliate_program(self, body: m.AffiliateProgramInput, *, options: RequestOptions | None = None) -> m.AffiliateProgram:
+        """Set the rules of the partner program.
 
-        ``GET /v1/customers/{external_id}/access``
+        ``PUT /v1/affiliates/program``
         """
-        return cast("m.CustomerAccess", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/access", query={"meters": meters, "member": member}, response_wire='CustomerAccess', options=options))
+        return cast("m.AffiliateProgram", await self._client._request("PUT", "/v1/affiliates/program", body=body, body_wire='AffiliateProgramInput', response_wire='AffiliateProgram', options=options))
 
-    async def create_portal_link(self, external_id: str, body: m.CreatePortalLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreatePortalLinkResponse:
-        """Make the link to a customer's payment page.
+    async def list_affiliate_referrals(self, *, affiliate_id: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateReferralsResponse:
+        """The customers partners brought, newest first.
 
-        ``POST /v1/customers/{external_id}/portal-links``
+        ``GET /v1/affiliates/referrals``
         """
-        return cast("m.CreatePortalLinkResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/portal-links", body=body, options=options))
+        return cast("m.ListAffiliateReferralsResponse", await self._client._request("GET", "/v1/affiliates/referrals", query={"affiliate_id": affiliate_id, "page_size": page_size, "page_token": page_token}, options=options))
 
-    async def revoke_portal_links(self, external_id: str, *, options: RequestOptions | None = None) -> m.RevokePortalLinksResponse:
-        """Make every portal link of the customer stop working.
+    async def iter_affiliate_referrals(self, *, affiliate_id: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AffiliateReferral]:
+        """Every item of ``list_affiliate_referrals``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_affiliate_referrals(affiliate_id=affiliate_id, page_size=page_size, options=options, page_token=token)
+            for item in page.get("referrals", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
 
-        ``DELETE /v1/customers/{external_id}/portal-links``
+    async def get_affiliate(self, id: str, *, options: RequestOptions | None = None) -> m.Affiliate:
+        """One partner with their click and referral counts.
+
+        ``GET /v1/affiliates/{id}``
         """
-        return cast("m.RevokePortalLinksResponse", await self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/portal-links", options=options))
+        return cast("m.Affiliate", await self._client._request("GET", f"/v1/affiliates/{_p(id)}", response_wire='Affiliate', options=options))
 
-    async def list_customer_payments(self, external_id: str, *, limit: int | None = None, options: RequestOptions | None = None) -> m.ListCustomerPaymentsResponse:
-        """The customer's invoices and the payments recorded for them.
+    async def update_affiliate(self, id: str, body: m.UpdateAffiliateRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
+        """Change a partner's name, payout details or status.
 
-        ``GET /v1/customers/{external_id}/payments``
+        ``PATCH /v1/affiliates/{id}``
         """
-        return cast("m.ListCustomerPaymentsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/payments", query={"limit": limit}, response_wire='ListCustomerPaymentsResponse', options=options))
+        return cast("m.Affiliate", await self._client._request("PATCH", f"/v1/affiliates/{_p(id)}", body=body, response_wire='Affiliate', options=options))
+
+    async def link_affiliate_promotion_code(self, id: str, body: m.LinkAffiliatePromotionCodeRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
+        """Make a promotion code the partner's.
+
+        ``PUT /v1/affiliates/{id}/promotion-code``
+        """
+        return cast("m.Affiliate", await self._client._request("PUT", f"/v1/affiliates/{_p(id)}/promotion-code", body=body, response_wire='Affiliate', options=options))
+
+
+class AsyncAnalyticsResource:
+    """``/v1/analytics`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def get_top_customers(self, *, meter: str, period: str, limit: int | None = None, options: RequestOptions | None = None) -> m.GetTopCustomersResponse:
+        """Customers ranked by usage of a meter in a billing period (deduplicated).
+
+        ``GET /v1/analytics/top-customers``
+        """
+        return cast("m.GetTopCustomersResponse", await self._client._request("GET", "/v1/analytics/top-customers", query={"meter": meter, "period": period, "limit": limit}, response_wire='GetTopCustomersResponse', options=options))
+
+    async def get_analytics_usage(self, *, meter: str, from_: str | datetime, to: str | datetime, granularity: Literal["hour", "day"] | None = None, customer: str | None = None, exact: bool | None = None, options: RequestOptions | None = None) -> m.GetAnalyticsUsageResponse:
+        """Usage series of one meter (estimates; invoices come from billing).
+
+        ``GET /v1/analytics/usage``
+        """
+        return cast("m.GetAnalyticsUsageResponse", await self._client._request("GET", "/v1/analytics/usage", query={"meter": meter, "from": from_, "to": to, "granularity": granularity, "customer": customer, "exact": exact}, response_wire='GetAnalyticsUsageResponse', options=options))
+
+
+class AsyncAssetsResource:
+    """``/v1/assets`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
+        """List READY assets.
+
+        ``GET /v1/assets``
+        """
+        return cast("m.ListAssetsResponse", await self._client._request("GET", "/v1/assets", query={"purpose": purpose, "page_size": page_size, "page_token": page_token}, response_wire='ListAssetsResponse', options=options))
+
+    async def iter_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Asset]:
+        """Every item of ``list_assets``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_assets(purpose=purpose, page_size=page_size, options=options, page_token=token)
+            for item in page.get("assets", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def upload_assets(self, files: Sequence[FileUpload], *, metadata: Mapping[str, Any] | None = None, options: RequestOptions | None = None) -> m.UploadAssetsResponse:
+        """Upload up to 20 small files in one multipart/form-data request.
+
+        ``POST /v1/assets``
+        """
+        return cast("m.UploadAssetsResponse", await self._client._request("POST", "/v1/assets", files=files, form=metadata, response_wire='UploadAssetsResponse', options=options))
+
+    async def create_upload_session(self, body: m.CreateUploadSessionRequest, *, options: RequestOptions | None = None) -> m.UploadSession:
+        """Open a direct multipart upload session for up to 50 files.
+
+        ``POST /v1/assets/uploads``
+        """
+        return cast("m.UploadSession", await self._client._request("POST", "/v1/assets/uploads", body=body, response_wire='UploadSession', options=options))
+
+    async def abort_upload_session(self, session: str, *, options: RequestOptions | None = None) -> m.UploadSession:
+        """Abort a session and every unfinished file in it.
+
+        ``DELETE /v1/assets/uploads/{session}``
+        """
+        return cast("m.UploadSession", await self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}", response_wire='UploadSession', options=options))
+
+    async def get_upload_file(self, session: str, asset: str, *, options: RequestOptions | None = None) -> m.UploadFile:
+        """State of one file, including the parts S3 already holds (to resume an interrupted upload).
+
+        ``GET /v1/assets/uploads/{session}/files/{asset}``
+        """
+        return cast("m.UploadFile", await self._client._request("GET", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadFile', options=options))
+
+    async def abort_upload_file(self, session: str, asset: str, *, options: RequestOptions | None = None) -> m.UploadSession:
+        """Abort one file of a session.
+
+        ``DELETE /v1/assets/uploads/{session}/files/{asset}``
+        """
+        return cast("m.UploadSession", await self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadSession', options=options))
+
+    async def complete_upload_file(self, session: str, asset: str, body: m.CompleteUploadFileRequest, *, options: RequestOptions | None = None) -> m.Asset:
+        """Verify the uploaded parts, assemble the object and make the asset READY.
+
+        ``POST /v1/assets/uploads/{session}/files/{asset}/complete``
+        """
+        return cast("m.Asset", await self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/complete", body=body, response_wire='Asset', options=options))
+
+    async def presign_parts(self, session: str, asset: str, *, from_: int | None = None, count: int | None = None, options: RequestOptions | None = None) -> m.PresignPartsResponse:
+        """More (or refreshed) presigned part URLs of a file.
+
+        ``POST /v1/assets/uploads/{session}/files/{asset}/parts``
+        """
+        return cast("m.PresignPartsResponse", await self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/parts", query={"from": from_, "count": count}, options=options))
+
+    async def get_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
+        """One asset.
+
+        ``GET /v1/assets/{id}``
+        """
+        return cast("m.Asset", await self._client._request("GET", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
+
+    async def delete_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
+        """Delete a READY asset (its bytes leave the storage quota).
+
+        ``DELETE /v1/assets/{id}``
+        """
+        return cast("m.Asset", await self._client._request("DELETE", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
+
+    async def download_asset(self, id: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
+        """A presigned link (5 minutes) that downloads the file as an attachment.
+
+        ``GET /v1/assets/{id}/download``
+        """
+        return cast("m.SignedUrl", await self._client._request("GET", f"/v1/assets/{_p(id)}/download", options=options))
+
+
+class AsyncAuditEventsResource:
+    """``/v1/audit-events`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAuditEventsResponse:
+        """The audit log of the tenant, newest first.
+
+        ``GET /v1/audit-events``
+        """
+        return cast("m.ListAuditEventsResponse", await self._client._request("GET", "/v1/audit-events", query={"action": action, "actor": actor, "target_type": target_type, "target_id": target_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, options=options))
+
+    async def iter_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AuditEvent]:
+        """Every item of ``list_audit_events``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_audit_events(action=action, actor=actor, target_type=target_type, target_id=target_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
+            for item in page.get("events", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def export_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, options: RequestOptions | None = None) -> str:
+        """The audit log as CSV (the newest 5000 entries of the filter).
+
+        ``GET /v1/audit-events/export``
+        """
+        return cast("str", await self._client._request("GET", "/v1/audit-events/export", query={"action": action, "actor": actor, "target_type": target_type, "target_id": target_id, "from": from_, "to": to}, returns="text", options=options))
 
 
 class AsyncBlocklistResource:
@@ -3124,60 +2984,32 @@ class AsyncBlocklistResource:
         await self._client._request("DELETE", f"/v1/blocklist/{_p(id)}", returns="none", options=options)
 
 
-class AsyncContractsResource:
-    """``/v1/contracts`` and related operations."""
+class AsyncCampaignsResource:
+    """``/v1/campaigns`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_contract_versions(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, audience: Literal["consumer", "business"] | None = None, options: RequestOptions | None = None) -> m.ListContractVersionsResponse:
-        """The versions of the agreements you present to your customers, newest first.
+    async def list_campaigns(self, *, status: Literal["upcoming", "running", "ended"] | None = None, options: RequestOptions | None = None) -> m.ListCampaignsResponse:
+        """Campaigns, latest start first.
 
-        ``GET /v1/contracts/versions``
+        ``GET /v1/campaigns``
         """
-        return cast("m.ListContractVersionsResponse", await self._client._request("GET", "/v1/contracts/versions", query={"kind": kind, "audience": audience}, options=options))
+        return cast("m.ListCampaignsResponse", await self._client._request("GET", "/v1/campaigns", query={"status": status}, response_wire='ListCampaignsResponse', options=options))
 
-    async def publish_contract_version(self, body: m.PublishContractVersionRequest, *, options: RequestOptions | None = None) -> m.ContractVersion:
-        """Publish the next version of an agreement.
+    async def create_campaign(self, body: m.CampaignInput, *, options: RequestOptions | None = None) -> m.Campaign:
+        """Start a campaign, a discount that applies without a code.
 
-        ``POST /v1/contracts/versions``
+        ``POST /v1/campaigns``
         """
-        return cast("m.ContractVersion", await self._client._request("POST", "/v1/contracts/versions", body=body, options=options))
+        return cast("m.Campaign", await self._client._request("POST", "/v1/campaigns", body=body, body_wire='CampaignInput', response_wire='Campaign', options=options))
 
-    async def get_contract_version(self, id: str, *, options: RequestOptions | None = None) -> m.ContractVersion:
-        """One version of an agreement.
+    async def end_campaign(self, code: str, *, options: RequestOptions | None = None) -> m.Campaign:
+        """End a campaign now (purchases already made keep their discount).
 
-        ``GET /v1/contracts/versions/{id}``
+        ``DELETE /v1/campaigns/{code}``
         """
-        return cast("m.ContractVersion", await self._client._request("GET", f"/v1/contracts/versions/{_p(id)}", options=options))
-
-    async def preview_contract(self, body: m.PreviewContractRequest, *, options: RequestOptions | None = None) -> m.PreviewContractResponse:
-        """Render a text the way a customer would see it, with sample values.
-
-        ``POST /v1/contracts/preview``
-        """
-        return cast("m.PreviewContractResponse", await self._client._request("POST", "/v1/contracts/preview", body=body, options=options))
-
-    async def get_contract_starter(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"], locale: Literal["tr", "en"], audience: Literal["consumer", "business"] | None = None, goods: bool | None = None, options: RequestOptions | None = None) -> m.GetContractStarterResponse:
-        """The starter text of an agreement in Turkish or English.
-
-        ``GET /v1/contracts/starter``
-        """
-        return cast("m.GetContractStarterResponse", await self._client._request("GET", "/v1/contracts/starter", query={"kind": kind, "locale": locale, "audience": audience, "goods": goods}, options=options))
-
-    async def get_contract_settings(self, *, options: RequestOptions | None = None) -> m.ContractSettings:
-        """Which agreements are required, whether the service starts at once, and how long evidence is kept.
-
-        ``GET /v1/contracts/settings``
-        """
-        return cast("m.ContractSettings", await self._client._request("GET", "/v1/contracts/settings", options=options))
-
-    async def set_contract_settings(self, body: m.SetContractSettingsRequest, *, options: RequestOptions | None = None) -> m.ContractSettings:
-        """Change which agreements are required.
-
-        ``PUT /v1/contracts/settings``
-        """
-        return cast("m.ContractSettings", await self._client._request("PUT", "/v1/contracts/settings", body=body, options=options))
+        return cast("m.Campaign", await self._client._request("DELETE", f"/v1/campaigns/{_p(code)}", response_wire='Campaign', options=options))
 
 
 class AsyncContractAcceptancesResource:
@@ -3207,13 +3039,6 @@ class AsyncContractWithdrawalsResource:
         """
         return cast("m.ListContractWithdrawalsResponse", await self._client._request("GET", "/v1/contract-withdrawals", query={"customer_external_id": customer_external_id, "status": status}, options=options))
 
-    async def set_contract_withdrawal_status(self, id: str, body: m.SetContractWithdrawalStatusRequest, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
-        """Decide a withdrawal request, or mark an accepted one refunded.
-
-        ``PUT /v1/contract-withdrawals/{id}/status``
-        """
-        return cast("m.ContractWithdrawal", await self._client._request("PUT", f"/v1/contract-withdrawals/{_p(id)}/status", body=body, body_wire='SetContractWithdrawalStatusRequest', options=options))
-
     async def request_contract_withdrawal_refund(self, id: str, body: m.RequestContractWithdrawalRefundRequest | None = None, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
         """Ask for the refund of an accepted withdrawal.
 
@@ -3221,951 +3046,93 @@ class AsyncContractWithdrawalsResource:
         """
         return cast("m.ContractWithdrawal", await self._client._request("POST", f"/v1/contract-withdrawals/{_p(id)}/refund", body=body, body_wire='RequestContractWithdrawalRefundRequest', options=options))
 
+    async def set_contract_withdrawal_status(self, id: str, body: m.SetContractWithdrawalStatusRequest, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
+        """Decide a withdrawal request, or mark an accepted one refunded.
 
-class AsyncEInvoicesResource:
-    """``/v1/e-invoices`` and related operations."""
+        ``PUT /v1/contract-withdrawals/{id}/status``
+        """
+        return cast("m.ContractWithdrawal", await self._client._request("PUT", f"/v1/contract-withdrawals/{_p(id)}/status", body=body, body_wire='SetContractWithdrawalStatusRequest', options=options))
+
+
+class AsyncContractsResource:
+    """``/v1/contracts`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_e_invoices(self, *, invoice_id: str | None = None, credit_note_id: str | None = None, status: Literal["pending", "issued", "failed", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.EInvoiceList:
-        """The legal e-documents (e-fatura, e-arşiv, Peppol) of invoices and credit notes, newest first.
+    async def preview_contract(self, body: m.PreviewContractRequest, *, options: RequestOptions | None = None) -> m.PreviewContractResponse:
+        """Render a text the way a customer would see it, with sample values.
 
-        ``GET /v1/e-invoices``
+        ``POST /v1/contracts/preview``
         """
-        return cast("m.EInvoiceList", await self._client._request("GET", "/v1/e-invoices", query={"invoice_id": invoice_id, "credit_note_id": credit_note_id, "status": status, "page_size": page_size, "page_token": page_token}, response_wire='EInvoiceList', options=options))
+        return cast("m.PreviewContractResponse", await self._client._request("POST", "/v1/contracts/preview", body=body, options=options))
 
-    async def iter_e_invoices(self, *, invoice_id: str | None = None, credit_note_id: str | None = None, status: Literal["pending", "issued", "failed", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.EInvoiceDocument]:
-        """Every item of ``list_e_invoices``, following ``next_page_token`` until the last page."""
+    async def get_contract_settings(self, *, options: RequestOptions | None = None) -> m.ContractSettings:
+        """Which agreements are required, whether the service starts at once, and how long evidence is kept.
+
+        ``GET /v1/contracts/settings``
+        """
+        return cast("m.ContractSettings", await self._client._request("GET", "/v1/contracts/settings", options=options))
+
+    async def set_contract_settings(self, body: m.SetContractSettingsRequest, *, options: RequestOptions | None = None) -> m.ContractSettings:
+        """Change which agreements are required.
+
+        ``PUT /v1/contracts/settings``
+        """
+        return cast("m.ContractSettings", await self._client._request("PUT", "/v1/contracts/settings", body=body, options=options))
+
+    async def get_contract_starter(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"], locale: Literal["tr", "en"], audience: Literal["consumer", "business"] | None = None, goods: bool | None = None, options: RequestOptions | None = None) -> m.GetContractStarterResponse:
+        """The starter text of an agreement in Turkish or English.
+
+        ``GET /v1/contracts/starter``
+        """
+        return cast("m.GetContractStarterResponse", await self._client._request("GET", "/v1/contracts/starter", query={"kind": kind, "locale": locale, "audience": audience, "goods": goods}, options=options))
+
+    async def list_contract_versions(self, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, audience: Literal["consumer", "business"] | None = None, options: RequestOptions | None = None) -> m.ListContractVersionsResponse:
+        """The versions of the agreements you present to your customers, newest first.
+
+        ``GET /v1/contracts/versions``
+        """
+        return cast("m.ListContractVersionsResponse", await self._client._request("GET", "/v1/contracts/versions", query={"kind": kind, "audience": audience}, options=options))
+
+    async def publish_contract_version(self, body: m.PublishContractVersionRequest, *, options: RequestOptions | None = None) -> m.ContractVersion:
+        """Publish the next version of an agreement.
+
+        ``POST /v1/contracts/versions``
+        """
+        return cast("m.ContractVersion", await self._client._request("POST", "/v1/contracts/versions", body=body, options=options))
+
+    async def get_contract_version(self, id: str, *, options: RequestOptions | None = None) -> m.ContractVersion:
+        """One version of an agreement.
+
+        ``GET /v1/contracts/versions/{id}``
+        """
+        return cast("m.ContractVersion", await self._client._request("GET", f"/v1/contracts/versions/{_p(id)}", options=options))
+
+
+class AsyncCouponRedemptionsResource:
+    """``/v1/coupon-redemptions`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_coupon_redemptions(self, *, coupon: str | None = None, promotion_code: str | None = None, customer_external_id: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCouponRedemptionsResponse:
+        """Uses of coupons, newest first.
+
+        ``GET /v1/coupon-redemptions``
+        """
+        return cast("m.ListCouponRedemptionsResponse", await self._client._request("GET", "/v1/coupon-redemptions", query={"coupon": coupon, "promotion_code": promotion_code, "customer_external_id": customer_external_id, "page_size": page_size, "page_token": page_token}, response_wire='ListCouponRedemptionsResponse', options=options))
+
+    async def iter_coupon_redemptions(self, *, coupon: str | None = None, promotion_code: str | None = None, customer_external_id: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.CouponRedemption]:
+        """Every item of ``list_coupon_redemptions``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_e_invoices(invoice_id=invoice_id, credit_note_id=credit_note_id, status=status, page_size=page_size, options=options, page_token=token)
-            for item in page.get("documents", []):
+            page = await self.list_coupon_redemptions(coupon=coupon, promotion_code=promotion_code, customer_external_id=customer_external_id, page_size=page_size, options=options, page_token=token)
+            for item in page.get("redemptions", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
-
-    async def get_e_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.EInvoiceDocument:
-        """One e-document.
-
-        ``GET /v1/e-invoices/{id}``
-        """
-        return cast("m.EInvoiceDocument", await self._client._request("GET", f"/v1/e-invoices/{_p(id)}", options=options))
-
-    async def get_e_invoice_file(self, id: str, kind: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
-        """A presigned link to the UBL XML or the PDF of an issued e-document (5 minutes).
-
-        ``GET /v1/e-invoices/{id}/files/{kind}``
-        """
-        return cast("m.SignedUrl", await self._client._request("GET", f"/v1/e-invoices/{_p(id)}/files/{_p(kind)}", options=options))
-
-
-class AsyncMetersResource:
-    """``/v1/meters`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_meters(self, *, options: RequestOptions | None = None) -> m.ListMetersResponse:
-        """List meters (latest version of each code).
-
-        ``GET /v1/meters``
-        """
-        return cast("m.ListMetersResponse", await self._client._request("GET", "/v1/meters", response_wire='ListMetersResponse', options=options))
-
-    async def create_meter(self, body: m.CreateMeterRequest, *, options: RequestOptions | None = None) -> m.Meter:
-        """Create a meter, or the next version of an existing code.
-
-        ``POST /v1/meters``
-        """
-        return cast("m.Meter", await self._client._request("POST", "/v1/meters", body=body, body_wire='CreateMeterRequest', response_wire='Meter', options=options))
-
-    async def get_meter(self, code: str, *, options: RequestOptions | None = None) -> m.Meter:
-        """Get the latest version of a meter.
-
-        ``GET /v1/meters/{code}``
-        """
-        return cast("m.Meter", await self._client._request("GET", f"/v1/meters/{_p(code)}", response_wire='Meter', options=options))
-
-
-class AsyncPlansResource:
-    """``/v1/plans`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_plans(self, *, options: RequestOptions | None = None) -> m.ListPlansResponse:
-        """List plans.
-
-        ``GET /v1/plans``
-        """
-        return cast("m.ListPlansResponse", await self._client._request("GET", "/v1/plans", options=options))
-
-    async def create_plan(self, body: m.CreatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
-        """Create a plan.
-
-        ``POST /v1/plans``
-        """
-        return cast("m.Plan", await self._client._request("POST", "/v1/plans", body=body, options=options))
-
-    async def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
-        """Change a plan's code, hide or list it, make it internal, or name it in other languages.
-
-        ``PATCH /v1/plans/{code}``
-        """
-        return cast("m.Plan", await self._client._request("PATCH", f"/v1/plans/{_p(code)}", body=body, options=options))
-
-    async def publish_plan_version(self, code: str, body: m.PublishPlanVersionRequest, *, options: RequestOptions | None = None) -> m.PlanVersion:
-        """Publish the next immutable plan version.
-
-        ``POST /v1/plans/{code}/versions``
-        """
-        return cast("m.PlanVersion", await self._client._request("POST", f"/v1/plans/{_p(code)}/versions", body=body, body_wire='PublishPlanVersionRequest', response_wire='PlanVersion', options=options))
-
-    async def get_plan_version(self, code: str, version: str, *, options: RequestOptions | None = None) -> m.PlanVersion:
-        """Get a plan version (a number or "latest").
-
-        ``GET /v1/plans/{code}/versions/{version}``
-        """
-        return cast("m.PlanVersion", await self._client._request("GET", f"/v1/plans/{_p(code)}/versions/{_p(version)}", response_wire='PlanVersion', options=options))
-
-    async def schedule_price_change(self, code: str, body: m.SchedulePriceChangeRequest, *, options: RequestOptions | None = None) -> m.SchedulePriceChangeResponse:
-        """Move every subscription on one plan version to another at its next renewal, and tell the customers.
-
-        ``POST /v1/plans/{code}/price-changes``
-        """
-        return cast("m.SchedulePriceChangeResponse", await self._client._request("POST", f"/v1/plans/{_p(code)}/price-changes", body=body, options=options))
-
-
-class AsyncPlanCategoriesResource:
-    """``/v1/plan-categories`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def set_plan_categories(self, body: m.PlanCategories, *, options: RequestOptions | None = None) -> m.PlanCategories:
-        """Replace the categories plans are listed under.
-
-        ``PUT /v1/plan-categories``
-        """
-        return cast("m.PlanCategories", await self._client._request("PUT", "/v1/plan-categories", body=body, options=options))
-
-
-class AsyncAddonsResource:
-    """``/v1/addons`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_addons(self, *, options: RequestOptions | None = None) -> m.ListAddonsResponse:
-        """The add-ons sold beside the plans.
-
-        ``GET /v1/addons``
-        """
-        return cast("m.ListAddonsResponse", await self._client._request("GET", "/v1/addons", response_wire='ListAddonsResponse', options=options))
-
-    async def put_addon(self, code: str, body: m.AddonInput, *, options: RequestOptions | None = None) -> m.Addon:
-        """Create an add-on, or replace it as a whole.
-
-        ``PUT /v1/addons/{code}``
-        """
-        return cast("m.Addon", await self._client._request("PUT", f"/v1/addons/{_p(code)}", body=body, body_wire='AddonInput', response_wire='Addon', options=options))
-
-
-class AsyncSubscriptionsResource:
-    """``/v1/subscriptions`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
-        """Subscriptions, newest first (or searched, narrowed and sorted).
-
-        ``GET /v1/subscriptions``
-        """
-        return cast("m.ListSubscriptionsResponse", await self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced}, response_wire='ListSubscriptionsResponse', options=options))
-
-    async def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Subscription]:
-        """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, options=options, page_token=token)
-            for item in page.get("subscriptions", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def create_subscription(self, body: m.CreateSubscriptionRequest, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Subscribe a customer to a plan version (at most one overlapping subscription per customer).
-
-        ``POST /v1/subscriptions``
-        """
-        return cast("m.Subscription", await self._client._request("POST", "/v1/subscriptions", body=body, response_wire='Subscription', options=options))
-
-    async def get_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """One subscription with its state.
-
-        ``GET /v1/subscriptions/{id}``
-        """
-        return cast("m.Subscription", await self._client._request("GET", f"/v1/subscriptions/{_p(id)}", response_wire='Subscription', options=options))
-
-    async def cancel_subscription(self, id: str, *, end_time: str | datetime | None = None, credit_unused: bool | None = None, options: RequestOptions | None = None) -> m.CancelSubscriptionResponse:
-        """End a subscription (now, or at end_time).
-
-        ``DELETE /v1/subscriptions/{id}``
-        """
-        return cast("m.CancelSubscriptionResponse", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}", query={"end_time": end_time, "credit_unused": credit_unused}, response_wire='CancelSubscriptionResponse', options=options))
-
-    async def pause_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Stop the fixed fee until the subscription is resumed (usage is still billed).
-
-        ``POST /v1/subscriptions/{id}/pause``
-        """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/pause", response_wire='Subscription', options=options))
-
-    async def resume_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Resume a paused subscription.
-
-        ``POST /v1/subscriptions/{id}/resume``
-        """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/resume", response_wire='Subscription', options=options))
-
-    async def end_trial(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """End a running trial now.
-
-        ``POST /v1/subscriptions/{id}/end-trial``
-        """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/end-trial", response_wire='Subscription', options=options))
-
-    async def schedule_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """End the subscription at the end of its current billing period.
-
-        ``POST /v1/subscriptions/{id}/cancel-at-period-end``
-        """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
-
-    async def withdraw_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Withdraw a scheduled cancellation.
-
-        ``DELETE /v1/subscriptions/{id}/cancel-at-period-end``
-        """
-        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
-
-    async def change_plan(self, id: str, body: m.ChangePlanRequest, *, options: RequestOptions | None = None) -> m.ChangePlanResponse:
-        """Move the subscription to another plan version now, prorating the fixed fee.
-
-        ``POST /v1/subscriptions/{id}/change-plan``
-        """
-        return cast("m.ChangePlanResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-plan", body=body, response_wire='ChangePlanResponse', options=options))
-
-    async def preview_subscription_change(self, id: str, body: m.ChangeRequest, *, options: RequestOptions | None = None) -> m.ChangeQuote:
-        """What a change of plan or interval would cost, without making it.
-
-        ``POST /v1/subscriptions/{id}/change-preview``
-        """
-        return cast("m.ChangeQuote", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-preview", body=body, response_wire='ChangeQuote', options=options))
-
-    async def change_subscription(self, id: str, body: m.ChangeRequest, *, options: RequestOptions | None = None) -> m.ChangeSubscriptionResponse:
-        """Move a subscription to another plan version and/or interval, now or at the end of the paid period.
-
-        ``POST /v1/subscriptions/{id}/change``
-        """
-        return cast("m.ChangeSubscriptionResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change", body=body, response_wire='ChangeSubscriptionResponse', options=options))
-
-    async def set_subscription_addon(self, id: str, body: m.SetSubscriptionAddonRequest, *, options: RequestOptions | None = None) -> m.SetSubscriptionAddonResponse:
-        """Buy an add-on for a subscription, change how many it has, or remove it.
-
-        ``POST /v1/subscriptions/{id}/addons``
-        """
-        return cast("m.SetSubscriptionAddonResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/addons", body=body, response_wire='SetSubscriptionAddonResponse', options=options))
-
-    async def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.CreateSubscriptionCheckoutResponse:
-        """The page where the customer starts a subscription a payment provider renews (Paddle).
-
-        ``POST /v1/subscriptions/{id}/checkout``
-        """
-        return cast("m.CreateSubscriptionCheckoutResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/checkout", options=options))
-
-    async def apply_coupon(self, id: str, body: m.ApplyCouponRequest, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Redeem a coupon on a subscription that has none.
-
-        ``POST /v1/subscriptions/{id}/coupon``
-        """
-        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/coupon", body=body, response_wire='Subscription', options=options))
-
-    async def remove_coupon(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Take the coupon off a subscription (the redemption is not given back).
-
-        ``DELETE /v1/subscriptions/{id}/coupon``
-        """
-        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/coupon", response_wire='Subscription', options=options))
-
-    async def cancel_scheduled_change(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
-        """Withdraw the change waiting for the end of the period.
-
-        ``DELETE /v1/subscriptions/{id}/scheduled-change``
-        """
-        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/scheduled-change", response_wire='Subscription', options=options))
-
-
-class AsyncPriceChangesResource:
-    """``/v1/price-changes`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_price_changes(self, *, plan_code: str | None = None, options: RequestOptions | None = None) -> m.ListPriceChangesResponse:
-        """The price changes made, newest first.
-
-        ``GET /v1/price-changes``
-        """
-        return cast("m.ListPriceChangesResponse", await self._client._request("GET", "/v1/price-changes", query={"plan_code": plan_code}, options=options))
-
-    async def get_price_change(self, id: str, *, state: Literal["scheduled", "applied", "withdrawn", "skipped"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.GetPriceChangeResponse:
-        """One price change with its subscriptions and what became of each.
-
-        ``GET /v1/price-changes/{id}``
-        """
-        return cast("m.GetPriceChangeResponse", await self._client._request("GET", f"/v1/price-changes/{_p(id)}", query={"state": state, "page_size": page_size, "page_token": page_token}, options=options))
-
-    async def iter_get_price_change(self, id: str, *, state: Literal["scheduled", "applied", "withdrawn", "skipped"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.PriceChangeItem]:
-        """Every item of ``get_price_change``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.get_price_change(id, state=state, page_size=page_size, options=options, page_token=token)
-            for item in page.get("items", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def retry_price_change(self, id: str, *, options: RequestOptions | None = None) -> m.SchedulePriceChangeResponse:
-        """Try the skipped subscriptions of a price change again.
-
-        ``POST /v1/price-changes/{id}/retry``
-        """
-        return cast("m.SchedulePriceChangeResponse", await self._client._request("POST", f"/v1/price-changes/{_p(id)}/retry", options=options))
-
-    async def withdraw_price_change(self, id: str, *, options: RequestOptions | None = None) -> m.WithdrawPriceChangeResponse:
-        """Cancel every change of a price change that is still waiting.
-
-        ``POST /v1/price-changes/{id}/withdraw``
-        """
-        return cast("m.WithdrawPriceChangeResponse", await self._client._request("POST", f"/v1/price-changes/{_p(id)}/withdraw", options=options))
-
-
-class AsyncTaxRatesResource:
-    """``/v1/tax-rates`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def get_tax_rates(self, *, options: RequestOptions | None = None) -> m.TaxRates:
-        """The tax Payrudder adds to the invoices it raises, by customer country.
-
-        ``GET /v1/tax-rates``
-        """
-        return cast("m.TaxRates", await self._client._request("GET", "/v1/tax-rates", options=options))
-
-    async def set_tax_rates(self, body: m.TaxRatesInput, *, options: RequestOptions | None = None) -> m.TaxRates:
-        """Replace the tax rates.
-
-        ``PUT /v1/tax-rates``
-        """
-        return cast("m.TaxRates", await self._client._request("PUT", "/v1/tax-rates", body=body, options=options))
-
-
-class AsyncDunningSettingsResource:
-    """``/v1/dunning-settings`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def get_dunning_settings(self, *, options: RequestOptions | None = None) -> m.DunningSettings:
-        """How long Payrudder waits before it retries a declined payment.
-
-        ``GET /v1/dunning-settings``
-        """
-        return cast("m.DunningSettings", await self._client._request("GET", "/v1/dunning-settings", options=options))
-
-    async def set_dunning_settings(self, body: m.DunningSettingsInput, *, options: RequestOptions | None = None) -> m.DunningSettings:
-        """Replace the retry delays.
-
-        ``PUT /v1/dunning-settings``
-        """
-        return cast("m.DunningSettings", await self._client._request("PUT", "/v1/dunning-settings", body=body, options=options))
-
-
-class AsyncCreditPacksResource:
-    """``/v1/credit-packs`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_credit_packs(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.CreditPackList:
-        """The credit packs the tenant sells.
-
-        ``GET /v1/credit-packs``
-        """
-        return cast("m.CreditPackList", await self._client._request("GET", "/v1/credit-packs", query={"active": active}, response_wire='CreditPackList', options=options))
-
-    async def create_credit_pack(self, body: m.CreditPackInput, *, options: RequestOptions | None = None) -> m.CreditPack:
-        """Add a credit pack.
-
-        ``POST /v1/credit-packs``
-        """
-        return cast("m.CreditPack", await self._client._request("POST", "/v1/credit-packs", body=body, body_wire='CreditPackInput', response_wire='CreditPack', options=options))
-
-    async def update_credit_pack(self, id: str, body: m.CreditPackUpdate, *, options: RequestOptions | None = None) -> m.CreditPack:
-        """Name a credit pack in other languages.
-
-        ``PATCH /v1/credit-packs/{id}``
-        """
-        return cast("m.CreditPack", await self._client._request("PATCH", f"/v1/credit-packs/{_p(id)}", body=body, response_wire='CreditPack', options=options))
-
-    async def activate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
-        """Put a credit pack back on sale.
-
-        ``POST /v1/credit-packs/{id}/activate``
-        """
-        return cast("m.EmptyObject", await self._client._request("POST", f"/v1/credit-packs/{_p(id)}/activate", options=options))
-
-    async def deactivate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
-        """Withdraw a credit pack from sale.
-
-        ``POST /v1/credit-packs/{id}/deactivate``
-        """
-        return cast("m.EmptyObject", await self._client._request("POST", f"/v1/credit-packs/{_p(id)}/deactivate", options=options))
-
-
-class AsyncDebtsResource:
-    """``/v1/debts`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def get_collection_settings(self, *, options: RequestOptions | None = None) -> m.CollectionSettings:
-        """How the app collects.
-
-        ``GET /v1/debts/settings``
-        """
-        return cast("m.CollectionSettings", await self._client._request("GET", "/v1/debts/settings", options=options))
-
-    async def update_collection_settings(self, body: m.CollectionSettings, *, options: RequestOptions | None = None) -> m.CollectionSettings:
-        """Change how the app collects.
-
-        ``PUT /v1/debts/settings``
-        """
-        return cast("m.CollectionSettings", await self._client._request("PUT", "/v1/debts/settings", body=body, options=options))
-
-    async def list_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListDebtorsResponse:
-        """Who owes you, the longest due first.
-
-        ``GET /v1/debts/debtors``
-        """
-        return cast("m.ListDebtorsResponse", await self._client._request("GET", "/v1/debts/debtors", query={"currency": currency, "min_days_overdue": min_days_overdue, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListDebtorsResponse', options=options))
-
-    async def iter_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Debtor]:
-        """Every item of ``list_debtors``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_debtors(currency=currency, min_days_overdue=min_days_overdue, search=search, page_size=page_size, options=options, page_token=token)
-            for item in page.get("debtors", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def get_collection_totals(self, *, from_: str | date | None = None, to: str | date | None = None, options: RequestOptions | None = None) -> m.CollectionTotalsResponse:
-        """What is owed by age, and what came in.
-
-        ``GET /v1/debts/totals``
-        """
-        return cast("m.CollectionTotalsResponse", await self._client._request("GET", "/v1/debts/totals", query={"from": from_, "to": to}, response_wire='CollectionTotalsResponse', options=options))
-
-    async def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindDebtorsResponse:
-        """Remind customers of what they owe.
-
-        ``POST /v1/debts/reminders``
-        """
-        return cast("m.RemindDebtorsResponse", await self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindDebtorsResponse', options=options))
-
-    async def list_account_bank_entries(self, *, status: Literal["matched", "unmatched", "ignored"] | None = None, options: RequestOptions | None = None) -> m.ListBankEntriesResponse:
-        """The credits read from your bank statements.
-
-        ``GET /v1/debts/bank-entries``
-        """
-        return cast("m.ListBankEntriesResponse", await self._client._request("GET", "/v1/debts/bank-entries", query={"status": status}, response_wire='ListBankEntriesResponse', options=options))
-
-    async def import_account_bank_statement(self, body: m.ImportAccountBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
-        """Upload a bank statement.
-
-        ``POST /v1/debts/bank-entries/import``
-        """
-        return cast("m.BankStatementImportResult", await self._client._request("POST", "/v1/debts/bank-entries/import", body=body, options=options))
-
-    async def read_account_bank_csv(self, body: m.ReadAccountBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
-        """See the columns of a bank's CSV.
-
-        ``POST /v1/debts/bank-entries/columns``
-        """
-        return cast("m.BankCsvTable", await self._client._request("POST", "/v1/debts/bank-entries/columns", body=body, options=options))
-
-    async def assign_account_bank_entry(self, id: str, body: m.AssignBankEntryRequest, *, options: RequestOptions | None = None) -> m.BankEntry:
-        """Say whose money an unmatched credit is.
-
-        ``POST /v1/debts/bank-entries/{id}/assign``
-        """
-        return cast("m.BankEntry", await self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/assign", body=body, response_wire='BankEntry', options=options))
-
-    async def ignore_account_bank_entry(self, id: str, *, options: RequestOptions | None = None) -> m.BankEntry:
-        """Set an unmatched credit aside.
-
-        ``POST /v1/debts/bank-entries/{id}/ignore``
-        """
-        return cast("m.BankEntry", await self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/ignore", response_wire='BankEntry', options=options))
-
-    async def list_debt_imports(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportList:
-        """The uploaded lists of debts.
-
-        ``GET /v1/debts/imports``
-        """
-        return cast("m.DebtImportList", await self._client._request("GET", "/v1/debts/imports", query={"page_size": page_size, "page_token": page_token}, response_wire='DebtImportList', options=options))
-
-    async def iter_debt_imports(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.DebtImport]:
-        """Every item of ``list_debt_imports``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_debt_imports(page_size=page_size, options=options, page_token=token)
-            for item in page.get("imports", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def create_debt_import(self, body: m.CreateDebtImportRequest, *, options: RequestOptions | None = None) -> m.DebtImport:
-        """Upload a list of debts.
-
-        ``POST /v1/debts/imports``
-        """
-        return cast("m.DebtImport", await self._client._request("POST", "/v1/debts/imports", body=body, response_wire='DebtImport', options=options))
-
-    async def get_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
-        """An uploaded list of debts.
-
-        ``GET /v1/debts/imports/{id}``
-        """
-        return cast("m.DebtImport", await self._client._request("GET", f"/v1/debts/imports/{_p(id)}", response_wire='DebtImport', options=options))
-
-    async def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> dict[str, Any]:
-        """Drop a list that was not confirmed.
-
-        ``DELETE /v1/debts/imports/{id}``
-        """
-        return cast("dict[str, Any]", await self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
-
-    async def list_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportRowList:
-        """The rows of an uploaded list.
-
-        ``GET /v1/debts/imports/{id}/rows``
-        """
-        return cast("m.DebtImportRowList", await self._client._request("GET", f"/v1/debts/imports/{_p(id)}/rows", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='DebtImportRowList', options=options))
-
-    async def iter_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.DebtImportRow]:
-        """Every item of ``list_debt_import_rows``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_debt_import_rows(id, status=status, page_size=page_size, options=options, page_token=token)
-            for item in page.get("rows", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def confirm_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
-        """Bill the rows that are ready.
-
-        ``POST /v1/debts/imports/{id}/confirm``
-        """
-        return cast("m.DebtImport", await self._client._request("POST", f"/v1/debts/imports/{_p(id)}/confirm", response_wire='DebtImport', options=options))
-
-
-class AsyncStoreResource:
-    """``/v1/store`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def get_store(self, *, options: RequestOptions | None = None) -> m.StoreSettings:
-        """The hosted store's settings.
-
-        ``GET /v1/store``
-        """
-        return cast("m.StoreSettings", await self._client._request("GET", "/v1/store", response_wire='StoreSettings', options=options))
-
-    async def update_store(self, body: m.StoreSettings, *, options: RequestOptions | None = None) -> m.StoreSettings:
-        """Replace the hosted store's settings.
-
-        ``PUT /v1/store``
-        """
-        return cast("m.StoreSettings", await self._client._request("PUT", "/v1/store", body=body, body_wire='StoreSettings', response_wire='StoreSettings', options=options))
-
-    async def get_store_look(self, *, options: RequestOptions | None = None) -> m.StoreLook:
-        """How the store looks.
-
-        ``GET /v1/store/look``
-        """
-        return cast("m.StoreLook", await self._client._request("GET", "/v1/store/look", options=options))
-
-    async def update_store_look(self, body: m.StoreLook, *, options: RequestOptions | None = None) -> m.StoreLook:
-        """Replace how the store looks.
-
-        ``PUT /v1/store/look``
-        """
-        return cast("m.StoreLook", await self._client._request("PUT", "/v1/store/look", body=body, options=options))
-
-    async def get_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomainState:
-        """The seller's own domain for the store.
-
-        ``GET /v1/store/domain``
-        """
-        return cast("m.StoreDomainState", await self._client._request("GET", "/v1/store/domain", options=options))
-
-    async def set_store_domain(self, body: m.SetStoreDomainRequest, *, options: RequestOptions | None = None) -> m.StoreDomain:
-        """Show the store at a domain.
-
-        ``PUT /v1/store/domain``
-        """
-        return cast("m.StoreDomain", await self._client._request("PUT", "/v1/store/domain", body=body, options=options))
-
-    async def remove_store_domain(self, *, options: RequestOptions | None = None) -> None:
-        """Stop showing the store at its domain.
-
-        ``DELETE /v1/store/domain``
-        """
-        await self._client._request("DELETE", "/v1/store/domain", returns="none", options=options)
-
-    async def check_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomain:
-        """Look at the domain's DNS records now.
-
-        ``POST /v1/store/domain/check``
-        """
-        return cast("m.StoreDomain", await self._client._request("POST", "/v1/store/domain/check", options=options))
-
-    async def list_store_products(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.StoreProductList:
-        """The store's products.
-
-        ``GET /v1/store/products``
-        """
-        return cast("m.StoreProductList", await self._client._request("GET", "/v1/store/products", query={"active": active}, response_wire='StoreProductList', options=options))
-
-    async def create_store_product(self, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
-        """Add a product to the store.
-
-        ``POST /v1/store/products``
-        """
-        return cast("m.StoreProduct", await self._client._request("POST", "/v1/store/products", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
-
-    async def get_store_product(self, id: str, *, options: RequestOptions | None = None) -> m.StoreProduct:
-        """One product of the store.
-
-        ``GET /v1/store/products/{id}``
-        """
-        return cast("m.StoreProduct", await self._client._request("GET", f"/v1/store/products/{_p(id)}", response_wire='StoreProduct', options=options))
-
-    async def update_store_product(self, id: str, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
-        """Replace a product.
-
-        ``PUT /v1/store/products/{id}``
-        """
-        return cast("m.StoreProduct", await self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
-
-    async def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
-        """The orders of the store.
-
-        ``GET /v1/store/orders``
-        """
-        return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer, "search": search}, response_wire='StoreOrderList', options=options))
-
-    async def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
-        """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_store_orders(status=status, page_size=page_size, customer=customer, search=search, options=options, page_token=token)
-            for item in page.get("orders", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def create_store_order(self, body: m.StoreOrderInput, *, options: RequestOptions | None = None) -> m.StoreOrderCreated:
-        """Make an order for a customer.
-
-        ``POST /v1/store/orders``
-        """
-        return cast("m.StoreOrderCreated", await self._client._request("POST", "/v1/store/orders", body=body, response_wire='StoreOrderCreated', options=options))
-
-    async def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """One order, with its items, buyer, delivery address, returns and history.
-
-        ``GET /v1/store/orders/{id}``
-        """
-        return cast("m.StoreOrder", await self._client._request("GET", f"/v1/store/orders/{_p(id)}", response_wire='StoreOrder', options=options))
-
-    async def prepare_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """A paid order is being prepared.
-
-        ``POST /v1/store/orders/{id}/prepare``
-        """
-        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/prepare", response_wire='StoreOrder', options=options))
-
-    async def ship_store_order(self, id: str, body: m.ShipStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """A paid order was sent.
-
-        ``POST /v1/store/orders/{id}/ship``
-        """
-        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/ship", body=body, response_wire='StoreOrder', options=options))
-
-    async def deliver_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """A sent order arrived.
-
-        ``POST /v1/store/orders/{id}/deliver``
-        """
-        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/deliver", response_wire='StoreOrder', options=options))
-
-    async def cancel_store_order(self, id: str, body: m.CancelStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Cancel an order that was not sent.
-
-        ``POST /v1/store/orders/{id}/cancel``
-        """
-        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", body=body, response_wire='StoreOrder', options=options))
-
-    async def create_store_return(self, id: str, body: m.CreateStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Record a return agreed with the buyer.
-
-        ``POST /v1/store/orders/{id}/return``
-        """
-        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return", body=body, body_wire='CreateStoreReturnRequest', response_wire='StoreOrder', options=options))
-
-    async def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """Accept or refuse the return a buyer asked for.
-
-        ``POST /v1/store/orders/{id}/return/answer``
-        """
-        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/answer", body=body, response_wire='StoreOrder', options=options))
-
-    async def receive_store_return(self, id: str, body: m.ReceiveStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
-        """The goods of the accepted return are back.
-
-        ``POST /v1/store/orders/{id}/return/receive``
-        """
-        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/receive", body=body, body_wire='ReceiveStoreReturnRequest', response_wire='StoreOrder', options=options))
-
-
-class AsyncOffersResource:
-    """``/v1/offers`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
-        """The offers made to customers.
-
-        ``GET /v1/offers``
-        """
-        return cast("m.OfferList", await self._client._request("GET", "/v1/offers", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='OfferList', options=options))
-
-    async def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Offer]:
-        """Every item of ``list_offers``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_offers(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
-            for item in page.get("offers", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def create_offer(self, body: m.OfferInput, *, options: RequestOptions | None = None) -> m.OfferCreated:
-        """Make an offer to a customer.
-
-        ``POST /v1/offers``
-        """
-        return cast("m.OfferCreated", await self._client._request("POST", "/v1/offers", body=body, body_wire='OfferInput', response_wire='OfferCreated', options=options))
-
-    async def get_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
-        """One offer, with its lines, invoices and history.
-
-        ``GET /v1/offers/{id}``
-        """
-        return cast("m.Offer", await self._client._request("GET", f"/v1/offers/{_p(id)}", response_wire='Offer', options=options))
-
-    async def update_offer(self, id: str, body: m.OfferTerms, *, options: RequestOptions | None = None) -> m.Offer:
-        """Replace what a draft says.
-
-        ``PUT /v1/offers/{id}``
-        """
-        return cast("m.Offer", await self._client._request("PUT", f"/v1/offers/{_p(id)}", body=body, body_wire='OfferTerms', response_wire='Offer', options=options))
-
-    async def send_offer(self, id: str, *, options: RequestOptions | None = None) -> m.OfferSent:
-        """Send a draft.
-
-        ``POST /v1/offers/{id}/send``
-        """
-        return cast("m.OfferSent", await self._client._request("POST", f"/v1/offers/{_p(id)}/send", response_wire='OfferSent', options=options))
-
-    async def create_offer_link(self, id: str, *, options: RequestOptions | None = None) -> m.OfferLink:
-        """Another address of an offer that was sent.
-
-        ``POST /v1/offers/{id}/link``
-        """
-        return cast("m.OfferLink", await self._client._request("POST", f"/v1/offers/{_p(id)}/link", options=options))
-
-    async def finish_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
-        """The work is done.
-
-        ``POST /v1/offers/{id}/finish``
-        """
-        return cast("m.Offer", await self._client._request("POST", f"/v1/offers/{_p(id)}/finish", response_wire='Offer', options=options))
-
-    async def cancel_offer(self, id: str, body: m.CancelOfferRequest | None = None, *, options: RequestOptions | None = None) -> m.Offer:
-        """Cancel an offer.
-
-        ``POST /v1/offers/{id}/cancel``
-        """
-        return cast("m.Offer", await self._client._request("POST", f"/v1/offers/{_p(id)}/cancel", body=body, body_wire='CancelOfferRequest', response_wire='Offer', options=options))
-
-
-class AsyncCreditHoldsResource:
-    """``/v1/credit-holds`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def get_credit_hold(self, id: str, *, options: RequestOptions | None = None) -> m.CreditHold:
-        """One credit hold.
-
-        ``GET /v1/credit-holds/{id}``
-        """
-        return cast("m.CreditHold", await self._client._request("GET", f"/v1/credit-holds/{_p(id)}", response_wire='CreditHold', options=options))
-
-    async def commit_credit_hold(self, id: str, body: m.CreditCommitInput, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
-        """Consume what the work used and give the rest back.
-
-        ``POST /v1/credit-holds/{id}/commit``
-        """
-        return cast("m.CreditHoldResult", await self._client._request("POST", f"/v1/credit-holds/{_p(id)}/commit", body=body, body_wire='CreditCommitInput', response_wire='CreditHoldResult', options=options))
-
-    async def release_credit_hold(self, id: str, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
-        """Give a hold back whole.
-
-        ``POST /v1/credit-holds/{id}/release``
-        """
-        return cast("m.CreditHoldResult", await self._client._request("POST", f"/v1/credit-holds/{_p(id)}/release", response_wire='CreditHoldResult', options=options))
-
-
-class AsyncCreditsResource:
-    """``/v1/credits`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def get_credit_settings(self, *, options: RequestOptions | None = None) -> m.CreditSettings:
-        """The low-balance threshold of the credits.low event.
-
-        ``GET /v1/credits/settings``
-        """
-        return cast("m.CreditSettings", await self._client._request("GET", "/v1/credits/settings", response_wire='CreditSettings', options=options))
-
-    async def set_credit_settings(self, body: m.CreditSettingsInput, *, options: RequestOptions | None = None) -> m.CreditSettings:
-        """Set the low-balance threshold.
-
-        ``PUT /v1/credits/settings``
-        """
-        return cast("m.CreditSettings", await self._client._request("PUT", "/v1/credits/settings", body=body, body_wire='CreditSettingsInput', response_wire='CreditSettings', options=options))
-
-
-class AsyncWebhookEndpointsResource:
-    """``/v1/webhook-endpoints`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_webhook_endpoints(self, *, options: RequestOptions | None = None) -> m.ListWebhookEndpointsResponse:
-        """The tenant's webhook endpoints.
-
-        ``GET /v1/webhook-endpoints``
-        """
-        return cast("m.ListWebhookEndpointsResponse", await self._client._request("GET", "/v1/webhook-endpoints", options=options))
-
-    async def create_webhook_endpoint(self, body: m.CreateWebhookEndpointRequest, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
-        """Register an HTTPS endpoint that receives Payrudder's events.
-
-        ``POST /v1/webhook-endpoints``
-        """
-        return cast("m.WebhookEndpoint", await self._client._request("POST", "/v1/webhook-endpoints", body=body, options=options))
-
-    async def update_webhook_endpoint(self, id: str, body: m.WebhookEndpointInput, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
-        """Replace an endpoint's url, description, event types and active flag.
-
-        ``PUT /v1/webhook-endpoints/{id}``
-        """
-        return cast("m.WebhookEndpoint", await self._client._request("PUT", f"/v1/webhook-endpoints/{_p(id)}", body=body, options=options))
-
-    async def delete_webhook_endpoint(self, id: str, *, options: RequestOptions | None = None) -> None:
-        """Delete an endpoint and its delivery history.
-
-        ``DELETE /v1/webhook-endpoints/{id}``
-        """
-        await self._client._request("DELETE", f"/v1/webhook-endpoints/{_p(id)}", returns="none", options=options)
-
-    async def rotate_webhook_secret(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
-        """Make a new signing secret (returned once); the old one keeps signing for 24 hours.
-
-        ``POST /v1/webhook-endpoints/{id}/rotate-secret``
-        """
-        return cast("m.WebhookEndpoint", await self._client._request("POST", f"/v1/webhook-endpoints/{_p(id)}/rotate-secret", options=options))
-
-    async def send_test_webhook(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookDelivery:
-        """Send a ping event to one endpoint.
-
-        ``POST /v1/webhook-endpoints/{id}/test``
-        """
-        return cast("m.WebhookDelivery", await self._client._request("POST", f"/v1/webhook-endpoints/{_p(id)}/test", options=options))
-
-
-class AsyncWebhookDeliveriesResource:
-    """``/v1/webhook-deliveries`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_webhook_deliveries(self, *, endpoint_id: str | None = None, state: Literal["pending", "delivered", "failed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListWebhookDeliveriesResponse:
-        """Deliveries, newest first, with how each attempt went.
-
-        ``GET /v1/webhook-deliveries``
-        """
-        return cast("m.ListWebhookDeliveriesResponse", await self._client._request("GET", "/v1/webhook-deliveries", query={"endpoint_id": endpoint_id, "state": state, "page_size": page_size, "page_token": page_token}, options=options))
-
-    async def iter_webhook_deliveries(self, *, endpoint_id: str | None = None, state: Literal["pending", "delivered", "failed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.WebhookDelivery]:
-        """Every item of ``list_webhook_deliveries``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_webhook_deliveries(endpoint_id=endpoint_id, state=state, page_size=page_size, options=options, page_token=token)
-            for item in page.get("deliveries", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def redeliver_webhook(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookDelivery:
-        """Send a delivery again from the start, whatever became of it.
-
-        ``POST /v1/webhook-deliveries/{id}/redeliver``
-        """
-        return cast("m.WebhookDelivery", await self._client._request("POST", f"/v1/webhook-deliveries/{_p(id)}/redeliver", options=options))
 
 
 class AsyncCouponsResource:
@@ -4210,354 +3177,987 @@ class AsyncCouponsResource:
         return cast("m.CreatePromotionCodesResponse", await self._client._request("POST", f"/v1/coupons/{_p(code)}/promotion-codes", body=body, body_wire='CreatePromotionCodes', response_wire='CreatePromotionCodesResponse', options=options))
 
 
-class AsyncPromotionCodesResource:
-    """``/v1/promotion-codes`` and related operations."""
+class AsyncCreditHoldsResource:
+    """``/v1/credit-holds`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_promotion_codes(self, *, coupon: str | None = None, state: Literal["active", "inactive"] | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListPromotionCodesResponse:
-        """Promotion codes, newest first.
+    async def get_credit_hold(self, id: str, *, options: RequestOptions | None = None) -> m.CreditHold:
+        """One credit hold.
 
-        ``GET /v1/promotion-codes``
+        ``GET /v1/credit-holds/{id}``
         """
-        return cast("m.ListPromotionCodesResponse", await self._client._request("GET", "/v1/promotion-codes", query={"coupon": coupon, "state": state, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListPromotionCodesResponse', options=options))
+        return cast("m.CreditHold", await self._client._request("GET", f"/v1/credit-holds/{_p(id)}", response_wire='CreditHold', options=options))
 
-    async def iter_promotion_codes(self, *, coupon: str | None = None, state: Literal["active", "inactive"] | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.PromotionCode]:
-        """Every item of ``list_promotion_codes``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_promotion_codes(coupon=coupon, state=state, search=search, page_size=page_size, options=options, page_token=token)
-            for item in page.get("codes", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
+    async def commit_credit_hold(self, id: str, body: m.CreditCommitInput, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
+        """Consume what the work used and give the rest back.
 
-    async def deactivate_promotion_code(self, code: str, *, options: RequestOptions | None = None) -> m.PromotionCode:
-        """Stop new redemptions of one code (the coupon and its other codes keep working).
-
-        ``DELETE /v1/promotion-codes/{code}``
+        ``POST /v1/credit-holds/{id}/commit``
         """
-        return cast("m.PromotionCode", await self._client._request("DELETE", f"/v1/promotion-codes/{_p(code)}", response_wire='PromotionCode', options=options))
+        return cast("m.CreditHoldResult", await self._client._request("POST", f"/v1/credit-holds/{_p(id)}/commit", body=body, body_wire='CreditCommitInput', response_wire='CreditHoldResult', options=options))
+
+    async def release_credit_hold(self, id: str, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
+        """Give a hold back whole.
+
+        ``POST /v1/credit-holds/{id}/release``
+        """
+        return cast("m.CreditHoldResult", await self._client._request("POST", f"/v1/credit-holds/{_p(id)}/release", response_wire='CreditHoldResult', options=options))
 
 
-class AsyncCampaignsResource:
-    """``/v1/campaigns`` and related operations."""
+class AsyncCreditNotesResource:
+    """``/v1/credit-notes`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_campaigns(self, *, status: Literal["upcoming", "running", "ended"] | None = None, options: RequestOptions | None = None) -> m.ListCampaignsResponse:
-        """Campaigns, latest start first.
+    async def list_credit_notes(self, *, invoice_id: str | None = None, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCreditNotesResponse:
+        """Credit notes, newest first.
 
-        ``GET /v1/campaigns``
+        ``GET /v1/credit-notes``
         """
-        return cast("m.ListCampaignsResponse", await self._client._request("GET", "/v1/campaigns", query={"status": status}, response_wire='ListCampaignsResponse', options=options))
+        return cast("m.ListCreditNotesResponse", await self._client._request("GET", "/v1/credit-notes", query={"invoice_id": invoice_id, "customer": customer, "page_size": page_size, "page_token": page_token}, response_wire='ListCreditNotesResponse', options=options))
 
-    async def create_campaign(self, body: m.CampaignInput, *, options: RequestOptions | None = None) -> m.Campaign:
-        """Start a campaign, a discount that applies without a code.
+    async def iter_credit_notes(self, *, invoice_id: str | None = None, customer: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.CreditNote]:
+        """Every item of ``list_credit_notes``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_credit_notes(invoice_id=invoice_id, customer=customer, page_size=page_size, options=options, page_token=token)
+            for item in page.get("credit_notes", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
 
-        ``POST /v1/campaigns``
+    async def get_credit_note(self, id: str, *, options: RequestOptions | None = None) -> m.CreditNote:
+        """A credit note.
+
+        ``GET /v1/credit-notes/{id}``
         """
-        return cast("m.Campaign", await self._client._request("POST", "/v1/campaigns", body=body, body_wire='CampaignInput', response_wire='Campaign', options=options))
+        return cast("m.CreditNote", await self._client._request("GET", f"/v1/credit-notes/{_p(id)}", response_wire='CreditNote', options=options))
 
-    async def end_campaign(self, code: str, *, options: RequestOptions | None = None) -> m.Campaign:
-        """End a campaign now (purchases already made keep their discount).
+    async def retry_credit_note_refund(self, id: str, *, options: RequestOptions | None = None) -> m.CreditNote:
+        """Ask the payment provider again for a refund to the card that failed.
 
-        ``DELETE /v1/campaigns/{code}``
+        ``POST /v1/credit-notes/{id}/retry-refund``
         """
-        return cast("m.Campaign", await self._client._request("DELETE", f"/v1/campaigns/{_p(code)}", response_wire='Campaign', options=options))
+        return cast("m.CreditNote", await self._client._request("POST", f"/v1/credit-notes/{_p(id)}/retry-refund", response_wire='CreditNote', options=options))
 
 
-class AsyncCouponRedemptionsResource:
-    """``/v1/coupon-redemptions`` and related operations."""
+class AsyncCreditPacksResource:
+    """``/v1/credit-packs`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_coupon_redemptions(self, *, coupon: str | None = None, promotion_code: str | None = None, customer_external_id: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCouponRedemptionsResponse:
-        """Uses of coupons, newest first.
+    async def list_credit_packs(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.CreditPackList:
+        """The credit packs the tenant sells.
 
-        ``GET /v1/coupon-redemptions``
+        ``GET /v1/credit-packs``
         """
-        return cast("m.ListCouponRedemptionsResponse", await self._client._request("GET", "/v1/coupon-redemptions", query={"coupon": coupon, "promotion_code": promotion_code, "customer_external_id": customer_external_id, "page_size": page_size, "page_token": page_token}, response_wire='ListCouponRedemptionsResponse', options=options))
+        return cast("m.CreditPackList", await self._client._request("GET", "/v1/credit-packs", query={"active": active}, response_wire='CreditPackList', options=options))
 
-    async def iter_coupon_redemptions(self, *, coupon: str | None = None, promotion_code: str | None = None, customer_external_id: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.CouponRedemption]:
-        """Every item of ``list_coupon_redemptions``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_coupon_redemptions(coupon=coupon, promotion_code=promotion_code, customer_external_id=customer_external_id, page_size=page_size, options=options, page_token=token)
-            for item in page.get("redemptions", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
+    async def create_credit_pack(self, body: m.CreditPackInput, *, options: RequestOptions | None = None) -> m.CreditPack:
+        """Add a credit pack.
+
+        ``POST /v1/credit-packs``
+        """
+        return cast("m.CreditPack", await self._client._request("POST", "/v1/credit-packs", body=body, body_wire='CreditPackInput', response_wire='CreditPack', options=options))
+
+    async def update_credit_pack(self, id: str, body: m.CreditPackUpdate, *, options: RequestOptions | None = None) -> m.CreditPack:
+        """Name a credit pack in other languages.
+
+        ``PATCH /v1/credit-packs/{id}``
+        """
+        return cast("m.CreditPack", await self._client._request("PATCH", f"/v1/credit-packs/{_p(id)}", body=body, response_wire='CreditPack', options=options))
+
+    async def activate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
+        """Put a credit pack back on sale.
+
+        ``POST /v1/credit-packs/{id}/activate``
+        """
+        return cast("m.EmptyObject", await self._client._request("POST", f"/v1/credit-packs/{_p(id)}/activate", options=options))
+
+    async def deactivate_credit_pack(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
+        """Withdraw a credit pack from sale.
+
+        ``POST /v1/credit-packs/{id}/deactivate``
+        """
+        return cast("m.EmptyObject", await self._client._request("POST", f"/v1/credit-packs/{_p(id)}/deactivate", options=options))
 
 
-class AsyncPromotionsResource:
-    """``/v1/promotions`` and related operations."""
+class AsyncCreditsResource:
+    """``/v1/credits`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def quote_promotion(self, body: m.PromotionQuoteRequest, *, options: RequestOptions | None = None) -> m.PromotionQuote:
-        """What a code would take off a purchase (claims nothing).
+    async def get_credit_settings(self, *, options: RequestOptions | None = None) -> m.CreditSettings:
+        """The low-balance threshold of the credits.low event.
 
-        ``POST /v1/promotions/quote``
+        ``GET /v1/credits/settings``
         """
-        return cast("m.PromotionQuote", await self._client._request("POST", "/v1/promotions/quote", body=body, body_wire='PromotionQuoteRequest', response_wire='PromotionQuote', options=options))
+        return cast("m.CreditSettings", await self._client._request("GET", "/v1/credits/settings", response_wire='CreditSettings', options=options))
+
+    async def set_credit_settings(self, body: m.CreditSettingsInput, *, options: RequestOptions | None = None) -> m.CreditSettings:
+        """Set the low-balance threshold.
+
+        ``PUT /v1/credits/settings``
+        """
+        return cast("m.CreditSettings", await self._client._request("PUT", "/v1/credits/settings", body=body, body_wire='CreditSettingsInput', response_wire='CreditSettings', options=options))
 
 
-class AsyncAffiliatesResource:
-    """``/v1/affiliates`` and related operations."""
+class AsyncCustomersResource:
+    """``/v1/customers`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def get_affiliate_program(self, *, options: RequestOptions | None = None) -> m.AffiliateProgram:
-        """The partner program of this environment.
+    async def list_customers(self, *, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListCustomersResponse:
+        """List customers (ordered by external_id, or searched, narrowed and sorted).
 
-        ``GET /v1/affiliates/program``
+        ``GET /v1/customers``
         """
-        return cast("m.AffiliateProgram", await self._client._request("GET", "/v1/affiliates/program", response_wire='AffiliateProgram', options=options))
+        return cast("m.ListCustomersResponse", await self._client._request("GET", "/v1/customers", query={"page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "country": country, "currency": currency, "subscription": subscription, "created_from": created_from, "created_to": created_to}, options=options))
 
-    async def set_affiliate_program(self, body: m.AffiliateProgramInput, *, options: RequestOptions | None = None) -> m.AffiliateProgram:
-        """Set the rules of the partner program.
-
-        ``PUT /v1/affiliates/program``
-        """
-        return cast("m.AffiliateProgram", await self._client._request("PUT", "/v1/affiliates/program", body=body, body_wire='AffiliateProgramInput', response_wire='AffiliateProgram', options=options))
-
-    async def list_affiliates(self, *, status: Literal["pending", "active", "suspended"] | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliatesResponse:
-        """Partners, newest first.
-
-        ``GET /v1/affiliates``
-        """
-        return cast("m.ListAffiliatesResponse", await self._client._request("GET", "/v1/affiliates", query={"status": status, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliatesResponse', options=options))
-
-    async def iter_affiliates(self, *, status: Literal["pending", "active", "suspended"] | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Affiliate]:
-        """Every item of ``list_affiliates``, following ``next_page_token`` until the last page."""
+    async def iter_customers(self, *, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Customer]:
+        """Every item of ``list_customers``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_affiliates(status=status, search=search, page_size=page_size, options=options, page_token=token)
-            for item in page.get("affiliates", []):
+            page = await self.list_customers(page_size=page_size, search=search, sort=sort, country=country, currency=currency, subscription=subscription, created_from=created_from, created_to=created_to, options=options, page_token=token)
+            for item in page.get("customers", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def create_affiliate(self, body: m.CreateAffiliateRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
-        """Add a partner.
+    async def create_customer(self, body: m.CreateCustomerRequest, *, options: RequestOptions | None = None) -> m.Customer:
+        """Create a customer.
 
-        ``POST /v1/affiliates``
+        ``POST /v1/customers``
         """
-        return cast("m.Affiliate", await self._client._request("POST", "/v1/affiliates", body=body, response_wire='Affiliate', options=options))
+        return cast("m.Customer", await self._client._request("POST", "/v1/customers", body=body, options=options))
 
-    async def list_affiliate_referrals(self, *, affiliate_id: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateReferralsResponse:
-        """The customers partners brought, newest first.
+    async def get_customer(self, external_id: str, *, options: RequestOptions | None = None) -> m.Customer:
+        """Get a customer by external id.
 
-        ``GET /v1/affiliates/referrals``
+        ``GET /v1/customers/{external_id}``
         """
-        return cast("m.ListAffiliateReferralsResponse", await self._client._request("GET", "/v1/affiliates/referrals", query={"affiliate_id": affiliate_id, "page_size": page_size, "page_token": page_token}, options=options))
+        return cast("m.Customer", await self._client._request("GET", f"/v1/customers/{_p(external_id)}", options=options))
 
-    async def iter_affiliate_referrals(self, *, affiliate_id: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AffiliateReferral]:
-        """Every item of ``list_affiliate_referrals``, following ``next_page_token`` until the last page."""
+    async def get_customer_access(self, external_id: str, *, meters: str | None = None, member: str | None = None, options: RequestOptions | None = None) -> m.CustomerAccess:
+        """Whether the customer may use the service now, by subscription, payment and limits.
+
+        ``GET /v1/customers/{external_id}/access``
+        """
+        return cast("m.CustomerAccess", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/access", query={"meters": meters, "member": member}, response_wire='CustomerAccess', options=options))
+
+    async def get_customer_account(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerAccount:
+        """A customer's account.
+
+        ``GET /v1/customers/{external_id}/account``
+        """
+        return cast("m.CustomerAccount", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account", response_wire='CustomerAccount', options=options))
+
+    async def add_account_entry(self, external_id: str, body: m.AddAccountEntryRequest, *, options: RequestOptions | None = None) -> m.AccountEntry:
+        """Record an opening balance or a correction.
+
+        ``POST /v1/customers/{external_id}/account/entries``
+        """
+        return cast("m.AccountEntry", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/entries", body=body, body_wire='AddAccountEntryRequest', response_wire='AccountEntry', options=options))
+
+    async def list_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.AccountLineList:
+        """The lines of a customer's account.
+
+        ``GET /v1/customers/{external_id}/account/lines``
+        """
+        return cast("m.AccountLineList", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/lines", query={"currency": currency, "page_size": page_size, "page_token": page_token}, response_wire='AccountLineList', options=options))
+
+    async def iter_account_lines(self, external_id: str, *, currency: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AccountLine]:
+        """Every item of ``list_account_lines``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_affiliate_referrals(affiliate_id=affiliate_id, page_size=page_size, options=options, page_token=token)
-            for item in page.get("referrals", []):
+            page = await self.list_account_lines(external_id, currency=currency, page_size=page_size, options=options, page_token=token)
+            for item in page.get("lines", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def list_affiliate_commissions(self, *, affiliate_id: str | None = None, status: Literal["pending", "approved", "paid", "reversed"] | None = None, kind: Literal["commission", "reversal"] | None = None, invoice_id: str | None = None, payout_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateCommissionsResponse:
-        """Commissions and the reversal rows that net against them, newest first.
+    async def create_account_payment_link(self, external_id: str, body: m.CreateAccountPaymentLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.AccountPaymentLink:
+        """A link to pay what a customer owes.
 
-        ``GET /v1/affiliates/commissions``
+        ``POST /v1/customers/{external_id}/account/payment-links``
         """
-        return cast("m.ListAffiliateCommissionsResponse", await self._client._request("GET", "/v1/affiliates/commissions", query={"affiliate_id": affiliate_id, "status": status, "kind": kind, "invoice_id": invoice_id, "payout_id": payout_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliateCommissionsResponse', options=options))
+        return cast("m.AccountPaymentLink", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payment-links", body=body, response_wire='AccountPaymentLink', options=options))
 
-    async def iter_affiliate_commissions(self, *, affiliate_id: str | None = None, status: Literal["pending", "approved", "paid", "reversed"] | None = None, kind: Literal["commission", "reversal"] | None = None, invoice_id: str | None = None, payout_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AffiliateCommission]:
-        """Every item of ``list_affiliate_commissions``, following ``next_page_token`` until the last page."""
+    async def record_account_payment(self, external_id: str, body: m.RecordAccountPaymentRequest, *, options: RequestOptions | None = None) -> m.AccountPayment:
+        """Record money received outside a provider.
+
+        ``POST /v1/customers/{external_id}/account/payments``
+        """
+        return cast("m.AccountPayment", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/payments", body=body, body_wire='RecordAccountPaymentRequest', response_wire='AccountPayment', options=options))
+
+    async def download_account_receipt(self, external_id: str, id: str, *, locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
+        """The receipt of a payment on the account.
+
+        ``GET /v1/customers/{external_id}/account/payments/{id}/receipt``
+        """
+        return cast("m.AccountStatementFile", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/payments/{_p(id)}/receipt", query={"locale": locale}, options=options))
+
+    async def get_account_statement(self, external_id: str, *, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatement:
+        """The statement of a customer's account.
+
+        ``GET /v1/customers/{external_id}/account/statement``
+        """
+        return cast("m.AccountStatement", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement", query={"from": from_, "to": to, "currency": currency}, response_wire='AccountStatement', options=options))
+
+    async def download_account_statement(self, external_id: str, *, format: Literal["pdf", "csv"], locale: Literal["en", "tr", "de", "fr", "es", "ar"] | None = None, from_: str | date | None = None, to: str | date | None = None, currency: str | None = None, options: RequestOptions | None = None) -> m.AccountStatementFile:
+        """The statement as a file.
+
+        ``GET /v1/customers/{external_id}/account/statement/file``
+        """
+        return cast("m.AccountStatementFile", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement/file", query={"format": format, "locale": locale, "from": from_, "to": to, "currency": currency}, options=options))
+
+    async def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SendAccountStatementResponse:
+        """Mail the customer their statement.
+
+        ``POST /v1/customers/{external_id}/account/statement/send``
+        """
+        return cast("m.SendAccountStatementResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
+
+    async def set_customer_address(self, external_id: str, body: m.AddressInput, *, options: RequestOptions | None = None) -> m.Customer:
+        """Replace the customer's billing address.
+
+        ``PUT /v1/customers/{external_id}/address``
+        """
+        return cast("m.Customer", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/address", body=body, options=options))
+
+    async def list_customer_block_appeals(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerBlockAppealsResponse:
+        """A blocked customer's appeals, newest first.
+
+        ``GET /v1/customers/{external_id}/appeals``
+        """
+        return cast("m.ListCustomerBlockAppealsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/appeals", options=options))
+
+    async def decide_customer_block_appeal(self, external_id: str, id: str, body: m.DecideCustomerBlockAppealRequest, *, options: RequestOptions | None = None) -> m.CustomerBlockAppeal:
+        """Accept or reject a blocked customer's appeal.
+
+        ``POST /v1/customers/{external_id}/appeals/{id}/decision``
+        """
+        return cast("m.CustomerBlockAppeal", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/appeals/{_p(id)}/decision", body=body, options=options))
+
+    async def block_customer(self, external_id: str, body: m.BlockCustomerRequest | None = None, *, options: RequestOptions | None = None) -> m.Customer:
+        """Block a customer from new purchases.
+
+        ``POST /v1/customers/{external_id}/block``
+        """
+        return cast("m.Customer", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/block", body=body, options=options))
+
+    async def list_customer_block_events(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerBlockEventsResponse:
+        """A customer's blocks and lifts, newest first.
+
+        ``GET /v1/customers/{external_id}/block-events``
+        """
+        return cast("m.ListCustomerBlockEventsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/block-events", options=options))
+
+    async def list_customer_cards(self, external_id: str, *, options: RequestOptions | None = None) -> m.CustomerCards:
+        """The cards the payment provider holds for the customer.
+
+        ``GET /v1/customers/{external_id}/cards``
+        """
+        return cast("m.CustomerCards", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/cards", options=options))
+
+    async def delete_customer_card(self, external_id: str, token: str, *, options: RequestOptions | None = None) -> m.DeletedCustomerCard:
+        """Delete one of the customer's stored cards at the provider.
+
+        ``DELETE /v1/customers/{external_id}/cards/{token}``
+        """
+        return cast("m.DeletedCustomerCard", await self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/cards/{_p(token)}", options=options))
+
+    async def set_customer_contact(self, external_id: str, body: m.CustomerContact, *, options: RequestOptions | None = None) -> m.Customer:
+        """Replace the customer's name and e-mail address.
+
+        ``PUT /v1/customers/{external_id}/contact``
+        """
+        return cast("m.Customer", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/contact", body=body, options=options))
+
+    async def list_contract_acceptances(self, external_id: str, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, source: Literal["api", "hosted"] | None = None, version_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListContractAcceptancesResponse:
+        """What the customer accepted, newest first.
+
+        ``GET /v1/customers/{external_id}/contract-acceptances``
+        """
+        return cast("m.ListContractAcceptancesResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/contract-acceptances", query={"kind": kind, "source": source, "version_id": version_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, options=options))
+
+    async def iter_contract_acceptances(self, external_id: str, *, kind: Literal["distance_sales", "pre_info", "tos", "privacy"] | None = None, source: Literal["api", "hosted"] | None = None, version_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.ContractAcceptance]:
+        """Every item of ``list_contract_acceptances``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_affiliate_commissions(affiliate_id=affiliate_id, status=status, kind=kind, invoice_id=invoice_id, payout_id=payout_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
-            for item in page.get("commissions", []):
+            page = await self.list_contract_acceptances(external_id, kind=kind, source=source, version_id=version_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
+            for item in page.get("acceptances", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def reverse_affiliate_commission(self, body: m.ReverseAffiliateCommissionRequest, *, options: RequestOptions | None = None) -> m.ReverseAffiliateCommissionResponse:
-        """Take a commission back for a chargeback, or by hand.
+    async def record_contract_acceptance(self, external_id: str, body: m.RecordContractAcceptanceRequest, *, options: RequestOptions | None = None) -> m.RecordContractAcceptanceResponse:
+        """Record that the customer accepted the current versions (an embedded checkout).
 
-        ``POST /v1/affiliates/commissions/reverse``
+        ``POST /v1/customers/{external_id}/contract-acceptances``
         """
-        return cast("m.ReverseAffiliateCommissionResponse", await self._client._request("POST", "/v1/affiliates/commissions/reverse", body=body, body_wire='ReverseAffiliateCommissionRequest', response_wire='ReverseAffiliateCommissionResponse', options=options))
+        return cast("m.RecordContractAcceptanceResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/contract-acceptances", body=body, options=options))
 
-    async def get_affiliate_balances(self, *, affiliate_id: str | None = None, options: RequestOptions | None = None) -> m.GetAffiliateBalancesResponse:
-        """What each partner has, per currency.
+    async def get_contract_requirements(self, external_id: str, *, locale: str | None = None, customer_type: Literal["individual", "business"] | None = None, order_description: str | None = None, order_total: str | None = None, order_currency: str | None = None, options: RequestOptions | None = None) -> m.GetContractRequirementsResponse:
+        """What the customer must accept before a subscription starts, with the text to show.
 
-        ``GET /v1/affiliates/balances``
+        ``GET /v1/customers/{external_id}/contract-requirements``
         """
-        return cast("m.GetAffiliateBalancesResponse", await self._client._request("GET", "/v1/affiliates/balances", query={"affiliate_id": affiliate_id}, response_wire='GetAffiliateBalancesResponse', options=options))
+        return cast("m.GetContractRequirementsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/contract-requirements", query={"locale": locale, "customer_type": customer_type, "order_description": order_description, "order_total": order_total, "order_currency": order_currency}, options=options))
 
-    async def get_affiliate_funnel(self, *, from_: str | date | None = None, to: str | date | None = None, affiliate_id: str | None = None, options: RequestOptions | None = None) -> m.AffiliateFunnel:
-        """Clicks, referred customers, paying customers and commissions over a period.
+    async def create_contract_withdrawal(self, external_id: str, body: m.CreateContractWithdrawalRequest | None = None, *, options: RequestOptions | None = None) -> m.ContractWithdrawal:
+        """Record that the customer withdrew from a contract.
 
-        ``GET /v1/affiliates/funnel``
+        ``POST /v1/customers/{external_id}/contract-withdrawals``
         """
-        return cast("m.AffiliateFunnel", await self._client._request("GET", "/v1/affiliates/funnel", query={"from": from_, "to": to, "affiliate_id": affiliate_id}, response_wire='AffiliateFunnel', options=options))
+        return cast("m.ContractWithdrawal", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/contract-withdrawals", body=body, options=options))
 
-    async def list_affiliate_payouts(self, *, affiliate_id: str | None = None, status: Literal["open", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliatePayoutsResponse:
-        """Payouts to partners, newest first.
+    async def grant_customer_coupon(self, external_id: str, body: m.GrantCustomerCouponRequest, *, options: RequestOptions | None = None) -> m.GrantCustomerCouponResponse:
+        """Give a customer a coupon that their next eligible checkout uses without a code.
 
-        ``GET /v1/affiliates/payouts``
+        ``POST /v1/customers/{external_id}/coupons``
         """
-        return cast("m.ListAffiliatePayoutsResponse", await self._client._request("GET", "/v1/affiliates/payouts", query={"affiliate_id": affiliate_id, "status": status, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliatePayoutsResponse', options=options))
+        return cast("m.GrantCustomerCouponResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/coupons", body=body, options=options))
 
-    async def iter_affiliate_payouts(self, *, affiliate_id: str | None = None, status: Literal["open", "paid", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AffiliatePayout]:
-        """Every item of ``list_affiliate_payouts``, following ``next_page_token`` until the last page."""
+    async def get_credit_balance(self, external_id: str, *, options: RequestOptions | None = None) -> m.CreditBalance:
+        """What a customer can spend now.
+
+        ``GET /v1/customers/{external_id}/credits``
+        """
+        return cast("m.CreditBalance", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits", response_wire='CreditBalance', options=options))
+
+    async def consume_credits(self, external_id: str, body: m.CreditConsumeInput, *, options: RequestOptions | None = None) -> m.CreditResult:
+        """Spend credits.
+
+        ``POST /v1/customers/{external_id}/credits/consume``
+        """
+        return cast("m.CreditResult", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/consume", body=body, body_wire='CreditConsumeInput', response_wire='CreditResult', options=options))
+
+    async def grant_credits(self, external_id: str, body: m.CreditGrantInput, *, options: RequestOptions | None = None) -> m.CreditResult:
+        """Add credits to a customer.
+
+        ``POST /v1/customers/{external_id}/credits/grant``
+        """
+        return cast("m.CreditResult", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/grant", body=body, body_wire='CreditGrantInput', response_wire='CreditResult', options=options))
+
+    async def list_credit_holds(self, external_id: str, *, status: Literal["held", "committed", "released", "expired"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.CreditHoldPage:
+        """A customer's credit holds, newest first.
+
+        ``GET /v1/customers/{external_id}/credits/holds``
+        """
+        return cast("m.CreditHoldPage", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits/holds", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='CreditHoldPage', options=options))
+
+    async def iter_credit_holds(self, external_id: str, *, status: Literal["held", "committed", "released", "expired"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.CreditHold]:
+        """Every item of ``list_credit_holds``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_affiliate_payouts(affiliate_id=affiliate_id, status=status, page_size=page_size, options=options, page_token=token)
-            for item in page.get("payouts", []):
+            page = await self.list_credit_holds(external_id, status=status, page_size=page_size, options=options, page_token=token)
+            for item in page.get("holds", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def create_affiliate_payouts(self, body: m.CreateAffiliatePayoutsRequest | None = None, *, options: RequestOptions | None = None) -> m.CreateAffiliatePayoutsResponse:
-        """Batch the approved commissions into open payouts.
+    async def reserve_credits(self, external_id: str, body: m.CreditReserveInput, *, options: RequestOptions | None = None) -> m.CreditHoldResult:
+        """Set credits aside for work that has started.
 
-        ``POST /v1/affiliates/payouts``
+        ``POST /v1/customers/{external_id}/credits/holds``
         """
-        return cast("m.CreateAffiliatePayoutsResponse", await self._client._request("POST", "/v1/affiliates/payouts", body=body, response_wire='CreateAffiliatePayoutsResponse', options=options))
+        return cast("m.CreditHoldResult", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/credits/holds", body=body, body_wire='CreditReserveInput', response_wire='CreditHoldResult', options=options))
 
-    async def mark_affiliate_payout_paid(self, id: str, body: m.MarkAffiliatePayoutPaidRequest | None = None, *, options: RequestOptions | None = None) -> m.AffiliatePayout:
-        """Record that you paid a payout, and post it.
+    async def list_credit_ledger(self, external_id: str, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.CreditLedgerPage:
+        """Every change to a customer's credits, newest first.
 
-        ``POST /v1/affiliates/payouts/{id}/pay``
+        ``GET /v1/customers/{external_id}/credits/ledger``
         """
-        return cast("m.AffiliatePayout", await self._client._request("POST", f"/v1/affiliates/payouts/{_p(id)}/pay", body=body, response_wire='AffiliatePayout', options=options))
+        return cast("m.CreditLedgerPage", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/credits/ledger", query={"page_size": page_size, "page_token": page_token}, response_wire='CreditLedgerPage', options=options))
 
-    async def cancel_affiliate_payout(self, id: str, *, options: RequestOptions | None = None) -> m.AffiliatePayout:
-        """Drop an open payout.
-
-        ``POST /v1/affiliates/payouts/{id}/cancel``
-        """
-        return cast("m.AffiliatePayout", await self._client._request("POST", f"/v1/affiliates/payouts/{_p(id)}/cancel", response_wire='AffiliatePayout', options=options))
-
-    async def list_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAffiliateJournalResponse:
-        """The postings of paid payouts, with debit and credit totals per currency.
-
-        ``GET /v1/affiliates/journal``
-        """
-        return cast("m.ListAffiliateJournalResponse", await self._client._request("GET", "/v1/affiliates/journal", query={"payout_id": payout_id, "currency": currency, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, response_wire='ListAffiliateJournalResponse', options=options))
-
-    async def iter_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AffiliateJournalEntry]:
-        """Every item of ``list_affiliate_journal``, following ``next_page_token`` until the last page."""
+    async def iter_credit_ledger(self, external_id: str, *, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.CreditLedgerEntry]:
+        """Every item of ``list_credit_ledger``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_affiliate_journal(payout_id=payout_id, currency=currency, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
+            page = await self.list_credit_ledger(external_id, page_size=page_size, options=options, page_token=token)
             for item in page.get("entries", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def export_affiliate_journal(self, *, payout_id: str | None = None, currency: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, options: RequestOptions | None = None) -> str:
-        """The same postings as a CSV file, with a total line per currency.
+    async def list_entitlement_overrides(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListEntitlementOverridesResponse:
+        """The customer's own limits, which replace its package's on their meters.
 
-        ``GET /v1/affiliates/journal.csv``
+        ``GET /v1/customers/{external_id}/entitlement-overrides``
         """
-        return cast("str", await self._client._request("GET", "/v1/affiliates/journal.csv", query={"payout_id": payout_id, "currency": currency, "from": from_, "to": to}, returns="text", options=options))
+        return cast("m.ListEntitlementOverridesResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlement-overrides", options=options))
 
-    async def get_affiliate(self, id: str, *, options: RequestOptions | None = None) -> m.Affiliate:
-        """One partner with their click and referral counts.
+    async def set_entitlement_override(self, external_id: str, meter: str, body: m.EntitlementTerms, *, options: RequestOptions | None = None) -> m.EntitlementOverride:
+        """Give the customer its own limit on a meter.
 
-        ``GET /v1/affiliates/{id}``
+        ``PUT /v1/customers/{external_id}/entitlement-overrides/{meter}``
         """
-        return cast("m.Affiliate", await self._client._request("GET", f"/v1/affiliates/{_p(id)}", response_wire='Affiliate', options=options))
+        return cast("m.EntitlementOverride", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/entitlement-overrides/{_p(meter)}", body=body, options=options))
 
-    async def update_affiliate(self, id: str, body: m.UpdateAffiliateRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
-        """Change a partner's name, payout details or status.
+    async def delete_entitlement_override(self, external_id: str, meter: str, *, options: RequestOptions | None = None) -> None:
+        """Return the customer to its package's limit on the meter.
 
-        ``PATCH /v1/affiliates/{id}``
+        ``DELETE /v1/customers/{external_id}/entitlement-overrides/{meter}``
         """
-        return cast("m.Affiliate", await self._client._request("PATCH", f"/v1/affiliates/{_p(id)}", body=body, response_wire='Affiliate', options=options))
+        await self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/entitlement-overrides/{_p(meter)}", returns="none", options=options)
 
-    async def link_affiliate_promotion_code(self, id: str, body: m.LinkAffiliatePromotionCodeRequest, *, options: RequestOptions | None = None) -> m.Affiliate:
-        """Make a promotion code the partner's.
+    async def list_entitlements(self, external_id: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.ListEntitlementsResponse:
+        """Usage against the limits of every meter the customer has an entitlement on.
 
-        ``PUT /v1/affiliates/{id}/promotion-code``
+        ``GET /v1/customers/{external_id}/entitlements``
         """
-        return cast("m.Affiliate", await self._client._request("PUT", f"/v1/affiliates/{_p(id)}/promotion-code", body=body, response_wire='Affiliate', options=options))
+        return cast("m.ListEntitlementsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements", query={"period": period}, response_wire='ListEntitlementsResponse', options=options))
+
+    async def get_entitlement(self, external_id: str, meter: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.EntitlementStatus:
+        """Usage of one meter against the customer's limit.
+
+        ``GET /v1/customers/{external_id}/entitlements/{meter}``
+        """
+        return cast("m.EntitlementStatus", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/entitlements/{_p(meter)}", query={"period": period}, response_wire='EntitlementStatus', options=options))
+
+    async def list_customer_members(self, external_id: str, *, options: RequestOptions | None = None) -> m.ListCustomerMembersResponse:
+        """The people of a customer that is an organisation, the billing owner first.
+
+        ``GET /v1/customers/{external_id}/members``
+        """
+        return cast("m.ListCustomerMembersResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/members", options=options))
+
+    async def get_customer_member(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> m.CustomerMember:
+        """One member, and whether they may manage billing.
+
+        ``GET /v1/customers/{external_id}/members/{member_id}``
+        """
+        return cast("m.CustomerMember", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", options=options))
+
+    async def set_customer_member(self, external_id: str, member_id: str, body: m.SetCustomerMemberRequest | None = None, *, options: RequestOptions | None = None) -> m.CustomerMember:
+        """Add a member to the customer, or change their name and e-mail.
+
+        ``PUT /v1/customers/{external_id}/members/{member_id}``
+        """
+        return cast("m.CustomerMember", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", body=body, options=options))
+
+    async def delete_customer_member(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> None:
+        """Remove a member from the customer.
+
+        ``DELETE /v1/customers/{external_id}/members/{member_id}``
+        """
+        await self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}", returns="none", options=options)
+
+    async def make_customer_owner(self, external_id: str, member_id: str, *, options: RequestOptions | None = None) -> m.CustomerMember:
+        """Hand the billing ownership of the customer to this member.
+
+        ``POST /v1/customers/{external_id}/members/{member_id}/make-owner``
+        """
+        return cast("m.CustomerMember", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/members/{_p(member_id)}/make-owner", options=options))
+
+    async def set_payment_method(self, external_id: str, body: m.SetPaymentMethodRequest, *, options: RequestOptions | None = None) -> m.Customer:
+        """Set the customer's PSP token (sandbox accepts only pm_sandbox_* tokens).
+
+        ``PUT /v1/customers/{external_id}/payment-method``
+        """
+        return cast("m.Customer", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/payment-method", body=body, options=options))
+
+    async def create_payment_method_setup(self, external_id: str, body: m.CreatePaymentMethodSetupRequest, *, options: RequestOptions | None = None) -> m.PaymentMethodSetup:
+        """Make the link to the provider's page where the customer saves a card for later charges.
+
+        ``POST /v1/customers/{external_id}/payment-method-setup``
+        """
+        return cast("m.PaymentMethodSetup", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/payment-method-setup", body=body, options=options))
+
+    async def list_customer_payments(self, external_id: str, *, limit: int | None = None, options: RequestOptions | None = None) -> m.ListCustomerPaymentsResponse:
+        """The customer's invoices and the payments recorded for them.
+
+        ``GET /v1/customers/{external_id}/payments``
+        """
+        return cast("m.ListCustomerPaymentsResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/payments", query={"limit": limit}, response_wire='ListCustomerPaymentsResponse', options=options))
+
+    async def create_portal_link(self, external_id: str, body: m.CreatePortalLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreatePortalLinkResponse:
+        """Make the link to a customer's payment page.
+
+        ``POST /v1/customers/{external_id}/portal-links``
+        """
+        return cast("m.CreatePortalLinkResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/portal-links", body=body, options=options))
+
+    async def revoke_portal_links(self, external_id: str, *, options: RequestOptions | None = None) -> m.RevokePortalLinksResponse:
+        """Make every portal link of the customer stop working.
+
+        ``DELETE /v1/customers/{external_id}/portal-links``
+        """
+        return cast("m.RevokePortalLinksResponse", await self._client._request("DELETE", f"/v1/customers/{_p(external_id)}/portal-links", options=options))
+
+    async def attribute_customer(self, external_id: str, body: m.AttributeCustomerRequest, *, options: RequestOptions | None = None) -> m.AttributeCustomerResponse:
+        """Say which partner brought a customer.
+
+        ``POST /v1/customers/{external_id}/referral``
+        """
+        return cast("m.AttributeCustomerResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/referral", body=body, options=options))
+
+    async def connect_customer(self, external_id: str, body: m.ConnectCustomerRequest, *, options: RequestOptions | None = None) -> m.ConnectCustomerResponse:
+        """Connect a customer and get the link to their customer page.
+
+        ``PUT /v1/customers/{external_id}/session``
+        """
+        return cast("m.ConnectCustomerResponse", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/session", body=body, options=options))
+
+    async def set_customer_tax(self, external_id: str, body: m.CustomerTax, *, options: RequestOptions | None = None) -> m.Customer:
+        """Replace the customer's tax data used on e-invoices.
+
+        ``PUT /v1/customers/{external_id}/tax``
+        """
+        return cast("m.Customer", await self._client._request("PUT", f"/v1/customers/{_p(external_id)}/tax", body=body, options=options))
+
+    async def unblock_customer(self, external_id: str, *, options: RequestOptions | None = None) -> m.Customer:
+        """Lift a customer's block.
+
+        ``POST /v1/customers/{external_id}/unblock``
+        """
+        return cast("m.Customer", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/unblock", options=options))
+
+    async def get_upcoming_invoice(self, external_id: str, *, options: RequestOptions | None = None) -> m.UpcomingInvoice:
+        """What the customer's next invoice would be if it were drafted now.
+
+        ``GET /v1/customers/{external_id}/upcoming-invoice``
+        """
+        return cast("m.UpcomingInvoice", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/upcoming-invoice", response_wire='UpcomingInvoice', options=options))
+
+    async def get_customer_usage(self, external_id: str, *, period: str | None = None, options: RequestOptions | None = None) -> m.GetCustomerUsageResponse:
+        """On-time usage of a customer in a period, per meter.
+
+        ``GET /v1/customers/{external_id}/usage``
+        """
+        return cast("m.GetCustomerUsageResponse", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/usage", query={"period": period}, response_wire='GetCustomerUsageResponse', options=options))
 
 
-class AsyncReportsResource:
-    """``/v1/reports`` and related operations."""
+class AsyncDebtsResource:
+    """``/v1/debts`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def get_revenue_report(self, *, from_: str | None = None, to: str | None = None, group_by: str | None = None, options: RequestOptions | None = None) -> m.GetRevenueReportResponse:
-        """Invoices summed by period, payment provider, customer country and currency (currencies are never added together).
+    async def list_account_bank_entries(self, *, status: Literal["matched", "unmatched", "ignored"] | None = None, options: RequestOptions | None = None) -> m.ListBankEntriesResponse:
+        """The credits read from your bank statements.
 
-        ``GET /v1/reports/revenue``
+        ``GET /v1/debts/bank-entries``
         """
-        return cast("m.GetRevenueReportResponse", await self._client._request("GET", "/v1/reports/revenue", query={"from": from_, "to": to, "group_by": group_by}, response_wire='GetRevenueReportResponse', options=options))
+        return cast("m.ListBankEntriesResponse", await self._client._request("GET", "/v1/debts/bank-entries", query={"status": status}, response_wire='ListBankEntriesResponse', options=options))
 
-    async def get_collection_report(self, *, from_: str | None = None, to: str | None = None, options: RequestOptions | None = None) -> m.GetCollectionReportResponse:
-        """What came in and what is still owed, month by month.
+    async def read_account_bank_csv(self, body: m.ReadAccountBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
+        """See the columns of a bank's CSV.
 
-        ``GET /v1/reports/collections``
+        ``POST /v1/debts/bank-entries/columns``
         """
-        return cast("m.GetCollectionReportResponse", await self._client._request("GET", "/v1/reports/collections", query={"from": from_, "to": to}, response_wire='GetCollectionReportResponse', options=options))
+        return cast("m.BankCsvTable", await self._client._request("POST", "/v1/debts/bank-entries/columns", body=body, options=options))
 
-    async def get_dunning_report(self, *, limit: int | None = None, options: RequestOptions | None = None) -> m.GetDunningReportResponse:
-        """Invoices whose payment has not gone through (declined and retrying, outcome unknown, given up).
+    async def import_account_bank_statement(self, body: m.ImportAccountBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
+        """Upload a bank statement.
 
-        ``GET /v1/reports/dunning``
+        ``POST /v1/debts/bank-entries/import``
         """
-        return cast("m.GetDunningReportResponse", await self._client._request("GET", "/v1/reports/dunning", query={"limit": limit}, response_wire='GetDunningReportResponse', options=options))
+        return cast("m.BankStatementImportResult", await self._client._request("POST", "/v1/debts/bank-entries/import", body=body, options=options))
 
-    async def get_subscription_report(self, *, month: str | None = None, group_by: str | None = None, options: RequestOptions | None = None) -> m.GetSubscriptionReportResponse:
-        """Subscriptions and monthly recurring revenue at the end of a month, with the new and the churned, by provider, country and currency.
+    async def assign_account_bank_entry(self, id: str, body: m.AssignBankEntryRequest, *, options: RequestOptions | None = None) -> m.BankEntry:
+        """Say whose money an unmatched credit is.
 
-        ``GET /v1/reports/subscriptions``
+        ``POST /v1/debts/bank-entries/{id}/assign``
         """
-        return cast("m.GetSubscriptionReportResponse", await self._client._request("GET", "/v1/reports/subscriptions", query={"month": month, "group_by": group_by}, response_wire='GetSubscriptionReportResponse', options=options))
+        return cast("m.BankEntry", await self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/assign", body=body, response_wire='BankEntry', options=options))
+
+    async def ignore_account_bank_entry(self, id: str, *, options: RequestOptions | None = None) -> m.BankEntry:
+        """Set an unmatched credit aside.
+
+        ``POST /v1/debts/bank-entries/{id}/ignore``
+        """
+        return cast("m.BankEntry", await self._client._request("POST", f"/v1/debts/bank-entries/{_p(id)}/ignore", response_wire='BankEntry', options=options))
+
+    async def list_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListDebtorsResponse:
+        """Who owes you, the longest due first.
+
+        ``GET /v1/debts/debtors``
+        """
+        return cast("m.ListDebtorsResponse", await self._client._request("GET", "/v1/debts/debtors", query={"currency": currency, "min_days_overdue": min_days_overdue, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListDebtorsResponse', options=options))
+
+    async def iter_debtors(self, *, currency: str | None = None, min_days_overdue: int | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Debtor]:
+        """Every item of ``list_debtors``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_debtors(currency=currency, min_days_overdue=min_days_overdue, search=search, page_size=page_size, options=options, page_token=token)
+            for item in page.get("debtors", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def list_debt_imports(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportList:
+        """The uploaded lists of debts.
+
+        ``GET /v1/debts/imports``
+        """
+        return cast("m.DebtImportList", await self._client._request("GET", "/v1/debts/imports", query={"page_size": page_size, "page_token": page_token}, response_wire='DebtImportList', options=options))
+
+    async def iter_debt_imports(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.DebtImport]:
+        """Every item of ``list_debt_imports``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_debt_imports(page_size=page_size, options=options, page_token=token)
+            for item in page.get("imports", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def create_debt_import(self, body: m.CreateDebtImportRequest, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """Upload a list of debts.
+
+        ``POST /v1/debts/imports``
+        """
+        return cast("m.DebtImport", await self._client._request("POST", "/v1/debts/imports", body=body, response_wire='DebtImport', options=options))
+
+    async def get_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """An uploaded list of debts.
+
+        ``GET /v1/debts/imports/{id}``
+        """
+        return cast("m.DebtImport", await self._client._request("GET", f"/v1/debts/imports/{_p(id)}", response_wire='DebtImport', options=options))
+
+    async def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> dict[str, Any]:
+        """Drop a list that was not confirmed.
+
+        ``DELETE /v1/debts/imports/{id}``
+        """
+        return cast("dict[str, Any]", await self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
+
+    async def confirm_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
+        """Bill the rows that are ready.
+
+        ``POST /v1/debts/imports/{id}/confirm``
+        """
+        return cast("m.DebtImport", await self._client._request("POST", f"/v1/debts/imports/{_p(id)}/confirm", response_wire='DebtImport', options=options))
+
+    async def list_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.DebtImportRowList:
+        """The rows of an uploaded list.
+
+        ``GET /v1/debts/imports/{id}/rows``
+        """
+        return cast("m.DebtImportRowList", await self._client._request("GET", f"/v1/debts/imports/{_p(id)}/rows", query={"status": status, "page_size": page_size, "page_token": page_token}, response_wire='DebtImportRowList', options=options))
+
+    async def iter_debt_import_rows(self, id: str, *, status: Literal["ready", "bad", "exists", "billed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.DebtImportRow]:
+        """Every item of ``list_debt_import_rows``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_debt_import_rows(id, status=status, page_size=page_size, options=options, page_token=token)
+            for item in page.get("rows", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindDebtorsResponse:
+        """Remind customers of what they owe.
+
+        ``POST /v1/debts/reminders``
+        """
+        return cast("m.RemindDebtorsResponse", await self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindDebtorsResponse', options=options))
+
+    async def get_collection_settings(self, *, options: RequestOptions | None = None) -> m.CollectionSettings:
+        """How the app collects.
+
+        ``GET /v1/debts/settings``
+        """
+        return cast("m.CollectionSettings", await self._client._request("GET", "/v1/debts/settings", options=options))
+
+    async def update_collection_settings(self, body: m.CollectionSettings, *, options: RequestOptions | None = None) -> m.CollectionSettings:
+        """Change how the app collects.
+
+        ``PUT /v1/debts/settings``
+        """
+        return cast("m.CollectionSettings", await self._client._request("PUT", "/v1/debts/settings", body=body, options=options))
+
+    async def get_collection_totals(self, *, from_: str | date | None = None, to: str | date | None = None, options: RequestOptions | None = None) -> m.CollectionTotalsResponse:
+        """What is owed by age, and what came in.
+
+        ``GET /v1/debts/totals``
+        """
+        return cast("m.CollectionTotalsResponse", await self._client._request("GET", "/v1/debts/totals", query={"from": from_, "to": to}, response_wire='CollectionTotalsResponse', options=options))
 
 
-class AsyncRoutingRulesResource:
-    """``/v1/routing-rules`` and related operations."""
+class AsyncDisputesResource:
+    """``/v1/disputes`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def get_routing_rules(self, *, options: RequestOptions | None = None) -> m.RoutingRules:
-        """The ordered rules that choose a new subscription's payment provider from the customer's country and the subscription's currency.
+    async def list_disputes(self, *, invoice_id: str | None = None, outcome: Literal["open", "won", "lost"] | None = None, limit: int | None = None, options: RequestOptions | None = None) -> m.ListDisputesResponse:
+        """The cases customers opened with their banks about a payment, newest first.
 
-        ``GET /v1/routing-rules``
+        ``GET /v1/disputes``
         """
-        return cast("m.RoutingRules", await self._client._request("GET", "/v1/routing-rules", options=options))
+        return cast("m.ListDisputesResponse", await self._client._request("GET", "/v1/disputes", query={"invoice_id": invoice_id, "outcome": outcome, "limit": limit}, response_wire='ListDisputesResponse', options=options))
 
-    async def set_routing_rules(self, body: m.RoutingRulesInput, *, options: RequestOptions | None = None) -> m.RoutingRules:
-        """Replace the rules (first match wins; a rule with neither country nor currency is the catch-all and must be last). Existing subscriptions keep their provider.
+    async def set_dispute_handled(self, id: str, body: m.SetDisputeHandledRequest, *, options: RequestOptions | None = None) -> m.Dispute:
+        """Mark a dispute as handled in Payrudder, or lift the mark.
 
-        ``PUT /v1/routing-rules``
+        ``PUT /v1/disputes/{id}/handled``
         """
-        return cast("m.RoutingRules", await self._client._request("PUT", "/v1/routing-rules", body=body, options=options))
+        return cast("m.Dispute", await self._client._request("PUT", f"/v1/disputes/{_p(id)}/handled", body=body, response_wire='Dispute', options=options))
 
-    async def preview_routing(self, body: m.PreviewRoutingRequest, *, options: RequestOptions | None = None) -> m.PreviewRoutingResponse:
-        """Where a customer in a country paying in a currency would go, without creating anything.
+    async def list_dispute_history(self, id: str, *, options: RequestOptions | None = None) -> m.ListDisputeEventsResponse:
+        """The notes and marks you made on a dispute, newest first.
 
-        ``POST /v1/routing-rules/preview``
+        ``GET /v1/disputes/{id}/history``
         """
-        return cast("m.PreviewRoutingResponse", await self._client._request("POST", "/v1/routing-rules/preview", body=body, options=options))
+        return cast("m.ListDisputeEventsResponse", await self._client._request("GET", f"/v1/disputes/{_p(id)}/history", options=options))
+
+    async def add_dispute_note(self, id: str, body: m.AddDisputeNoteRequest, *, options: RequestOptions | None = None) -> m.DisputeEvent:
+        """Write a note on a dispute.
+
+        ``POST /v1/disputes/{id}/notes``
+        """
+        return cast("m.DisputeEvent", await self._client._request("POST", f"/v1/disputes/{_p(id)}/notes", body=body, options=options))
+
+
+class AsyncDunningSettingsResource:
+    """``/v1/dunning-settings`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def get_dunning_settings(self, *, options: RequestOptions | None = None) -> m.DunningSettings:
+        """How long Payrudder waits before it retries a declined payment.
+
+        ``GET /v1/dunning-settings``
+        """
+        return cast("m.DunningSettings", await self._client._request("GET", "/v1/dunning-settings", options=options))
+
+    async def set_dunning_settings(self, body: m.DunningSettingsInput, *, options: RequestOptions | None = None) -> m.DunningSettings:
+        """Replace the retry delays.
+
+        ``PUT /v1/dunning-settings``
+        """
+        return cast("m.DunningSettings", await self._client._request("PUT", "/v1/dunning-settings", body=body, options=options))
+
+
+class AsyncEInvoicesResource:
+    """``/v1/e-invoices`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_e_invoices(self, *, invoice_id: str | None = None, credit_note_id: str | None = None, status: Literal["pending", "issued", "failed", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.EInvoiceList:
+        """The legal e-documents (e-fatura, e-arşiv, Peppol) of invoices and credit notes, newest first.
+
+        ``GET /v1/e-invoices``
+        """
+        return cast("m.EInvoiceList", await self._client._request("GET", "/v1/e-invoices", query={"invoice_id": invoice_id, "credit_note_id": credit_note_id, "status": status, "page_size": page_size, "page_token": page_token}, response_wire='EInvoiceList', options=options))
+
+    async def iter_e_invoices(self, *, invoice_id: str | None = None, credit_note_id: str | None = None, status: Literal["pending", "issued", "failed", "cancelled"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.EInvoiceDocument]:
+        """Every item of ``list_e_invoices``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_e_invoices(invoice_id=invoice_id, credit_note_id=credit_note_id, status=status, page_size=page_size, options=options, page_token=token)
+            for item in page.get("documents", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def get_e_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.EInvoiceDocument:
+        """One e-document.
+
+        ``GET /v1/e-invoices/{id}``
+        """
+        return cast("m.EInvoiceDocument", await self._client._request("GET", f"/v1/e-invoices/{_p(id)}", options=options))
+
+    async def get_e_invoice_file(self, id: str, kind: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
+        """A presigned link to the UBL XML or the PDF of an issued e-document (5 minutes).
+
+        ``GET /v1/e-invoices/{id}/files/{kind}``
+        """
+        return cast("m.SignedUrl", await self._client._request("GET", f"/v1/e-invoices/{_p(id)}/files/{_p(kind)}", options=options))
+
+
+class AsyncEventsResource:
+    """``/v1/events`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def ingest_events(self, body: m.IngestEventsRequest, *, options: RequestOptions | None = None) -> m.IngestEventsResponse:
+        """Ingest usage events (1..500 per request, at most 1 MiB).
+
+        ``POST /v1/events``
+        """
+        return cast("m.IngestEventsResponse", await self._client._request("POST", "/v1/events", body=body, options=options))
+
+    async def ingest(self, events: Sequence[m.IncomingEvent], *, options: RequestOptions | None = None) -> list[m.EventResult]:
+        """Send any number of events: split into valid batches (1..500 events, under 1 MiB), fill a missing
+        ``idempotency_key`` once (so automatic retries of a batch are safe), and return one result per event in
+        input order. A rejected event is a result with ``status == "rejected"``, not an exception; a failed batch
+        raises the usual error."""
+        results: list[m.EventResult] = []
+        for batch in prepare_ingest_batches(events):
+            response = await self.ingest_events({"events": batch}, options=options)
+            results.extend(response.get("results", []))
+        return results
+
+    async def correct_events(self, body: m.CorrectEventsRequest, *, options: RequestOptions | None = None) -> m.IngestEventsResponse:
+        """Correct usage events (1..500 per request, at most 1 MiB).
+
+        ``POST /v1/events/corrections``
+        """
+        return cast("m.IngestEventsResponse", await self._client._request("POST", "/v1/events/corrections", body=body, options=options))
+
+
+class AsyncInvoicesResource:
+    """``/v1/invoices`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListInvoicesResponse:
+        """List invoices (ordered by id, or searched, narrowed and sorted).
+
+        ``GET /v1/invoices``
+        """
+        return cast("m.ListInvoicesResponse", await self._client._request("GET", "/v1/invoices", query={"customer": customer, "period": period, "status": status, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "kind": kind, "created_from": created_from, "created_to": created_to}, response_wire='ListInvoicesResponse', options=options))
+
+    async def iter_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Invoice]:
+        """Every item of ``list_invoices``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_invoices(customer=customer, period=period, status=status, page_size=page_size, search=search, sort=sort, kind=kind, created_from=created_from, created_to=created_to, options=options, page_token=token)
+            for item in page.get("invoices", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def get_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.Invoice:
+        """One invoice with its lines.
+
+        ``GET /v1/invoices/{id}``
+        """
+        return cast("m.Invoice", await self._client._request("GET", f"/v1/invoices/{_p(id)}", response_wire='Invoice', options=options))
+
+    async def create_credit_note(self, id: str, body: m.CreateCreditNoteRequest, *, options: RequestOptions | None = None) -> m.CreditNote:
+        """Correct one of your paid invoices with a numbered credit note, added to the customer's credit balance or refunded to the card.
+
+        ``POST /v1/invoices/{id}/credit-notes``
+        """
+        return cast("m.CreditNote", await self._client._request("POST", f"/v1/invoices/{_p(id)}/credit-notes", body=body, body_wire='CreateCreditNoteRequest', response_wire='CreditNote', options=options))
+
+    async def create_invoice_link(self, id: str, body: m.CreateInvoiceLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreateInvoiceLinkResponse:
+        """Make a link to the invoice that its customer can open without signing in.
+
+        ``POST /v1/invoices/{id}/links``
+        """
+        return cast("m.CreateInvoiceLinkResponse", await self._client._request("POST", f"/v1/invoices/{_p(id)}/links", body=body, options=options))
+
+    async def revoke_invoice_links(self, id: str, *, options: RequestOptions | None = None) -> m.RevokeInvoiceLinksResponse:
+        """Make every link to the invoice stop working.
+
+        ``DELETE /v1/invoices/{id}/links``
+        """
+        return cast("m.RevokeInvoiceLinksResponse", await self._client._request("DELETE", f"/v1/invoices/{_p(id)}/links", options=options))
+
+    async def get_invoice_payment_wait(self, id: str, *, options: RequestOptions | None = None) -> m.PaymentWait:
+        """What an invoice's payment is waiting for (a first charge that is held, a customer who has to confirm it).
+
+        ``GET /v1/invoices/{id}/payment-wait``
+        """
+        return cast("m.PaymentWait", await self._client._request("GET", f"/v1/invoices/{_p(id)}/payment-wait", options=options))
+
+    async def get_invoice_pdf(self, id: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
+        """A presigned link to the invoice PDF (valid for 5 minutes).
+
+        ``GET /v1/invoices/{id}/pdf``
+        """
+        return cast("m.SignedUrl", await self._client._request("GET", f"/v1/invoices/{_p(id)}/pdf", options=options))
+
+    async def release_held_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceSaga:
+        """Ask again for an invoice whose first charge is held, and charge it if nothing holds it any more.
+
+        ``POST /v1/invoices/{id}/release``
+        """
+        return cast("m.InvoiceSaga", await self._client._request("POST", f"/v1/invoices/{_p(id)}/release", options=options))
+
+    async def get_invoice_bank_transfer(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
+        """What an invoice paid by bank transfer waits for and what has arrived.
+
+        ``GET /v1/invoices/{id}/transfer``
+        """
+        return cast("m.InvoiceTransfer", await self._client._request("GET", f"/v1/invoices/{_p(id)}/transfer", response_wire='InvoiceTransfer', options=options))
+
+    async def confirm_invoice_bank_transfer(self, id: str, body: m.ConfirmInvoiceTransferRequest, *, options: RequestOptions | None = None) -> m.TransferReceiptResult:
+        """Say that money arrived in your bank account for an invoice.
+
+        ``POST /v1/invoices/{id}/transfer/receipts``
+        """
+        return cast("m.TransferReceiptResult", await self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/receipts", body=body, body_wire='ConfirmInvoiceTransferRequest', response_wire='TransferReceiptResult', options=options))
+
+    async def reject_invoice_bank_transfer(self, id: str, body: m.RejectInvoiceTransferRequest | None = None, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
+        """Give up waiting for a customer's bank transfer.
+
+        ``POST /v1/invoices/{id}/transfer/reject``
+        """
+        return cast("m.InvoiceTransfer", await self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/reject", body=body, response_wire='InvoiceTransfer', options=options))
+
+    async def void_held_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceSaga:
+        """Void an invoice whose first charge is held.
+
+        ``POST /v1/invoices/{id}/void``
+        """
+        return cast("m.InvoiceSaga", await self._client._request("POST", f"/v1/invoices/{_p(id)}/void", options=options))
+
+
+class AsyncMailMessagesResource:
+    """``/v1/mail-messages`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_mail_messages(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListMailMessagesResponse:
+        """The tenant's recent mail, newest first.
+
+        ``GET /v1/mail-messages``
+        """
+        return cast("m.ListMailMessagesResponse", await self._client._request("GET", "/v1/mail-messages", query={"page_size": page_size, "page_token": page_token}, options=options))
+
+    async def iter_mail_messages(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.MailMessage]:
+        """Every item of ``list_mail_messages``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_mail_messages(page_size=page_size, options=options, page_token=token)
+            for item in page.get("messages", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+
+class AsyncMailPreviewsResource:
+    """``/v1/mail-previews`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def preview_price_change_mail(self, body: m.PriceChangeMailPreviewRequest, *, options: RequestOptions | None = None) -> m.RenderedMail:
+        """The notice a customer would get of a price change, without sending anything.
+
+        ``POST /v1/mail-previews/price-change``
+        """
+        return cast("m.RenderedMail", await self._client._request("POST", "/v1/mail-previews/price-change", body=body, body_wire='PriceChangeMailPreviewRequest', options=options))
 
 
 class AsyncMailSettingsResource:
@@ -4613,184 +4213,106 @@ class AsyncMailSuppressionsResource:
         await self._client._request("DELETE", f"/v1/mail-suppressions/{_p(address)}", returns="none", options=options)
 
 
-class AsyncMailMessagesResource:
-    """``/v1/mail-messages`` and related operations."""
+class AsyncMetersResource:
+    """``/v1/meters`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_mail_messages(self, *, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListMailMessagesResponse:
-        """The tenant's recent mail, newest first.
+    async def list_meters(self, *, options: RequestOptions | None = None) -> m.ListMetersResponse:
+        """List meters (latest version of each code).
 
-        ``GET /v1/mail-messages``
+        ``GET /v1/meters``
         """
-        return cast("m.ListMailMessagesResponse", await self._client._request("GET", "/v1/mail-messages", query={"page_size": page_size, "page_token": page_token}, options=options))
+        return cast("m.ListMetersResponse", await self._client._request("GET", "/v1/meters", response_wire='ListMetersResponse', options=options))
 
-    async def iter_mail_messages(self, *, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.MailMessage]:
-        """Every item of ``list_mail_messages``, following ``next_page_token`` until the last page."""
+    async def create_meter(self, body: m.CreateMeterRequest, *, options: RequestOptions | None = None) -> m.Meter:
+        """Create a meter, or the next version of an existing code.
+
+        ``POST /v1/meters``
+        """
+        return cast("m.Meter", await self._client._request("POST", "/v1/meters", body=body, body_wire='CreateMeterRequest', response_wire='Meter', options=options))
+
+    async def get_meter(self, code: str, *, options: RequestOptions | None = None) -> m.Meter:
+        """Get the latest version of a meter.
+
+        ``GET /v1/meters/{code}``
+        """
+        return cast("m.Meter", await self._client._request("GET", f"/v1/meters/{_p(code)}", response_wire='Meter', options=options))
+
+
+class AsyncOffersResource:
+    """``/v1/offers`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
+        """The offers made to customers.
+
+        ``GET /v1/offers``
+        """
+        return cast("m.OfferList", await self._client._request("GET", "/v1/offers", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='OfferList', options=options))
+
+    async def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Offer]:
+        """Every item of ``list_offers``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_mail_messages(page_size=page_size, options=options, page_token=token)
-            for item in page.get("messages", []):
+            page = await self.list_offers(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
+            for item in page.get("offers", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
+    async def create_offer(self, body: m.OfferInput, *, options: RequestOptions | None = None) -> m.OfferCreated:
+        """Make an offer to a customer.
 
-class AsyncMailPreviewsResource:
-    """``/v1/mail-previews`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def preview_price_change_mail(self, body: m.PriceChangeMailPreviewRequest, *, options: RequestOptions | None = None) -> m.RenderedMail:
-        """The notice a customer would get of a price change, without sending anything.
-
-        ``POST /v1/mail-previews/price-change``
+        ``POST /v1/offers``
         """
-        return cast("m.RenderedMail", await self._client._request("POST", "/v1/mail-previews/price-change", body=body, body_wire='PriceChangeMailPreviewRequest', options=options))
+        return cast("m.OfferCreated", await self._client._request("POST", "/v1/offers", body=body, body_wire='OfferInput', response_wire='OfferCreated', options=options))
 
+    async def get_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
+        """One offer, with its lines, invoices and history.
 
-class AsyncInvoicesResource:
-    """``/v1/invoices`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListInvoicesResponse:
-        """List invoices (ordered by id, or searched, narrowed and sorted).
-
-        ``GET /v1/invoices``
+        ``GET /v1/offers/{id}``
         """
-        return cast("m.ListInvoicesResponse", await self._client._request("GET", "/v1/invoices", query={"customer": customer, "period": period, "status": status, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "kind": kind, "created_from": created_from, "created_to": created_to}, response_wire='ListInvoicesResponse', options=options))
+        return cast("m.Offer", await self._client._request("GET", f"/v1/offers/{_p(id)}", response_wire='Offer', options=options))
 
-    async def iter_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Invoice]:
-        """Every item of ``list_invoices``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_invoices(customer=customer, period=period, status=status, page_size=page_size, search=search, sort=sort, kind=kind, created_from=created_from, created_to=created_to, options=options, page_token=token)
-            for item in page.get("invoices", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
+    async def update_offer(self, id: str, body: m.OfferTerms, *, options: RequestOptions | None = None) -> m.Offer:
+        """Replace what a draft says.
 
-    async def get_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.Invoice:
-        """One invoice with its lines.
-
-        ``GET /v1/invoices/{id}``
+        ``PUT /v1/offers/{id}``
         """
-        return cast("m.Invoice", await self._client._request("GET", f"/v1/invoices/{_p(id)}", response_wire='Invoice', options=options))
+        return cast("m.Offer", await self._client._request("PUT", f"/v1/offers/{_p(id)}", body=body, body_wire='OfferTerms', response_wire='Offer', options=options))
 
-    async def create_invoice_link(self, id: str, body: m.CreateInvoiceLinkRequest | None = None, *, options: RequestOptions | None = None) -> m.CreateInvoiceLinkResponse:
-        """Make a link to the invoice that its customer can open without signing in.
+    async def cancel_offer(self, id: str, body: m.CancelOfferRequest | None = None, *, options: RequestOptions | None = None) -> m.Offer:
+        """Cancel an offer.
 
-        ``POST /v1/invoices/{id}/links``
+        ``POST /v1/offers/{id}/cancel``
         """
-        return cast("m.CreateInvoiceLinkResponse", await self._client._request("POST", f"/v1/invoices/{_p(id)}/links", body=body, options=options))
+        return cast("m.Offer", await self._client._request("POST", f"/v1/offers/{_p(id)}/cancel", body=body, body_wire='CancelOfferRequest', response_wire='Offer', options=options))
 
-    async def revoke_invoice_links(self, id: str, *, options: RequestOptions | None = None) -> m.RevokeInvoiceLinksResponse:
-        """Make every link to the invoice stop working.
+    async def finish_offer(self, id: str, *, options: RequestOptions | None = None) -> m.Offer:
+        """The work is done.
 
-        ``DELETE /v1/invoices/{id}/links``
+        ``POST /v1/offers/{id}/finish``
         """
-        return cast("m.RevokeInvoiceLinksResponse", await self._client._request("DELETE", f"/v1/invoices/{_p(id)}/links", options=options))
+        return cast("m.Offer", await self._client._request("POST", f"/v1/offers/{_p(id)}/finish", response_wire='Offer', options=options))
 
-    async def get_invoice_pdf(self, id: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
-        """A presigned link to the invoice PDF (valid for 5 minutes).
+    async def create_offer_link(self, id: str, *, options: RequestOptions | None = None) -> m.OfferLink:
+        """Another address of an offer that was sent.
 
-        ``GET /v1/invoices/{id}/pdf``
+        ``POST /v1/offers/{id}/link``
         """
-        return cast("m.SignedUrl", await self._client._request("GET", f"/v1/invoices/{_p(id)}/pdf", options=options))
+        return cast("m.OfferLink", await self._client._request("POST", f"/v1/offers/{_p(id)}/link", options=options))
 
-    async def get_invoice_payment_wait(self, id: str, *, options: RequestOptions | None = None) -> m.PaymentWait:
-        """What an invoice's payment is waiting for (a first charge that is held, a customer who has to confirm it).
+    async def send_offer(self, id: str, *, options: RequestOptions | None = None) -> m.OfferSent:
+        """Send a draft.
 
-        ``GET /v1/invoices/{id}/payment-wait``
+        ``POST /v1/offers/{id}/send``
         """
-        return cast("m.PaymentWait", await self._client._request("GET", f"/v1/invoices/{_p(id)}/payment-wait", options=options))
-
-    async def release_held_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceSaga:
-        """Ask again for an invoice whose first charge is held, and charge it if nothing holds it any more.
-
-        ``POST /v1/invoices/{id}/release``
-        """
-        return cast("m.InvoiceSaga", await self._client._request("POST", f"/v1/invoices/{_p(id)}/release", options=options))
-
-    async def create_credit_note(self, id: str, body: m.CreateCreditNoteRequest, *, options: RequestOptions | None = None) -> m.CreditNote:
-        """Correct one of your paid invoices with a numbered credit note, added to the customer's credit balance or refunded to the card.
-
-        ``POST /v1/invoices/{id}/credit-notes``
-        """
-        return cast("m.CreditNote", await self._client._request("POST", f"/v1/invoices/{_p(id)}/credit-notes", body=body, body_wire='CreateCreditNoteRequest', response_wire='CreditNote', options=options))
-
-    async def void_held_invoice(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceSaga:
-        """Void an invoice whose first charge is held.
-
-        ``POST /v1/invoices/{id}/void``
-        """
-        return cast("m.InvoiceSaga", await self._client._request("POST", f"/v1/invoices/{_p(id)}/void", options=options))
-
-    async def get_invoice_bank_transfer(self, id: str, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
-        """What an invoice paid by bank transfer waits for and what has arrived.
-
-        ``GET /v1/invoices/{id}/transfer``
-        """
-        return cast("m.InvoiceTransfer", await self._client._request("GET", f"/v1/invoices/{_p(id)}/transfer", response_wire='InvoiceTransfer', options=options))
-
-    async def confirm_invoice_bank_transfer(self, id: str, body: m.ConfirmInvoiceTransferRequest, *, options: RequestOptions | None = None) -> m.TransferReceiptResult:
-        """Say that money arrived in your bank account for an invoice.
-
-        ``POST /v1/invoices/{id}/transfer/receipts``
-        """
-        return cast("m.TransferReceiptResult", await self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/receipts", body=body, body_wire='ConfirmInvoiceTransferRequest', response_wire='TransferReceiptResult', options=options))
-
-    async def reject_invoice_bank_transfer(self, id: str, body: m.RejectInvoiceTransferRequest | None = None, *, options: RequestOptions | None = None) -> m.InvoiceTransfer:
-        """Give up waiting for a customer's bank transfer.
-
-        ``POST /v1/invoices/{id}/transfer/reject``
-        """
-        return cast("m.InvoiceTransfer", await self._client._request("POST", f"/v1/invoices/{_p(id)}/transfer/reject", body=body, response_wire='InvoiceTransfer', options=options))
-
-
-class AsyncCreditNotesResource:
-    """``/v1/credit-notes`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_credit_notes(self, *, invoice_id: str | None = None, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCreditNotesResponse:
-        """Credit notes, newest first.
-
-        ``GET /v1/credit-notes``
-        """
-        return cast("m.ListCreditNotesResponse", await self._client._request("GET", "/v1/credit-notes", query={"invoice_id": invoice_id, "customer": customer, "page_size": page_size, "page_token": page_token}, response_wire='ListCreditNotesResponse', options=options))
-
-    async def iter_credit_notes(self, *, invoice_id: str | None = None, customer: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.CreditNote]:
-        """Every item of ``list_credit_notes``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_credit_notes(invoice_id=invoice_id, customer=customer, page_size=page_size, options=options, page_token=token)
-            for item in page.get("credit_notes", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def retry_credit_note_refund(self, id: str, *, options: RequestOptions | None = None) -> m.CreditNote:
-        """Ask the payment provider again for a refund to the card that failed.
-
-        ``POST /v1/credit-notes/{id}/retry-refund``
-        """
-        return cast("m.CreditNote", await self._client._request("POST", f"/v1/credit-notes/{_p(id)}/retry-refund", response_wire='CreditNote', options=options))
-
-    async def get_credit_note(self, id: str, *, options: RequestOptions | None = None) -> m.CreditNote:
-        """A credit note.
-
-        ``GET /v1/credit-notes/{id}``
-        """
-        return cast("m.CreditNote", await self._client._request("GET", f"/v1/credit-notes/{_p(id)}", response_wire='CreditNote', options=options))
+        return cast("m.OfferSent", await self._client._request("POST", f"/v1/offers/{_p(id)}/send", response_wire='OfferSent', options=options))
 
 
 class AsyncPaymentLinksResource:
@@ -4839,38 +4361,6 @@ class AsyncPaymentLinksResource:
         return cast("m.PaymentLink", await self._client._request("DELETE", f"/v1/payment-links/{_p(id)}", response_wire='PaymentLink', options=options))
 
 
-class AsyncAuditEventsResource:
-    """``/v1/audit-events`` and related operations."""
-
-    def __init__(self, client: AsyncPayrudder) -> None:
-        self._client = client
-
-    async def list_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAuditEventsResponse:
-        """The audit log of the tenant, newest first.
-
-        ``GET /v1/audit-events``
-        """
-        return cast("m.ListAuditEventsResponse", await self._client._request("GET", "/v1/audit-events", query={"action": action, "actor": actor, "target_type": target_type, "target_id": target_id, "from": from_, "to": to, "page_size": page_size, "page_token": page_token}, options=options))
-
-    async def iter_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.AuditEvent]:
-        """Every item of ``list_audit_events``, following ``next_page_token`` until the last page."""
-        token: str | None = None
-        while True:
-            page = await self.list_audit_events(action=action, actor=actor, target_type=target_type, target_id=target_id, from_=from_, to=to, page_size=page_size, options=options, page_token=token)
-            for item in page.get("events", []):
-                yield item
-            token = page.get("next_page_token") or None
-            if token is None:
-                return
-
-    async def export_audit_events(self, *, action: str | None = None, actor: str | None = None, target_type: str | None = None, target_id: str | None = None, from_: str | datetime | None = None, to: str | datetime | None = None, options: RequestOptions | None = None) -> str:
-        """The audit log as CSV (the newest 5000 entries of the filter).
-
-        ``GET /v1/audit-events/export``
-        """
-        return cast("str", await self._client._request("GET", "/v1/audit-events/export", query={"action": action, "actor": actor, "target_type": target_type, "target_id": target_id, "from": from_, "to": to}, returns="text", options=options))
-
-
 class AsyncPaymentsResource:
     """``/v1/payments`` and related operations."""
 
@@ -4903,134 +4393,619 @@ class AsyncPaymentsResource:
         return cast("m.Payment", await self._client._request("GET", f"/v1/payments/{_p(id)}", response_wire='Payment', options=options))
 
 
-class AsyncDisputesResource:
-    """``/v1/disputes`` and related operations."""
+class AsyncPlanCategoriesResource:
+    """``/v1/plan-categories`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_disputes(self, *, invoice_id: str | None = None, outcome: Literal["open", "won", "lost"] | None = None, limit: int | None = None, options: RequestOptions | None = None) -> m.ListDisputesResponse:
-        """The cases customers opened with their banks about a payment, newest first.
+    async def set_plan_categories(self, body: m.PlanCategories, *, options: RequestOptions | None = None) -> m.PlanCategories:
+        """Replace the categories plans are listed under.
 
-        ``GET /v1/disputes``
+        ``PUT /v1/plan-categories``
         """
-        return cast("m.ListDisputesResponse", await self._client._request("GET", "/v1/disputes", query={"invoice_id": invoice_id, "outcome": outcome, "limit": limit}, response_wire='ListDisputesResponse', options=options))
-
-    async def list_dispute_history(self, id: str, *, options: RequestOptions | None = None) -> m.ListDisputeEventsResponse:
-        """The notes and marks you made on a dispute, newest first.
-
-        ``GET /v1/disputes/{id}/history``
-        """
-        return cast("m.ListDisputeEventsResponse", await self._client._request("GET", f"/v1/disputes/{_p(id)}/history", options=options))
-
-    async def add_dispute_note(self, id: str, body: m.AddDisputeNoteRequest, *, options: RequestOptions | None = None) -> m.DisputeEvent:
-        """Write a note on a dispute.
-
-        ``POST /v1/disputes/{id}/notes``
-        """
-        return cast("m.DisputeEvent", await self._client._request("POST", f"/v1/disputes/{_p(id)}/notes", body=body, options=options))
-
-    async def set_dispute_handled(self, id: str, body: m.SetDisputeHandledRequest, *, options: RequestOptions | None = None) -> m.Dispute:
-        """Mark a dispute as handled in Payrudder, or lift the mark.
-
-        ``PUT /v1/disputes/{id}/handled``
-        """
-        return cast("m.Dispute", await self._client._request("PUT", f"/v1/disputes/{_p(id)}/handled", body=body, response_wire='Dispute', options=options))
+        return cast("m.PlanCategories", await self._client._request("PUT", "/v1/plan-categories", body=body, options=options))
 
 
-class AsyncAssetsResource:
-    """``/v1/assets`` and related operations."""
+class AsyncPlansResource:
+    """``/v1/plans`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def create_upload_session(self, body: m.CreateUploadSessionRequest, *, options: RequestOptions | None = None) -> m.UploadSession:
-        """Open a direct multipart upload session for up to 50 files.
+    async def list_plans(self, *, options: RequestOptions | None = None) -> m.ListPlansResponse:
+        """List plans.
 
-        ``POST /v1/assets/uploads``
+        ``GET /v1/plans``
         """
-        return cast("m.UploadSession", await self._client._request("POST", "/v1/assets/uploads", body=body, response_wire='UploadSession', options=options))
+        return cast("m.ListPlansResponse", await self._client._request("GET", "/v1/plans", options=options))
 
-    async def abort_upload_session(self, session: str, *, options: RequestOptions | None = None) -> m.UploadSession:
-        """Abort a session and every unfinished file in it.
+    async def create_plan(self, body: m.CreatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
+        """Create a plan.
 
-        ``DELETE /v1/assets/uploads/{session}``
+        ``POST /v1/plans``
         """
-        return cast("m.UploadSession", await self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}", response_wire='UploadSession', options=options))
+        return cast("m.Plan", await self._client._request("POST", "/v1/plans", body=body, options=options))
 
-    async def get_upload_file(self, session: str, asset: str, *, options: RequestOptions | None = None) -> m.UploadFile:
-        """State of one file, including the parts S3 already holds (to resume an interrupted upload).
+    async def update_plan(self, code: str, body: m.UpdatePlanRequest, *, options: RequestOptions | None = None) -> m.Plan:
+        """Change a plan's code, hide or list it, make it internal, or name it in other languages.
 
-        ``GET /v1/assets/uploads/{session}/files/{asset}``
+        ``PATCH /v1/plans/{code}``
         """
-        return cast("m.UploadFile", await self._client._request("GET", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadFile', options=options))
+        return cast("m.Plan", await self._client._request("PATCH", f"/v1/plans/{_p(code)}", body=body, options=options))
 
-    async def abort_upload_file(self, session: str, asset: str, *, options: RequestOptions | None = None) -> m.UploadSession:
-        """Abort one file of a session.
+    async def schedule_price_change(self, code: str, body: m.SchedulePriceChangeRequest, *, options: RequestOptions | None = None) -> m.SchedulePriceChangeResponse:
+        """Move every subscription on one plan version to another at its next renewal, and tell the customers.
 
-        ``DELETE /v1/assets/uploads/{session}/files/{asset}``
+        ``POST /v1/plans/{code}/price-changes``
         """
-        return cast("m.UploadSession", await self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadSession', options=options))
+        return cast("m.SchedulePriceChangeResponse", await self._client._request("POST", f"/v1/plans/{_p(code)}/price-changes", body=body, options=options))
 
-    async def presign_parts(self, session: str, asset: str, *, from_: int | None = None, count: int | None = None, options: RequestOptions | None = None) -> m.PresignPartsResponse:
-        """More (or refreshed) presigned part URLs of a file.
+    async def publish_plan_version(self, code: str, body: m.PublishPlanVersionRequest, *, options: RequestOptions | None = None) -> m.PlanVersion:
+        """Publish the next immutable plan version.
 
-        ``POST /v1/assets/uploads/{session}/files/{asset}/parts``
+        ``POST /v1/plans/{code}/versions``
         """
-        return cast("m.PresignPartsResponse", await self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/parts", query={"from": from_, "count": count}, options=options))
+        return cast("m.PlanVersion", await self._client._request("POST", f"/v1/plans/{_p(code)}/versions", body=body, body_wire='PublishPlanVersionRequest', response_wire='PlanVersion', options=options))
 
-    async def complete_upload_file(self, session: str, asset: str, body: m.CompleteUploadFileRequest, *, options: RequestOptions | None = None) -> m.Asset:
-        """Verify the uploaded parts, assemble the object and make the asset READY.
+    async def get_plan_version(self, code: str, version: str, *, options: RequestOptions | None = None) -> m.PlanVersion:
+        """Get a plan version (a number or "latest").
 
-        ``POST /v1/assets/uploads/{session}/files/{asset}/complete``
+        ``GET /v1/plans/{code}/versions/{version}``
         """
-        return cast("m.Asset", await self._client._request("POST", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}/complete", body=body, response_wire='Asset', options=options))
+        return cast("m.PlanVersion", await self._client._request("GET", f"/v1/plans/{_p(code)}/versions/{_p(version)}", response_wire='PlanVersion', options=options))
 
-    async def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
-        """List READY assets.
 
-        ``GET /v1/assets``
+class AsyncPriceChangesResource:
+    """``/v1/price-changes`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_price_changes(self, *, plan_code: str | None = None, options: RequestOptions | None = None) -> m.ListPriceChangesResponse:
+        """The price changes made, newest first.
+
+        ``GET /v1/price-changes``
         """
-        return cast("m.ListAssetsResponse", await self._client._request("GET", "/v1/assets", query={"purpose": purpose, "page_size": page_size, "page_token": page_token}, response_wire='ListAssetsResponse', options=options))
+        return cast("m.ListPriceChangesResponse", await self._client._request("GET", "/v1/price-changes", query={"plan_code": plan_code}, options=options))
 
-    async def iter_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Asset]:
-        """Every item of ``list_assets``, following ``next_page_token`` until the last page."""
+    async def get_price_change(self, id: str, *, state: Literal["scheduled", "applied", "withdrawn", "skipped"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.GetPriceChangeResponse:
+        """One price change with its subscriptions and what became of each.
+
+        ``GET /v1/price-changes/{id}``
+        """
+        return cast("m.GetPriceChangeResponse", await self._client._request("GET", f"/v1/price-changes/{_p(id)}", query={"state": state, "page_size": page_size, "page_token": page_token}, options=options))
+
+    async def iter_get_price_change(self, id: str, *, state: Literal["scheduled", "applied", "withdrawn", "skipped"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.PriceChangeItem]:
+        """Every item of ``get_price_change``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_assets(purpose=purpose, page_size=page_size, options=options, page_token=token)
-            for item in page.get("assets", []):
+            page = await self.get_price_change(id, state=state, page_size=page_size, options=options, page_token=token)
+            for item in page.get("items", []):
                 yield item
             token = page.get("next_page_token") or None
             if token is None:
                 return
 
-    async def upload_assets(self, files: Sequence[FileUpload], *, metadata: Mapping[str, Any] | None = None, options: RequestOptions | None = None) -> m.UploadAssetsResponse:
-        """Upload up to 20 small files in one multipart/form-data request.
+    async def retry_price_change(self, id: str, *, options: RequestOptions | None = None) -> m.SchedulePriceChangeResponse:
+        """Try the skipped subscriptions of a price change again.
 
-        ``POST /v1/assets``
+        ``POST /v1/price-changes/{id}/retry``
         """
-        return cast("m.UploadAssetsResponse", await self._client._request("POST", "/v1/assets", files=files, form=metadata, response_wire='UploadAssetsResponse', options=options))
+        return cast("m.SchedulePriceChangeResponse", await self._client._request("POST", f"/v1/price-changes/{_p(id)}/retry", options=options))
 
-    async def get_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
-        """One asset.
+    async def withdraw_price_change(self, id: str, *, options: RequestOptions | None = None) -> m.WithdrawPriceChangeResponse:
+        """Cancel every change of a price change that is still waiting.
 
-        ``GET /v1/assets/{id}``
+        ``POST /v1/price-changes/{id}/withdraw``
         """
-        return cast("m.Asset", await self._client._request("GET", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
+        return cast("m.WithdrawPriceChangeResponse", await self._client._request("POST", f"/v1/price-changes/{_p(id)}/withdraw", options=options))
 
-    async def delete_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
-        """Delete a READY asset (its bytes leave the storage quota).
 
-        ``DELETE /v1/assets/{id}``
+class AsyncPromotionCodesResource:
+    """``/v1/promotion-codes`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_promotion_codes(self, *, coupon: str | None = None, state: Literal["active", "inactive"] | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListPromotionCodesResponse:
+        """Promotion codes, newest first.
+
+        ``GET /v1/promotion-codes``
         """
-        return cast("m.Asset", await self._client._request("DELETE", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
+        return cast("m.ListPromotionCodesResponse", await self._client._request("GET", "/v1/promotion-codes", query={"coupon": coupon, "state": state, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='ListPromotionCodesResponse', options=options))
 
-    async def download_asset(self, id: str, *, options: RequestOptions | None = None) -> m.SignedUrl:
-        """A presigned link (5 minutes) that downloads the file as an attachment.
+    async def iter_promotion_codes(self, *, coupon: str | None = None, state: Literal["active", "inactive"] | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.PromotionCode]:
+        """Every item of ``list_promotion_codes``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_promotion_codes(coupon=coupon, state=state, search=search, page_size=page_size, options=options, page_token=token)
+            for item in page.get("codes", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
 
-        ``GET /v1/assets/{id}/download``
+    async def deactivate_promotion_code(self, code: str, *, options: RequestOptions | None = None) -> m.PromotionCode:
+        """Stop new redemptions of one code (the coupon and its other codes keep working).
+
+        ``DELETE /v1/promotion-codes/{code}``
         """
-        return cast("m.SignedUrl", await self._client._request("GET", f"/v1/assets/{_p(id)}/download", options=options))
+        return cast("m.PromotionCode", await self._client._request("DELETE", f"/v1/promotion-codes/{_p(code)}", response_wire='PromotionCode', options=options))
+
+
+class AsyncPromotionsResource:
+    """``/v1/promotions`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def quote_promotion(self, body: m.PromotionQuoteRequest, *, options: RequestOptions | None = None) -> m.PromotionQuote:
+        """What a code would take off a purchase (claims nothing).
+
+        ``POST /v1/promotions/quote``
+        """
+        return cast("m.PromotionQuote", await self._client._request("POST", "/v1/promotions/quote", body=body, body_wire='PromotionQuoteRequest', response_wire='PromotionQuote', options=options))
+
+
+class AsyncRejectedEventsResource:
+    """``/v1/rejected-events`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_rejected_events(self, *, error_code: str | None = None, meter: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListRejectedEventsResponse:
+        """Events refused by POST /v1/events, newest first.
+
+        ``GET /v1/rejected-events``
+        """
+        return cast("m.ListRejectedEventsResponse", await self._client._request("GET", "/v1/rejected-events", query={"error_code": error_code, "meter": meter, "page_size": page_size, "page_token": page_token}, options=options))
+
+    async def iter_rejected_events(self, *, error_code: str | None = None, meter: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.RejectedEvent]:
+        """Every item of ``list_rejected_events``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_rejected_events(error_code=error_code, meter=meter, page_size=page_size, options=options, page_token=token)
+            for item in page.get("events", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def get_rejected_event_summary(self, *, options: RequestOptions | None = None) -> m.RejectedEventSummary:
+        """Rejected events of the last 24 hours, by error code and by hour.
+
+        ``GET /v1/rejected-events/summary``
+        """
+        return cast("m.RejectedEventSummary", await self._client._request("GET", "/v1/rejected-events/summary", options=options))
+
+
+class AsyncReportsResource:
+    """``/v1/reports`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def get_collection_report(self, *, from_: str | None = None, to: str | None = None, options: RequestOptions | None = None) -> m.GetCollectionReportResponse:
+        """What came in and what is still owed, month by month.
+
+        ``GET /v1/reports/collections``
+        """
+        return cast("m.GetCollectionReportResponse", await self._client._request("GET", "/v1/reports/collections", query={"from": from_, "to": to}, response_wire='GetCollectionReportResponse', options=options))
+
+    async def get_dunning_report(self, *, limit: int | None = None, options: RequestOptions | None = None) -> m.GetDunningReportResponse:
+        """Invoices whose payment has not gone through (declined and retrying, outcome unknown, given up).
+
+        ``GET /v1/reports/dunning``
+        """
+        return cast("m.GetDunningReportResponse", await self._client._request("GET", "/v1/reports/dunning", query={"limit": limit}, response_wire='GetDunningReportResponse', options=options))
+
+    async def get_revenue_report(self, *, from_: str | None = None, to: str | None = None, group_by: str | None = None, options: RequestOptions | None = None) -> m.GetRevenueReportResponse:
+        """Invoices summed by period, payment provider, customer country and currency (currencies are never added together).
+
+        ``GET /v1/reports/revenue``
+        """
+        return cast("m.GetRevenueReportResponse", await self._client._request("GET", "/v1/reports/revenue", query={"from": from_, "to": to, "group_by": group_by}, response_wire='GetRevenueReportResponse', options=options))
+
+    async def get_subscription_report(self, *, month: str | None = None, group_by: str | None = None, options: RequestOptions | None = None) -> m.GetSubscriptionReportResponse:
+        """Subscriptions and monthly recurring revenue at the end of a month, with the new and the churned, by provider, country and currency.
+
+        ``GET /v1/reports/subscriptions``
+        """
+        return cast("m.GetSubscriptionReportResponse", await self._client._request("GET", "/v1/reports/subscriptions", query={"month": month, "group_by": group_by}, response_wire='GetSubscriptionReportResponse', options=options))
+
+
+class AsyncRoutingRulesResource:
+    """``/v1/routing-rules`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def get_routing_rules(self, *, options: RequestOptions | None = None) -> m.RoutingRules:
+        """The ordered rules that choose a new subscription's payment provider from the customer's country and the subscription's currency.
+
+        ``GET /v1/routing-rules``
+        """
+        return cast("m.RoutingRules", await self._client._request("GET", "/v1/routing-rules", options=options))
+
+    async def set_routing_rules(self, body: m.RoutingRulesInput, *, options: RequestOptions | None = None) -> m.RoutingRules:
+        """Replace the rules (first match wins; a rule with neither country nor currency is the catch-all and must be last). Existing subscriptions keep their provider.
+
+        ``PUT /v1/routing-rules``
+        """
+        return cast("m.RoutingRules", await self._client._request("PUT", "/v1/routing-rules", body=body, options=options))
+
+    async def preview_routing(self, body: m.PreviewRoutingRequest, *, options: RequestOptions | None = None) -> m.PreviewRoutingResponse:
+        """Where a customer in a country paying in a currency would go, without creating anything.
+
+        ``POST /v1/routing-rules/preview``
+        """
+        return cast("m.PreviewRoutingResponse", await self._client._request("POST", "/v1/routing-rules/preview", body=body, options=options))
+
+
+class AsyncSandboxResource:
+    """``/v1/sandbox`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def sandbox_close_period(self, body: m.SandboxClosePeriodRequest | None = None, *, options: RequestOptions | None = None) -> m.BillingRun:
+        """Sandbox only - close a period now and run the real billing flow.
+
+        ``POST /v1/sandbox/close-period``
+        """
+        return cast("m.BillingRun", await self._client._request("POST", "/v1/sandbox/close-period", body=body, options=options))
+
+    async def set_payment_scenario(self, external_id: str, body: m.SetPaymentScenarioRequest, *, options: RequestOptions | None = None) -> m.Customer:
+        """Sandbox only - choose the mock payment outcome for a customer.
+
+        ``POST /v1/sandbox/customers/{external_id}/payment-scenario``
+        """
+        return cast("m.Customer", await self._client._request("POST", f"/v1/sandbox/customers/{_p(external_id)}/payment-scenario", body=body, options=options))
+
+    async def sandbox_simulate_invoice(self, id: str, body: m.SandboxSimulateInvoiceRequest, *, options: RequestOptions | None = None) -> m.SandboxSimulateInvoiceResponse:
+        """Run an invoice's payment again under a scenario.
+
+        ``POST /v1/sandbox/invoices/{id}/simulate``
+        """
+        return cast("m.SandboxSimulateInvoiceResponse", await self._client._request("POST", f"/v1/sandbox/invoices/{_p(id)}/simulate", body=body, options=options))
+
+    async def sandbox_scenarios(self, *, options: RequestOptions | None = None) -> m.SandboxScenariosResponse:
+        """The payment scenarios of a sandbox customer.
+
+        ``GET /v1/sandbox/scenarios``
+        """
+        return cast("m.SandboxScenariosResponse", await self._client._request("GET", "/v1/sandbox/scenarios", options=options))
+
+
+class AsyncStoreResource:
+    """``/v1/store`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def get_store(self, *, options: RequestOptions | None = None) -> m.StoreSettings:
+        """The hosted store's settings.
+
+        ``GET /v1/store``
+        """
+        return cast("m.StoreSettings", await self._client._request("GET", "/v1/store", response_wire='StoreSettings', options=options))
+
+    async def update_store(self, body: m.StoreSettings, *, options: RequestOptions | None = None) -> m.StoreSettings:
+        """Replace the hosted store's settings.
+
+        ``PUT /v1/store``
+        """
+        return cast("m.StoreSettings", await self._client._request("PUT", "/v1/store", body=body, body_wire='StoreSettings', response_wire='StoreSettings', options=options))
+
+    async def get_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomainState:
+        """The seller's own domain for the store.
+
+        ``GET /v1/store/domain``
+        """
+        return cast("m.StoreDomainState", await self._client._request("GET", "/v1/store/domain", options=options))
+
+    async def set_store_domain(self, body: m.SetStoreDomainRequest, *, options: RequestOptions | None = None) -> m.StoreDomain:
+        """Show the store at a domain.
+
+        ``PUT /v1/store/domain``
+        """
+        return cast("m.StoreDomain", await self._client._request("PUT", "/v1/store/domain", body=body, options=options))
+
+    async def remove_store_domain(self, *, options: RequestOptions | None = None) -> None:
+        """Stop showing the store at its domain.
+
+        ``DELETE /v1/store/domain``
+        """
+        await self._client._request("DELETE", "/v1/store/domain", returns="none", options=options)
+
+    async def check_store_domain(self, *, options: RequestOptions | None = None) -> m.StoreDomain:
+        """Look at the domain's DNS records now.
+
+        ``POST /v1/store/domain/check``
+        """
+        return cast("m.StoreDomain", await self._client._request("POST", "/v1/store/domain/check", options=options))
+
+    async def get_store_look(self, *, options: RequestOptions | None = None) -> m.StoreLook:
+        """How the store looks.
+
+        ``GET /v1/store/look``
+        """
+        return cast("m.StoreLook", await self._client._request("GET", "/v1/store/look", options=options))
+
+    async def update_store_look(self, body: m.StoreLook, *, options: RequestOptions | None = None) -> m.StoreLook:
+        """Replace how the store looks.
+
+        ``PUT /v1/store/look``
+        """
+        return cast("m.StoreLook", await self._client._request("PUT", "/v1/store/look", body=body, options=options))
+
+    async def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+        """The orders of the store.
+
+        ``GET /v1/store/orders``
+        """
+        return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer, "search": search}, response_wire='StoreOrderList', options=options))
+
+    async def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
+        """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_store_orders(status=status, page_size=page_size, customer=customer, search=search, options=options, page_token=token)
+            for item in page.get("orders", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def create_store_order(self, body: m.StoreOrderInput, *, options: RequestOptions | None = None) -> m.StoreOrderCreated:
+        """Make an order for a customer.
+
+        ``POST /v1/store/orders``
+        """
+        return cast("m.StoreOrderCreated", await self._client._request("POST", "/v1/store/orders", body=body, response_wire='StoreOrderCreated', options=options))
+
+    async def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """One order, with its items, buyer, delivery address, returns and history.
+
+        ``GET /v1/store/orders/{id}``
+        """
+        return cast("m.StoreOrder", await self._client._request("GET", f"/v1/store/orders/{_p(id)}", response_wire='StoreOrder', options=options))
+
+    async def cancel_store_order(self, id: str, body: m.CancelStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Cancel an order that was not sent.
+
+        ``POST /v1/store/orders/{id}/cancel``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/cancel", body=body, response_wire='StoreOrder', options=options))
+
+    async def deliver_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A sent order arrived.
+
+        ``POST /v1/store/orders/{id}/deliver``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/deliver", response_wire='StoreOrder', options=options))
+
+    async def prepare_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A paid order is being prepared.
+
+        ``POST /v1/store/orders/{id}/prepare``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/prepare", response_wire='StoreOrder', options=options))
+
+    async def create_store_return(self, id: str, body: m.CreateStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Record a return agreed with the buyer.
+
+        ``POST /v1/store/orders/{id}/return``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return", body=body, body_wire='CreateStoreReturnRequest', response_wire='StoreOrder', options=options))
+
+    async def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """Accept or refuse the return a buyer asked for.
+
+        ``POST /v1/store/orders/{id}/return/answer``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/answer", body=body, response_wire='StoreOrder', options=options))
+
+    async def receive_store_return(self, id: str, body: m.ReceiveStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """The goods of the accepted return are back.
+
+        ``POST /v1/store/orders/{id}/return/receive``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return/receive", body=body, body_wire='ReceiveStoreReturnRequest', response_wire='StoreOrder', options=options))
+
+    async def ship_store_order(self, id: str, body: m.ShipStoreOrderRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+        """A paid order was sent.
+
+        ``POST /v1/store/orders/{id}/ship``
+        """
+        return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/ship", body=body, response_wire='StoreOrder', options=options))
+
+    async def list_store_products(self, *, active: bool | None = None, options: RequestOptions | None = None) -> m.StoreProductList:
+        """The store's products.
+
+        ``GET /v1/store/products``
+        """
+        return cast("m.StoreProductList", await self._client._request("GET", "/v1/store/products", query={"active": active}, response_wire='StoreProductList', options=options))
+
+    async def create_store_product(self, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """Add a product to the store.
+
+        ``POST /v1/store/products``
+        """
+        return cast("m.StoreProduct", await self._client._request("POST", "/v1/store/products", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
+
+    async def get_store_product(self, id: str, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """One product of the store.
+
+        ``GET /v1/store/products/{id}``
+        """
+        return cast("m.StoreProduct", await self._client._request("GET", f"/v1/store/products/{_p(id)}", response_wire='StoreProduct', options=options))
+
+    async def update_store_product(self, id: str, body: m.StoreProductInput, *, options: RequestOptions | None = None) -> m.StoreProduct:
+        """Replace a product.
+
+        ``PUT /v1/store/products/{id}``
+        """
+        return cast("m.StoreProduct", await self._client._request("PUT", f"/v1/store/products/{_p(id)}", body=body, body_wire='StoreProductInput', response_wire='StoreProduct', options=options))
+
+
+class AsyncSubscriptionsResource:
+    """``/v1/subscriptions`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
+        """Subscriptions, newest first (or searched, narrowed and sorted).
+
+        ``GET /v1/subscriptions``
+        """
+        return cast("m.ListSubscriptionsResponse", await self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced}, response_wire='ListSubscriptionsResponse', options=options))
+
+    async def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Subscription]:
+        """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, options=options, page_token=token)
+            for item in page.get("subscriptions", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
+
+    async def create_subscription(self, body: m.CreateSubscriptionRequest, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Subscribe a customer to a plan version (at most one overlapping subscription per customer).
+
+        ``POST /v1/subscriptions``
+        """
+        return cast("m.Subscription", await self._client._request("POST", "/v1/subscriptions", body=body, response_wire='Subscription', options=options))
+
+    async def get_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """One subscription with its state.
+
+        ``GET /v1/subscriptions/{id}``
+        """
+        return cast("m.Subscription", await self._client._request("GET", f"/v1/subscriptions/{_p(id)}", response_wire='Subscription', options=options))
+
+    async def cancel_subscription(self, id: str, *, end_time: str | datetime | None = None, credit_unused: bool | None = None, options: RequestOptions | None = None) -> m.CancelSubscriptionResponse:
+        """End a subscription (now, or at end_time).
+
+        ``DELETE /v1/subscriptions/{id}``
+        """
+        return cast("m.CancelSubscriptionResponse", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}", query={"end_time": end_time, "credit_unused": credit_unused}, response_wire='CancelSubscriptionResponse', options=options))
+
+    async def set_subscription_addon(self, id: str, body: m.SetSubscriptionAddonRequest, *, options: RequestOptions | None = None) -> m.SetSubscriptionAddonResponse:
+        """Buy an add-on for a subscription, change how many it has, or remove it.
+
+        ``POST /v1/subscriptions/{id}/addons``
+        """
+        return cast("m.SetSubscriptionAddonResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/addons", body=body, response_wire='SetSubscriptionAddonResponse', options=options))
+
+    async def schedule_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """End the subscription at the end of its current billing period.
+
+        ``POST /v1/subscriptions/{id}/cancel-at-period-end``
+        """
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
+
+    async def withdraw_cancellation(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Withdraw a scheduled cancellation.
+
+        ``DELETE /v1/subscriptions/{id}/cancel-at-period-end``
+        """
+        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/cancel-at-period-end", response_wire='Subscription', options=options))
+
+    async def change_subscription(self, id: str, body: m.ChangeRequest, *, options: RequestOptions | None = None) -> m.ChangeSubscriptionResponse:
+        """Move a subscription to another plan version and/or interval, now or at the end of the paid period.
+
+        ``POST /v1/subscriptions/{id}/change``
+        """
+        return cast("m.ChangeSubscriptionResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change", body=body, response_wire='ChangeSubscriptionResponse', options=options))
+
+    async def change_plan(self, id: str, body: m.ChangePlanRequest, *, options: RequestOptions | None = None) -> m.ChangePlanResponse:
+        """Move the subscription to another plan version now, prorating the fixed fee.
+
+        ``POST /v1/subscriptions/{id}/change-plan``
+        """
+        return cast("m.ChangePlanResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-plan", body=body, response_wire='ChangePlanResponse', options=options))
+
+    async def preview_subscription_change(self, id: str, body: m.ChangeRequest, *, options: RequestOptions | None = None) -> m.ChangeQuote:
+        """What a change of plan or interval would cost, without making it.
+
+        ``POST /v1/subscriptions/{id}/change-preview``
+        """
+        return cast("m.ChangeQuote", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-preview", body=body, response_wire='ChangeQuote', options=options))
+
+    async def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.CreateSubscriptionCheckoutResponse:
+        """The page where the customer starts a subscription a payment provider renews (Paddle).
+
+        ``POST /v1/subscriptions/{id}/checkout``
+        """
+        return cast("m.CreateSubscriptionCheckoutResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/checkout", options=options))
+
+    async def apply_coupon(self, id: str, body: m.ApplyCouponRequest, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Redeem a coupon on a subscription that has none.
+
+        ``POST /v1/subscriptions/{id}/coupon``
+        """
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/coupon", body=body, response_wire='Subscription', options=options))
+
+    async def remove_coupon(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Take the coupon off a subscription (the redemption is not given back).
+
+        ``DELETE /v1/subscriptions/{id}/coupon``
+        """
+        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/coupon", response_wire='Subscription', options=options))
+
+    async def end_trial(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """End a running trial now.
+
+        ``POST /v1/subscriptions/{id}/end-trial``
+        """
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/end-trial", response_wire='Subscription', options=options))
+
+    async def pause_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Stop the fixed fee until the subscription is resumed (usage is still billed).
+
+        ``POST /v1/subscriptions/{id}/pause``
+        """
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/pause", response_wire='Subscription', options=options))
+
+    async def resume_subscription(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Resume a paused subscription.
+
+        ``POST /v1/subscriptions/{id}/resume``
+        """
+        return cast("m.Subscription", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/resume", response_wire='Subscription', options=options))
+
+    async def cancel_scheduled_change(self, id: str, *, options: RequestOptions | None = None) -> m.Subscription:
+        """Withdraw the change waiting for the end of the period.
+
+        ``DELETE /v1/subscriptions/{id}/scheduled-change``
+        """
+        return cast("m.Subscription", await self._client._request("DELETE", f"/v1/subscriptions/{_p(id)}/scheduled-change", response_wire='Subscription', options=options))
+
+
+class AsyncTaxRatesResource:
+    """``/v1/tax-rates`` and related operations."""
+
+    def __init__(self, client: AsyncPayrudder) -> None:
+        self._client = client
+
+    async def get_tax_rates(self, *, options: RequestOptions | None = None) -> m.TaxRates:
+        """The tax Payrudder adds to the invoices it raises, by customer country.
+
+        ``GET /v1/tax-rates``
+        """
+        return cast("m.TaxRates", await self._client._request("GET", "/v1/tax-rates", options=options))
+
+    async def set_tax_rates(self, body: m.TaxRatesInput, *, options: RequestOptions | None = None) -> m.TaxRates:
+        """Replace the tax rates.
+
+        ``PUT /v1/tax-rates``
+        """
+        return cast("m.TaxRates", await self._client._request("PUT", "/v1/tax-rates", body=body, options=options))
 
 
 class AsyncTenantResource:
@@ -5054,156 +5029,181 @@ class AsyncTenantResource:
         return cast("m.ClearInvoiceLogoResponse", await self._client._request("DELETE", "/v1/tenant/invoice-logo", options=options))
 
 
-class AsyncAnalyticsResource:
-    """``/v1/analytics`` and related operations."""
+class AsyncWebhookDeliveriesResource:
+    """``/v1/webhook-deliveries`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def get_analytics_usage(self, *, meter: str, from_: str | datetime, to: str | datetime, granularity: Literal["hour", "day"] | None = None, customer: str | None = None, exact: bool | None = None, options: RequestOptions | None = None) -> m.GetAnalyticsUsageResponse:
-        """Usage series of one meter (estimates; invoices come from billing).
+    async def list_webhook_deliveries(self, *, endpoint_id: str | None = None, state: Literal["pending", "delivered", "failed"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListWebhookDeliveriesResponse:
+        """Deliveries, newest first, with how each attempt went.
 
-        ``GET /v1/analytics/usage``
+        ``GET /v1/webhook-deliveries``
         """
-        return cast("m.GetAnalyticsUsageResponse", await self._client._request("GET", "/v1/analytics/usage", query={"meter": meter, "from": from_, "to": to, "granularity": granularity, "customer": customer, "exact": exact}, response_wire='GetAnalyticsUsageResponse', options=options))
+        return cast("m.ListWebhookDeliveriesResponse", await self._client._request("GET", "/v1/webhook-deliveries", query={"endpoint_id": endpoint_id, "state": state, "page_size": page_size, "page_token": page_token}, options=options))
 
-    async def get_top_customers(self, *, meter: str, period: str, limit: int | None = None, options: RequestOptions | None = None) -> m.GetTopCustomersResponse:
-        """Customers ranked by usage of a meter in a billing period (deduplicated).
+    async def iter_webhook_deliveries(self, *, endpoint_id: str | None = None, state: Literal["pending", "delivered", "failed"] | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.WebhookDelivery]:
+        """Every item of ``list_webhook_deliveries``, following ``next_page_token`` until the last page."""
+        token: str | None = None
+        while True:
+            page = await self.list_webhook_deliveries(endpoint_id=endpoint_id, state=state, page_size=page_size, options=options, page_token=token)
+            for item in page.get("deliveries", []):
+                yield item
+            token = page.get("next_page_token") or None
+            if token is None:
+                return
 
-        ``GET /v1/analytics/top-customers``
+    async def redeliver_webhook(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookDelivery:
+        """Send a delivery again from the start, whatever became of it.
+
+        ``POST /v1/webhook-deliveries/{id}/redeliver``
         """
-        return cast("m.GetTopCustomersResponse", await self._client._request("GET", "/v1/analytics/top-customers", query={"meter": meter, "period": period, "limit": limit}, response_wire='GetTopCustomersResponse', options=options))
+        return cast("m.WebhookDelivery", await self._client._request("POST", f"/v1/webhook-deliveries/{_p(id)}/redeliver", options=options))
 
 
-class AsyncSandboxResource:
-    """``/v1/sandbox`` and related operations."""
+class AsyncWebhookEndpointsResource:
+    """``/v1/webhook-endpoints`` and related operations."""
 
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def sandbox_close_period(self, body: m.SandboxClosePeriodRequest | None = None, *, options: RequestOptions | None = None) -> m.BillingRun:
-        """Sandbox only - close a period now and run the real billing flow.
+    async def list_webhook_endpoints(self, *, options: RequestOptions | None = None) -> m.ListWebhookEndpointsResponse:
+        """The tenant's webhook endpoints.
 
-        ``POST /v1/sandbox/close-period``
+        ``GET /v1/webhook-endpoints``
         """
-        return cast("m.BillingRun", await self._client._request("POST", "/v1/sandbox/close-period", body=body, options=options))
+        return cast("m.ListWebhookEndpointsResponse", await self._client._request("GET", "/v1/webhook-endpoints", options=options))
 
-    async def set_payment_scenario(self, external_id: str, body: m.SetPaymentScenarioRequest, *, options: RequestOptions | None = None) -> m.Customer:
-        """Sandbox only - choose the mock payment outcome for a customer.
+    async def create_webhook_endpoint(self, body: m.CreateWebhookEndpointRequest, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
+        """Register an HTTPS endpoint that receives Payrudder's events.
 
-        ``POST /v1/sandbox/customers/{external_id}/payment-scenario``
+        ``POST /v1/webhook-endpoints``
         """
-        return cast("m.Customer", await self._client._request("POST", f"/v1/sandbox/customers/{_p(external_id)}/payment-scenario", body=body, options=options))
+        return cast("m.WebhookEndpoint", await self._client._request("POST", "/v1/webhook-endpoints", body=body, options=options))
 
-    async def sandbox_scenarios(self, *, options: RequestOptions | None = None) -> m.SandboxScenariosResponse:
-        """The payment scenarios of a sandbox customer.
+    async def update_webhook_endpoint(self, id: str, body: m.WebhookEndpointInput, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
+        """Replace an endpoint's url, description, event types and active flag.
 
-        ``GET /v1/sandbox/scenarios``
+        ``PUT /v1/webhook-endpoints/{id}``
         """
-        return cast("m.SandboxScenariosResponse", await self._client._request("GET", "/v1/sandbox/scenarios", options=options))
+        return cast("m.WebhookEndpoint", await self._client._request("PUT", f"/v1/webhook-endpoints/{_p(id)}", body=body, options=options))
 
-    async def sandbox_simulate_invoice(self, id: str, body: m.SandboxSimulateInvoiceRequest, *, options: RequestOptions | None = None) -> m.SandboxSimulateInvoiceResponse:
-        """Run an invoice's payment again under a scenario.
+    async def delete_webhook_endpoint(self, id: str, *, options: RequestOptions | None = None) -> None:
+        """Delete an endpoint and its delivery history.
 
-        ``POST /v1/sandbox/invoices/{id}/simulate``
+        ``DELETE /v1/webhook-endpoints/{id}``
         """
-        return cast("m.SandboxSimulateInvoiceResponse", await self._client._request("POST", f"/v1/sandbox/invoices/{_p(id)}/simulate", body=body, options=options))
+        await self._client._request("DELETE", f"/v1/webhook-endpoints/{_p(id)}", returns="none", options=options)
+
+    async def rotate_webhook_secret(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookEndpoint:
+        """Make a new signing secret (returned once); the old one keeps signing for 24 hours.
+
+        ``POST /v1/webhook-endpoints/{id}/rotate-secret``
+        """
+        return cast("m.WebhookEndpoint", await self._client._request("POST", f"/v1/webhook-endpoints/{_p(id)}/rotate-secret", options=options))
+
+    async def send_test_webhook(self, id: str, *, options: RequestOptions | None = None) -> m.WebhookDelivery:
+        """Send a ping event to one endpoint.
+
+        ``POST /v1/webhook-endpoints/{id}/test``
+        """
+        return cast("m.WebhookDelivery", await self._client._request("POST", f"/v1/webhook-endpoints/{_p(id)}/test", options=options))
 
 
 class AsyncResources:
     """The resource namespaces of a client."""
 
-    events: AsyncEventsResource
-    rejected_events: AsyncRejectedEventsResource
-    customers: AsyncCustomersResource
+    addons: AsyncAddonsResource
+    affiliates: AsyncAffiliatesResource
+    analytics: AsyncAnalyticsResource
+    assets: AsyncAssetsResource
+    audit_events: AsyncAuditEventsResource
     blocklist: AsyncBlocklistResource
-    contracts: AsyncContractsResource
+    campaigns: AsyncCampaignsResource
     contract_acceptances: AsyncContractAcceptancesResource
     contract_withdrawals: AsyncContractWithdrawalsResource
-    e_invoices: AsyncEInvoicesResource
-    meters: AsyncMetersResource
-    plans: AsyncPlansResource
-    plan_categories: AsyncPlanCategoriesResource
-    addons: AsyncAddonsResource
-    subscriptions: AsyncSubscriptionsResource
-    price_changes: AsyncPriceChangesResource
-    tax_rates: AsyncTaxRatesResource
-    dunning_settings: AsyncDunningSettingsResource
-    credit_packs: AsyncCreditPacksResource
-    debts: AsyncDebtsResource
-    store: AsyncStoreResource
-    offers: AsyncOffersResource
-    credit_holds: AsyncCreditHoldsResource
-    credits: AsyncCreditsResource
-    webhook_endpoints: AsyncWebhookEndpointsResource
-    webhook_deliveries: AsyncWebhookDeliveriesResource
-    coupons: AsyncCouponsResource
-    promotion_codes: AsyncPromotionCodesResource
-    campaigns: AsyncCampaignsResource
+    contracts: AsyncContractsResource
     coupon_redemptions: AsyncCouponRedemptionsResource
-    promotions: AsyncPromotionsResource
-    affiliates: AsyncAffiliatesResource
-    reports: AsyncReportsResource
-    routing_rules: AsyncRoutingRulesResource
-    mail_settings: AsyncMailSettingsResource
-    mail_suppressions: AsyncMailSuppressionsResource
+    coupons: AsyncCouponsResource
+    credit_holds: AsyncCreditHoldsResource
+    credit_notes: AsyncCreditNotesResource
+    credit_packs: AsyncCreditPacksResource
+    credits: AsyncCreditsResource
+    customers: AsyncCustomersResource
+    debts: AsyncDebtsResource
+    disputes: AsyncDisputesResource
+    dunning_settings: AsyncDunningSettingsResource
+    e_invoices: AsyncEInvoicesResource
+    events: AsyncEventsResource
+    invoices: AsyncInvoicesResource
     mail_messages: AsyncMailMessagesResource
     mail_previews: AsyncMailPreviewsResource
-    invoices: AsyncInvoicesResource
-    credit_notes: AsyncCreditNotesResource
+    mail_settings: AsyncMailSettingsResource
+    mail_suppressions: AsyncMailSuppressionsResource
+    meters: AsyncMetersResource
+    offers: AsyncOffersResource
     payment_links: AsyncPaymentLinksResource
-    audit_events: AsyncAuditEventsResource
     payments: AsyncPaymentsResource
-    disputes: AsyncDisputesResource
-    assets: AsyncAssetsResource
-    tenant: AsyncTenantResource
-    analytics: AsyncAnalyticsResource
+    plan_categories: AsyncPlanCategoriesResource
+    plans: AsyncPlansResource
+    price_changes: AsyncPriceChangesResource
+    promotion_codes: AsyncPromotionCodesResource
+    promotions: AsyncPromotionsResource
+    rejected_events: AsyncRejectedEventsResource
+    reports: AsyncReportsResource
+    routing_rules: AsyncRoutingRulesResource
     sandbox: AsyncSandboxResource
+    store: AsyncStoreResource
+    subscriptions: AsyncSubscriptionsResource
+    tax_rates: AsyncTaxRatesResource
+    tenant: AsyncTenantResource
+    webhook_deliveries: AsyncWebhookDeliveriesResource
+    webhook_endpoints: AsyncWebhookEndpointsResource
 
     def _init_resources(self, client: AsyncPayrudder) -> None:
-        self.events = AsyncEventsResource(client)
-        self.rejected_events = AsyncRejectedEventsResource(client)
-        self.customers = AsyncCustomersResource(client)
+        self.addons = AsyncAddonsResource(client)
+        self.affiliates = AsyncAffiliatesResource(client)
+        self.analytics = AsyncAnalyticsResource(client)
+        self.assets = AsyncAssetsResource(client)
+        self.audit_events = AsyncAuditEventsResource(client)
         self.blocklist = AsyncBlocklistResource(client)
-        self.contracts = AsyncContractsResource(client)
+        self.campaigns = AsyncCampaignsResource(client)
         self.contract_acceptances = AsyncContractAcceptancesResource(client)
         self.contract_withdrawals = AsyncContractWithdrawalsResource(client)
-        self.e_invoices = AsyncEInvoicesResource(client)
-        self.meters = AsyncMetersResource(client)
-        self.plans = AsyncPlansResource(client)
-        self.plan_categories = AsyncPlanCategoriesResource(client)
-        self.addons = AsyncAddonsResource(client)
-        self.subscriptions = AsyncSubscriptionsResource(client)
-        self.price_changes = AsyncPriceChangesResource(client)
-        self.tax_rates = AsyncTaxRatesResource(client)
-        self.dunning_settings = AsyncDunningSettingsResource(client)
-        self.credit_packs = AsyncCreditPacksResource(client)
-        self.debts = AsyncDebtsResource(client)
-        self.store = AsyncStoreResource(client)
-        self.offers = AsyncOffersResource(client)
-        self.credit_holds = AsyncCreditHoldsResource(client)
-        self.credits = AsyncCreditsResource(client)
-        self.webhook_endpoints = AsyncWebhookEndpointsResource(client)
-        self.webhook_deliveries = AsyncWebhookDeliveriesResource(client)
-        self.coupons = AsyncCouponsResource(client)
-        self.promotion_codes = AsyncPromotionCodesResource(client)
-        self.campaigns = AsyncCampaignsResource(client)
+        self.contracts = AsyncContractsResource(client)
         self.coupon_redemptions = AsyncCouponRedemptionsResource(client)
-        self.promotions = AsyncPromotionsResource(client)
-        self.affiliates = AsyncAffiliatesResource(client)
-        self.reports = AsyncReportsResource(client)
-        self.routing_rules = AsyncRoutingRulesResource(client)
-        self.mail_settings = AsyncMailSettingsResource(client)
-        self.mail_suppressions = AsyncMailSuppressionsResource(client)
+        self.coupons = AsyncCouponsResource(client)
+        self.credit_holds = AsyncCreditHoldsResource(client)
+        self.credit_notes = AsyncCreditNotesResource(client)
+        self.credit_packs = AsyncCreditPacksResource(client)
+        self.credits = AsyncCreditsResource(client)
+        self.customers = AsyncCustomersResource(client)
+        self.debts = AsyncDebtsResource(client)
+        self.disputes = AsyncDisputesResource(client)
+        self.dunning_settings = AsyncDunningSettingsResource(client)
+        self.e_invoices = AsyncEInvoicesResource(client)
+        self.events = AsyncEventsResource(client)
+        self.invoices = AsyncInvoicesResource(client)
         self.mail_messages = AsyncMailMessagesResource(client)
         self.mail_previews = AsyncMailPreviewsResource(client)
-        self.invoices = AsyncInvoicesResource(client)
-        self.credit_notes = AsyncCreditNotesResource(client)
+        self.mail_settings = AsyncMailSettingsResource(client)
+        self.mail_suppressions = AsyncMailSuppressionsResource(client)
+        self.meters = AsyncMetersResource(client)
+        self.offers = AsyncOffersResource(client)
         self.payment_links = AsyncPaymentLinksResource(client)
-        self.audit_events = AsyncAuditEventsResource(client)
         self.payments = AsyncPaymentsResource(client)
-        self.disputes = AsyncDisputesResource(client)
-        self.assets = AsyncAssetsResource(client)
-        self.tenant = AsyncTenantResource(client)
-        self.analytics = AsyncAnalyticsResource(client)
+        self.plan_categories = AsyncPlanCategoriesResource(client)
+        self.plans = AsyncPlansResource(client)
+        self.price_changes = AsyncPriceChangesResource(client)
+        self.promotion_codes = AsyncPromotionCodesResource(client)
+        self.promotions = AsyncPromotionsResource(client)
+        self.rejected_events = AsyncRejectedEventsResource(client)
+        self.reports = AsyncReportsResource(client)
+        self.routing_rules = AsyncRoutingRulesResource(client)
         self.sandbox = AsyncSandboxResource(client)
+        self.store = AsyncStoreResource(client)
+        self.subscriptions = AsyncSubscriptionsResource(client)
+        self.tax_rates = AsyncTaxRatesResource(client)
+        self.tenant = AsyncTenantResource(client)
+        self.webhook_deliveries = AsyncWebhookDeliveriesResource(client)
+        self.webhook_endpoints = AsyncWebhookEndpointsResource(client)

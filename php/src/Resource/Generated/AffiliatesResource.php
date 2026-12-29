@@ -40,31 +40,6 @@ use Payrudder\RequestOptions;
 final class AffiliatesResource extends AbstractResource
 {
     /**
-     * The partner program of this environment (GET /v1/affiliates/program).
-     *
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getAffiliateProgram(?RequestOptions $options = null): AffiliateProgram
-    {
-        return AffiliateProgram::fromArray($this->call('GET', '/v1/affiliates/program', [], null, $options));
-    }
-
-    /**
-     * Set the rules of the partner program (PUT /v1/affiliates/program).
-     *
-     * @param AffiliateProgramInput|array<string,mixed> $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function setAffiliateProgram(AffiliateProgramInput|array $body, ?RequestOptions $options = null): AffiliateProgram
-    {
-        return AffiliateProgram::fromArray($this->call('PUT', '/v1/affiliates/program', [], Cast::body($body), $options));
-    }
-
-    /**
      * Partners, newest first (GET /v1/affiliates).
      *
      * @param string|null $status
@@ -134,56 +109,16 @@ final class AffiliatesResource extends AbstractResource
     }
 
     /**
-     * The customers partners brought, newest first (GET /v1/affiliates/referrals).
+     * What each partner has, per currency (GET /v1/affiliates/balances).
      *
      * @param string|null $affiliateId
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listAffiliateReferrals(?string $affiliateId = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): ListAffiliateReferralsResponse
+    public function getAffiliateBalances(?string $affiliateId = null, ?RequestOptions $options = null): GetAffiliateBalancesResponse
     {
-        return ListAffiliateReferralsResponse::fromArray($this->call('GET', '/v1/affiliates/referrals', ['affiliate_id' => $affiliateId, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
-    }
-
-    /**
-     * Walks every page of listAffiliateReferrals, yielding one response per page. A page token passed in starts the walk there.
-     *
-     * @param string|null $affiliateId
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, ListAffiliateReferralsResponse>
-     */
-    public function listAffiliateReferralsPages(?string $affiliateId = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        do {
-            $page = $this->listAffiliateReferrals(affiliateId: $affiliateId, pageSize: $pageSize, pageToken: $pageToken, options: $options);
-            yield $page;
-            $pageToken = $page->nextPageToken;
-        } while ($pageToken !== null && $pageToken !== '');
-    }
-
-    /**
-     * Walks every page of listAffiliateReferrals and yields the items one by one.
-     *
-     * @param string|null $affiliateId
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, AffiliateReferral>
-     */
-    public function listAffiliateReferralsIterator(?string $affiliateId = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        foreach ($this->listAffiliateReferralsPages(affiliateId: $affiliateId, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
-            foreach ($page->referrals ?? [] as $item) {
-                yield $item;
-            }
-        }
+        return GetAffiliateBalancesResponse::fromArray($this->call('GET', '/v1/affiliates/balances', ['affiliate_id' => $affiliateId], null, $options));
     }
 
     /**
@@ -271,19 +206,6 @@ final class AffiliatesResource extends AbstractResource
     }
 
     /**
-     * What each partner has, per currency (GET /v1/affiliates/balances).
-     *
-     * @param string|null $affiliateId
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function getAffiliateBalances(?string $affiliateId = null, ?RequestOptions $options = null): GetAffiliateBalancesResponse
-    {
-        return GetAffiliateBalancesResponse::fromArray($this->call('GET', '/v1/affiliates/balances', ['affiliate_id' => $affiliateId], null, $options));
-    }
-
-    /**
      * Clicks, referred customers, paying customers and commissions over a period (GET /v1/affiliates/funnel).
      *
      * @param string|null $from
@@ -296,102 +218,6 @@ final class AffiliatesResource extends AbstractResource
     public function getAffiliateFunnel(?string $from = null, ?string $to = null, ?string $affiliateId = null, ?RequestOptions $options = null): AffiliateFunnel
     {
         return AffiliateFunnel::fromArray($this->call('GET', '/v1/affiliates/funnel', ['from' => $from, 'to' => $to, 'affiliate_id' => $affiliateId], null, $options));
-    }
-
-    /**
-     * Payouts to partners, newest first (GET /v1/affiliates/payouts).
-     *
-     * @param string|null $affiliateId
-     * @param string|null $status
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function listAffiliatePayouts(?string $affiliateId = null, ?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): ListAffiliatePayoutsResponse
-    {
-        return ListAffiliatePayoutsResponse::fromArray($this->call('GET', '/v1/affiliates/payouts', ['affiliate_id' => $affiliateId, 'status' => $status, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
-    }
-
-    /**
-     * Walks every page of listAffiliatePayouts, yielding one response per page. A page token passed in starts the walk there.
-     *
-     * @param string|null $affiliateId
-     * @param string|null $status
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, ListAffiliatePayoutsResponse>
-     */
-    public function listAffiliatePayoutsPages(?string $affiliateId = null, ?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        do {
-            $page = $this->listAffiliatePayouts(affiliateId: $affiliateId, status: $status, pageSize: $pageSize, pageToken: $pageToken, options: $options);
-            yield $page;
-            $pageToken = $page->nextPageToken;
-        } while ($pageToken !== null && $pageToken !== '');
-    }
-
-    /**
-     * Walks every page of listAffiliatePayouts and yields the items one by one.
-     *
-     * @param string|null $affiliateId
-     * @param string|null $status
-     * @param int|null $pageSize
-     * @param string|null $pageToken
-     * @param RequestOptions|null $options
-     *
-     * @return Generator<int, AffiliatePayout>
-     */
-    public function listAffiliatePayoutsIterator(?string $affiliateId = null, ?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
-    {
-        foreach ($this->listAffiliatePayoutsPages(affiliateId: $affiliateId, status: $status, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
-            foreach ($page->payouts ?? [] as $item) {
-                yield $item;
-            }
-        }
-    }
-
-    /**
-     * Batch the approved commissions into open payouts (POST /v1/affiliates/payouts).
-     *
-     * @param CreateAffiliatePayoutsRequest|array<string,mixed>|null $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function createAffiliatePayouts(CreateAffiliatePayoutsRequest|array|null $body = null, ?RequestOptions $options = null): CreateAffiliatePayoutsResponse
-    {
-        return CreateAffiliatePayoutsResponse::fromArray($this->call('POST', '/v1/affiliates/payouts', [], $body === null ? null : Cast::body($body), $options));
-    }
-
-    /**
-     * Record that you paid a payout, and post it (POST /v1/affiliates/payouts/{id}/pay).
-     *
-     * @param string $id
-     * @param MarkAffiliatePayoutPaidRequest|array<string,mixed>|null $body
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function markAffiliatePayoutPaid(string $id, MarkAffiliatePayoutPaidRequest|array|null $body = null, ?RequestOptions $options = null): AffiliatePayout
-    {
-        return AffiliatePayout::fromArray($this->call('POST', '/v1/affiliates/payouts/' . rawurlencode($id) . '/pay', [], $body === null ? null : Cast::body($body), $options));
-    }
-
-    /**
-     * Drop an open payout (POST /v1/affiliates/payouts/{id}/cancel).
-     *
-     * @param string $id
-     * @param RequestOptions|null $options
-     *
-     * @throws PayrudderException
-     */
-    public function cancelAffiliatePayout(string $id, ?RequestOptions $options = null): AffiliatePayout
-    {
-        return AffiliatePayout::fromArray($this->call('POST', '/v1/affiliates/payouts/' . rawurlencode($id) . '/cancel', [], null, $options));
     }
 
     /**
@@ -470,6 +296,180 @@ final class AffiliatesResource extends AbstractResource
     public function exportAffiliateJournal(?string $payoutId = null, ?string $currency = null, ?string $from = null, ?string $to = null, ?RequestOptions $options = null): string
     {
         return $this->callRaw('GET', '/v1/affiliates/journal.csv', ['payout_id' => $payoutId, 'currency' => $currency, 'from' => $from, 'to' => $to], null, $options);
+    }
+
+    /**
+     * Payouts to partners, newest first (GET /v1/affiliates/payouts).
+     *
+     * @param string|null $affiliateId
+     * @param string|null $status
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listAffiliatePayouts(?string $affiliateId = null, ?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): ListAffiliatePayoutsResponse
+    {
+        return ListAffiliatePayoutsResponse::fromArray($this->call('GET', '/v1/affiliates/payouts', ['affiliate_id' => $affiliateId, 'status' => $status, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
+    }
+
+    /**
+     * Walks every page of listAffiliatePayouts, yielding one response per page. A page token passed in starts the walk there.
+     *
+     * @param string|null $affiliateId
+     * @param string|null $status
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, ListAffiliatePayoutsResponse>
+     */
+    public function listAffiliatePayoutsPages(?string $affiliateId = null, ?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        do {
+            $page = $this->listAffiliatePayouts(affiliateId: $affiliateId, status: $status, pageSize: $pageSize, pageToken: $pageToken, options: $options);
+            yield $page;
+            $pageToken = $page->nextPageToken;
+        } while ($pageToken !== null && $pageToken !== '');
+    }
+
+    /**
+     * Walks every page of listAffiliatePayouts and yields the items one by one.
+     *
+     * @param string|null $affiliateId
+     * @param string|null $status
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, AffiliatePayout>
+     */
+    public function listAffiliatePayoutsIterator(?string $affiliateId = null, ?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        foreach ($this->listAffiliatePayoutsPages(affiliateId: $affiliateId, status: $status, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
+            foreach ($page->payouts ?? [] as $item) {
+                yield $item;
+            }
+        }
+    }
+
+    /**
+     * Batch the approved commissions into open payouts (POST /v1/affiliates/payouts).
+     *
+     * @param CreateAffiliatePayoutsRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function createAffiliatePayouts(CreateAffiliatePayoutsRequest|array|null $body = null, ?RequestOptions $options = null): CreateAffiliatePayoutsResponse
+    {
+        return CreateAffiliatePayoutsResponse::fromArray($this->call('POST', '/v1/affiliates/payouts', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * Drop an open payout (POST /v1/affiliates/payouts/{id}/cancel).
+     *
+     * @param string $id
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function cancelAffiliatePayout(string $id, ?RequestOptions $options = null): AffiliatePayout
+    {
+        return AffiliatePayout::fromArray($this->call('POST', '/v1/affiliates/payouts/' . rawurlencode($id) . '/cancel', [], null, $options));
+    }
+
+    /**
+     * Record that you paid a payout, and post it (POST /v1/affiliates/payouts/{id}/pay).
+     *
+     * @param string $id
+     * @param MarkAffiliatePayoutPaidRequest|array<string,mixed>|null $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function markAffiliatePayoutPaid(string $id, MarkAffiliatePayoutPaidRequest|array|null $body = null, ?RequestOptions $options = null): AffiliatePayout
+    {
+        return AffiliatePayout::fromArray($this->call('POST', '/v1/affiliates/payouts/' . rawurlencode($id) . '/pay', [], $body === null ? null : Cast::body($body), $options));
+    }
+
+    /**
+     * The partner program of this environment (GET /v1/affiliates/program).
+     *
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function getAffiliateProgram(?RequestOptions $options = null): AffiliateProgram
+    {
+        return AffiliateProgram::fromArray($this->call('GET', '/v1/affiliates/program', [], null, $options));
+    }
+
+    /**
+     * Set the rules of the partner program (PUT /v1/affiliates/program).
+     *
+     * @param AffiliateProgramInput|array<string,mixed> $body
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function setAffiliateProgram(AffiliateProgramInput|array $body, ?RequestOptions $options = null): AffiliateProgram
+    {
+        return AffiliateProgram::fromArray($this->call('PUT', '/v1/affiliates/program', [], Cast::body($body), $options));
+    }
+
+    /**
+     * The customers partners brought, newest first (GET /v1/affiliates/referrals).
+     *
+     * @param string|null $affiliateId
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @throws PayrudderException
+     */
+    public function listAffiliateReferrals(?string $affiliateId = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): ListAffiliateReferralsResponse
+    {
+        return ListAffiliateReferralsResponse::fromArray($this->call('GET', '/v1/affiliates/referrals', ['affiliate_id' => $affiliateId, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
+    }
+
+    /**
+     * Walks every page of listAffiliateReferrals, yielding one response per page. A page token passed in starts the walk there.
+     *
+     * @param string|null $affiliateId
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, ListAffiliateReferralsResponse>
+     */
+    public function listAffiliateReferralsPages(?string $affiliateId = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        do {
+            $page = $this->listAffiliateReferrals(affiliateId: $affiliateId, pageSize: $pageSize, pageToken: $pageToken, options: $options);
+            yield $page;
+            $pageToken = $page->nextPageToken;
+        } while ($pageToken !== null && $pageToken !== '');
+    }
+
+    /**
+     * Walks every page of listAffiliateReferrals and yields the items one by one.
+     *
+     * @param string|null $affiliateId
+     * @param int|null $pageSize
+     * @param string|null $pageToken
+     * @param RequestOptions|null $options
+     *
+     * @return Generator<int, AffiliateReferral>
+     */
+    public function listAffiliateReferralsIterator(?string $affiliateId = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
+    {
+        foreach ($this->listAffiliateReferralsPages(affiliateId: $affiliateId, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
+            foreach ($page->referrals ?? [] as $item) {
+                yield $item;
+            }
+        }
     }
 
     /**

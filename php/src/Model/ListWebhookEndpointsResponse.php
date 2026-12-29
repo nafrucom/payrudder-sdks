@@ -16,9 +16,11 @@ final class ListWebhookEndpointsResponse implements Model
 {
     /**
      * @param list<WebhookEndpoint>|null $endpoints
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $endpoints = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListWebhookEndpointsResponse implements Model
     {
         return new static(
             endpoints: Cast::models(WebhookEndpoint::class, $data['endpoints'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListWebhookEndpointsResponse implements Model
     {
         return Cast::compact([
             'endpoints' => Cast::wire($this->endpoints),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }
