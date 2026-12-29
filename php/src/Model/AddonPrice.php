@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
-use Payrudder\Enum\AddonPriceInterval;
+use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Internal\Cast;
 
 /**
@@ -16,12 +16,12 @@ use Payrudder\Internal\Cast;
 final class AddonPrice implements Model
 {
     /**
-     * @param AddonPriceInterval|string|null $interval
+     * @param SubscriptionInterval|string|null $interval
      * @param string|null $currency
      * @param int|null $amountMinor
      */
     public function __construct(
-        public readonly AddonPriceInterval|string|null $interval = null,
+        public readonly SubscriptionInterval|string|null $interval = null,
         public readonly ?string $currency = null,
         public readonly ?int $amountMinor = null,
     ) {}
@@ -32,7 +32,7 @@ final class AddonPrice implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            interval: Cast::enum(AddonPriceInterval::class, $data['interval'] ?? null),
+            interval: Cast::enum(SubscriptionInterval::class, $data['interval'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             amountMinor: Cast::int($data['amount_minor'] ?? null),
         );

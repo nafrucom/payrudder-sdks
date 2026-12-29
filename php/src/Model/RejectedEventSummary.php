@@ -16,8 +16,8 @@ final class RejectedEventSummary implements Model
 {
     /**
      * @param int|null $total
-     * @param list<RejectedEventSummaryByCodeItem>|null $byCode
-     * @param list<RejectedEventSummaryHourlyItem>|null $hourly
+     * @param list<RejectedEventSummaryByCode>|null $byCode
+     * @param list<RejectedEventSummaryHourly>|null $hourly
      */
     public function __construct(
         public readonly ?int $total = null,
@@ -32,8 +32,8 @@ final class RejectedEventSummary implements Model
     {
         return new static(
             total: Cast::int($data['total'] ?? null),
-            byCode: Cast::models(RejectedEventSummaryByCodeItem::class, $data['by_code'] ?? null),
-            hourly: Cast::models(RejectedEventSummaryHourlyItem::class, $data['hourly'] ?? null),
+            byCode: Cast::models(RejectedEventSummaryByCode::class, $data['by_code'] ?? null),
+            hourly: Cast::models(RejectedEventSummaryHourly::class, $data['hourly'] ?? null),
         );
     }
 

@@ -16,9 +16,11 @@ final class ListCampaignsResponse implements Model
 {
     /**
      * @param list<Campaign>|null $campaigns
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $campaigns = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListCampaignsResponse implements Model
     {
         return new static(
             campaigns: Cast::models(Campaign::class, $data['campaigns'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListCampaignsResponse implements Model
     {
         return Cast::compact([
             'campaigns' => Cast::wire($this->campaigns),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

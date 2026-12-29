@@ -8,10 +8,10 @@ namespace Payrudder\Enum;
 
 enum BillingRunStatus: string
 {
-    case RunStatusScheduled = 'RUN_STATUS_SCHEDULED';
-    case RunStatusWaitingWatermark = 'RUN_STATUS_WAITING_WATERMARK';
-    case RunStatusRating = 'RUN_STATUS_RATING';
-    case RunStatusInvoicing = 'RUN_STATUS_INVOICING';
-    case RunStatusCompleted = 'RUN_STATUS_COMPLETED';
-    case RunStatusFailed = 'RUN_STATUS_FAILED';
+    case Scheduled = 'scheduled';
+    case WaitingWatermark = 'waiting_watermark';
+    case Rating = 'rating';
+    case Invoicing = 'invoicing';
+    case Completed = 'completed';
+    case Failed = 'failed';
 }

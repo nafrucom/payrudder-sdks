@@ -73,7 +73,7 @@ use Payrudder\Model\RecordContractAcceptanceRequest;
 use Payrudder\Model\RecordContractAcceptanceResponse;
 use Payrudder\Model\RevokePortalLinksResponse;
 use Payrudder\Model\SendAccountStatementRequest;
-use Payrudder\Model\SendAccountStatementResponse;
+use Payrudder\Model\SentAccountStatement;
 use Payrudder\Model\SetCustomerMemberRequest;
 use Payrudder\Model\SetPaymentMethodRequest;
 use Payrudder\Model\UpcomingInvoice;
@@ -365,9 +365,9 @@ final class CustomersResource extends AbstractResource
      *
      * @throws PayrudderException
      */
-    public function sendAccountStatement(string $externalId, SendAccountStatementRequest|array|null $body = null, ?RequestOptions $options = null): SendAccountStatementResponse
+    public function sendAccountStatement(string $externalId, SendAccountStatementRequest|array|null $body = null, ?RequestOptions $options = null): SentAccountStatement
     {
-        return SendAccountStatementResponse::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/statement/send', [], $body === null ? null : Cast::body($body), $options));
+        return SentAccountStatement::fromArray($this->call('POST', '/v1/customers/' . rawurlencode($externalId) . '/account/statement/send', [], $body === null ? null : Cast::body($body), $options));
     }
 
     /**

@@ -137,35 +137,35 @@ final class StoreResource extends AbstractResource
      * The orders of the store (GET /v1/store/orders).
      *
      * @param string|null $status
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param string|null $customer
      * @param string|null $search
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listStoreOrders(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?string $customer = null, ?string $search = null, ?RequestOptions $options = null): StoreOrderList
+    public function listStoreOrders(?string $status = null, ?string $customer = null, ?string $search = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): StoreOrderList
     {
-        return StoreOrderList::fromArray($this->call('GET', '/v1/store/orders', ['status' => $status, 'page_size' => $pageSize, 'page_token' => $pageToken, 'customer' => $customer, 'search' => $search], null, $options));
+        return StoreOrderList::fromArray($this->call('GET', '/v1/store/orders', ['status' => $status, 'customer' => $customer, 'search' => $search, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
     }
 
     /**
      * Walks every page of listStoreOrders, yielding one response per page. A page token passed in starts the walk there.
      *
      * @param string|null $status
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param string|null $customer
      * @param string|null $search
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @return Generator<int, StoreOrderList>
      */
-    public function listStoreOrdersPages(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?string $customer = null, ?string $search = null, ?RequestOptions $options = null): Generator
+    public function listStoreOrdersPages(?string $status = null, ?string $customer = null, ?string $search = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
         do {
-            $page = $this->listStoreOrders(status: $status, pageSize: $pageSize, pageToken: $pageToken, customer: $customer, search: $search, options: $options);
+            $page = $this->listStoreOrders(status: $status, customer: $customer, search: $search, pageSize: $pageSize, pageToken: $pageToken, options: $options);
             yield $page;
             $pageToken = $page->nextPageToken;
         } while ($pageToken !== null && $pageToken !== '');
@@ -175,17 +175,17 @@ final class StoreResource extends AbstractResource
      * Walks every page of listStoreOrders and yields the items one by one.
      *
      * @param string|null $status
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param string|null $customer
      * @param string|null $search
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @return Generator<int, StoreOrder>
      */
-    public function listStoreOrdersIterator(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?string $customer = null, ?string $search = null, ?RequestOptions $options = null): Generator
+    public function listStoreOrdersIterator(?string $status = null, ?string $customer = null, ?string $search = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
-        foreach ($this->listStoreOrdersPages(status: $status, pageSize: $pageSize, pageToken: $pageToken, customer: $customer, search: $search, options: $options) as $page) {
+        foreach ($this->listStoreOrdersPages(status: $status, customer: $customer, search: $search, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
             foreach ($page->orders ?? [] as $item) {
                 yield $item;
             }
@@ -276,14 +276,14 @@ final class StoreResource extends AbstractResource
      * Accept or refuse the return a buyer asked for (POST /v1/store/orders/{id}/return/answer).
      *
      * @param string $id
-     * @param AnswerStoreReturnRequest|array<string,mixed>|null $body
+     * @param AnswerStoreReturnRequest|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function answerStoreReturn(string $id, AnswerStoreReturnRequest|array|null $body = null, ?RequestOptions $options = null): StoreOrder
+    public function answerStoreReturn(string $id, AnswerStoreReturnRequest|array $body, ?RequestOptions $options = null): StoreOrder
     {
-        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/return/answer', [], $body === null ? null : Cast::body($body), $options));
+        return StoreOrder::fromArray($this->call('POST', '/v1/store/orders/' . rawurlencode($id) . '/return/answer', [], Cast::body($body), $options));
     }
 
     /**

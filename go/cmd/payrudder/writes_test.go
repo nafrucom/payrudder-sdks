@@ -156,12 +156,12 @@ func toString(v any) string { b, _ := json.Marshal(v); return string(b) }
 
 func TestMetersCreateSpellsTheAggregationAndSendsOnlyWhatWasGiven(t *testing.T) {
 	e := newEnv(t)
-	e.gw.json("POST /v1/meters", 201, map[string]any{"code": "api_calls", "aggregation": "AGGREGATION_SUM", "value_property": "n", "unit_label": "calls", "quantity_scale": 2, "version": 1})
+	e.gw.json("POST /v1/meters", 201, map[string]any{"code": "api_calls", "aggregation": "sum", "value_property": "n", "unit_label": "calls", "quantity_scale": 2, "version": 1})
 	e.expect(0, "", "meters", "create", "--code", "api_calls", "--aggregation", "sum", "--unit", "calls", "--value-property", "n", "--scale", "2", "--category", "ai",
 		"--filter", "model=gpt-x,gpt-y", "--filter", "region=eu")
 	contains(t, "stdout", e.out.String(), "meter api_calls is at version 1", "sum", "unit calls")
 	b := e.gw.body(t, "POST", "/v1/meters")
-	if b["aggregation"] != "AGGREGATION_SUM" || b["unit_label"] != "calls" || b["value_property"] != "n" || b["quantity_scale"] != float64(2) || b["category"] != "ai" {
+	if b["aggregation"] != "sum" || b["unit_label"] != "calls" || b["value_property"] != "n" || b["quantity_scale"] != float64(2) || b["category"] != "ai" {
 		t.Errorf("body %v", b)
 	}
 	if f := toString(b["filter"]); f != `{"model":{"values":["gpt-x","gpt-y"]},"region":{"values":["eu"]}}` {
@@ -169,10 +169,10 @@ func TestMetersCreateSpellsTheAggregationAndSendsOnlyWhatWasGiven(t *testing.T) 
 	}
 
 	e = newEnv(t)
-	e.gw.json("POST /v1/meters", 201, map[string]any{"code": "seats", "aggregation": "AGGREGATION_COUNT", "unit_label": "seats", "version": 2})
-	e.expect(0, "", "meters", "create", "--code", "seats", "--aggregation", "AGGREGATION_COUNT", "--unit", "seats", "--json")
+	e.gw.json("POST /v1/meters", 201, map[string]any{"code": "seats", "aggregation": "count", "unit_label": "seats", "version": 2})
+	e.expect(0, "", "meters", "create", "--code", "seats", "--aggregation", "count", "--unit", "seats", "--json")
 	b = e.gw.body(t, "POST", "/v1/meters")
-	if b["aggregation"] != "AGGREGATION_COUNT" {
+	if b["aggregation"] != "count" {
 		t.Errorf("the full enum name was changed: %v", b)
 	}
 	for _, k := range []string{"quantity_scale", "value_property", "filter", "category"} {
@@ -197,15 +197,15 @@ func TestMetersCreateSpellsTheAggregationAndSendsOnlyWhatWasGiven(t *testing.T) 
 func TestSubscriptionsCreateSendsTheChoicesAndTheAPIsConflictExitsOne(t *testing.T) {
 	e := newEnv(t)
 	e.gw.json("POST /v1/subscriptions", 201, map[string]any{
-		"id": "sub-1", "customer_external_id": "cus_42", "plan_code": "pro", "plan_version": 3, "state": "SUBSCRIPTION_STATE_TRIALING", "interval": "SUBSCRIPTION_INTERVAL_YEAR",
+		"id": "sub-1", "customer_external_id": "cus_42", "plan_code": "pro", "plan_version": 3, "state": "trialing", "interval": "year",
 	})
 	e.expect(0, "", "subscriptions", "create", "--customer", "cus_42", "--plan", "pro", "--plan-version", "3", "--interval", "year", "--trial-days", "0", "--quantity", "5",
 		"--fee-timing", "arrears", "--currency", "EUR", "--coupon", "WELCOME", "--provider", "paddle", "--start-time", "2026-11-02T10:00:00Z")
 	contains(t, "stdout", e.out.String(), "subscribed cus_42 to pro version 3", "subscription sub-1", "trialing", "year")
 	b := e.gw.body(t, "POST", "/v1/subscriptions")
 	want := map[string]any{
-		"customer_external_id": "cus_42", "plan_code": "pro", "plan_version": float64(3), "interval": "SUBSCRIPTION_INTERVAL_YEAR", "trial_days": float64(0), "quantity": float64(5),
-		"fee_timing": "FEE_TIMING_ARREARS", "currency": "EUR", "coupon_code": "WELCOME", "provider": "paddle", "start_time": "2026-11-02T10:00:00Z",
+		"customer_external_id": "cus_42", "plan_code": "pro", "plan_version": float64(3), "interval": "year", "trial_days": float64(0), "quantity": float64(5),
+		"fee_timing": "arrears", "currency": "EUR", "coupon_code": "WELCOME", "provider": "paddle", "start_time": "2026-11-02T10:00:00Z",
 	}
 	for k, v := range want {
 		if b[k] != v {
@@ -214,7 +214,7 @@ func TestSubscriptionsCreateSendsTheChoicesAndTheAPIsConflictExitsOne(t *testing
 	}
 
 	e = newEnv(t)
-	e.gw.json("POST /v1/subscriptions", 201, map[string]any{"id": "sub-2", "customer_external_id": "c", "plan_code": "pro", "plan_version": 1, "state": "SUBSCRIPTION_STATE_ACTIVE", "interval": "SUBSCRIPTION_INTERVAL_MONTH"})
+	e.gw.json("POST /v1/subscriptions", 201, map[string]any{"id": "sub-2", "customer_external_id": "c", "plan_code": "pro", "plan_version": 1, "state": "active", "interval": "month"})
 	e.expect(0, "", "subscriptions", "create", "--customer", "c", "--plan", "pro", "--json")
 	b = e.gw.body(t, "POST", "/v1/subscriptions")
 	for _, k := range []string{"plan_version", "trial_days", "quantity", "interval", "fee_timing", "start_time"} {
@@ -235,7 +235,7 @@ func TestPlansPublishSendsTheFileAsTheVersionAndRefusesWhatItCannotRead(t *testi
 	e := newEnv(t)
 	e.gw.json("POST /v1/plans/pro/versions", 201, map[string]any{"id": "v-3", "plan_code": "pro", "version": 3, "base_fee_minor": "1900", "prices": []any{map[string]any{}, map[string]any{}}, "entitlements": []any{map[string]any{}}})
 	doc := `{"base_fee_minor": "1900", "trial_days": 14, "prices": [{"meter_code": "api_calls", "per_unit": {"unit_price": "0.002"}}, {"meter_code": "gb", "per_unit": {"unit_price": "0.1"}}],
-	  "entitlements": [{"meter_code": "api_calls", "limit": "100000"}], "fees": [{"currency": "EUR", "base_fee_minor": "1900", "interval": "SUBSCRIPTION_INTERVAL_YEAR"}]}`
+	  "entitlements": [{"meter_code": "api_calls", "limit": "100000"}], "fees": [{"currency": "EUR", "base_fee_minor": "1900", "interval": "year"}]}`
 	path := filepath.Join(t.TempDir(), "pro.json")
 	if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
 		t.Fatal(err)

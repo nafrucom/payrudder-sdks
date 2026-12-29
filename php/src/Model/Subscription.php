@@ -7,8 +7,8 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\FeeTiming;
 use Payrudder\Enum\SubscriptionAccessState;
-use Payrudder\Enum\SubscriptionFeeTiming;
 use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Enum\SubscriptionOwner;
 use Payrudder\Enum\SubscriptionState;
@@ -39,7 +39,7 @@ final class Subscription implements Model
      * @param SubscriptionOwner|string|null $owner
      * @param string|null $planCode
      * @param int|null $planVersion
-     * @param SubscriptionFeeTiming|string|null $feeTiming
+     * @param FeeTiming|string|null $feeTiming
      * @param ScheduledChange|null $scheduledChange
      * @param string|null $couponCode
      * @param int|null $quantity
@@ -71,7 +71,7 @@ final class Subscription implements Model
         public readonly SubscriptionOwner|string|null $owner = null,
         public readonly ?string $planCode = null,
         public readonly ?int $planVersion = null,
-        public readonly SubscriptionFeeTiming|string|null $feeTiming = null,
+        public readonly FeeTiming|string|null $feeTiming = null,
         public readonly ?ScheduledChange $scheduledChange = null,
         public readonly ?string $couponCode = null,
         public readonly ?int $quantity = null,
@@ -109,7 +109,7 @@ final class Subscription implements Model
             owner: Cast::enum(SubscriptionOwner::class, $data['owner'] ?? null),
             planCode: Cast::string($data['plan_code'] ?? null),
             planVersion: Cast::int($data['plan_version'] ?? null),
-            feeTiming: Cast::enum(SubscriptionFeeTiming::class, $data['fee_timing'] ?? null),
+            feeTiming: Cast::enum(FeeTiming::class, $data['fee_timing'] ?? null),
             scheduledChange: Cast::model(ScheduledChange::class, $data['scheduled_change'] ?? null),
             couponCode: Cast::string($data['coupon_code'] ?? null),
             quantity: Cast::int($data['quantity'] ?? null),

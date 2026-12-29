@@ -115,13 +115,9 @@ func (c *cli) webhooksRedeliver(ctx context.Context, args []string) error {
 // (`webhooks list`, the console) before running it again. docs-site/content/docs/(guides)/platform/idempotency.mdx says the same of every write without a key.
 var noRetry = payrudder.WithRequestMaxRetries(0)
 
-// enumName spells an API enum from what a person types: "month" is SUBSCRIPTION_INTERVAL_MONTH, and the full name is accepted as it is.
+// enumName spells an API word from what a person types; the long names of before 0.3 ("SUBSCRIPTION_INTERVAL_MONTH") still work.
 func enumName(prefix, v string) string {
-	v = strings.ToUpper(strings.TrimSpace(v))
-	if v == "" || strings.HasPrefix(v, prefix) {
-		return v
-	}
-	return prefix + v
+	return strings.ToLower(strings.TrimPrefix(strings.ToUpper(strings.TrimSpace(v)), prefix))
 }
 
 // webhooksCreate registers an endpoint (POST /v1/webhook-endpoints). The signing secret is in this answer only; it is printed once and cannot be read again.
@@ -165,10 +161,10 @@ func (c *cli) webhooksCreate(ctx context.Context, args []string) error {
 }
 
 // filters is a repeatable --filter property=value1,value2 flag: the meter counts only events whose property has one of the values.
-type filters map[string]payrudder.CreateMeterRequestFilterValue
+type filters map[string]payrudder.CreateMeterRequestFilter
 
 func (f filters) String() string {
-	return fmt.Sprint(map[string]payrudder.CreateMeterRequestFilterValue(f))
+	return fmt.Sprint(map[string]payrudder.CreateMeterRequestFilter(f))
 }
 
 func (f filters) Set(s string) error {
@@ -176,7 +172,7 @@ func (f filters) Set(s string) error {
 	if !ok || k == "" || v == "" {
 		return fmt.Errorf("a filter is property=value[,value...]")
 	}
-	f[k] = payrudder.CreateMeterRequestFilterValue{Values: strings.Split(v, ",")}
+	f[k] = payrudder.CreateMeterRequestFilter{Values: strings.Split(v, ",")}
 	return nil
 }
 
@@ -219,7 +215,7 @@ func (c *cli) metersCreate(ctx context.Context, args []string) error {
 	if *asJSON {
 		return c.printJSON(m)
 	}
-	c.println("meter %s is at version %d (%s, unit %s)", m.Code, m.Version, strings.ToLower(strings.TrimPrefix(m.Aggregation, "AGGREGATION_")), m.UnitLabel)
+	c.println("meter %s is at version %d (%s, unit %s)", m.Code, m.Version, m.Aggregation, m.UnitLabel)
 	return nil
 }
 
@@ -278,7 +274,7 @@ func (c *cli) subscriptionsCreate(ctx context.Context, args []string) error {
 		return c.printJSON(sub)
 	}
 	c.println("subscribed %s to %s version %d: subscription %s, %s, %s", sub.CustomerExternalID, sub.PlanCode, sub.PlanVersion, sub.ID,
-		strings.ToLower(strings.TrimPrefix(sub.State, "SUBSCRIPTION_STATE_")), strings.ToLower(strings.TrimPrefix(sub.Interval, "SUBSCRIPTION_INTERVAL_")))
+		sub.State, sub.Interval)
 	return nil
 }
 

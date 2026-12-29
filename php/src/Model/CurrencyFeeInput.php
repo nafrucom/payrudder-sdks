@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\RequestBody;
-use Payrudder\Enum\CurrencyFeeInputInterval;
+use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Internal\Cast;
 
 /**
@@ -18,12 +18,12 @@ final class CurrencyFeeInput implements RequestBody
     /**
      * @param string|null $currency
      * @param int|null $baseFeeMinor
-     * @param CurrencyFeeInputInterval|string|null $interval
+     * @param SubscriptionInterval|string|null $interval
      */
     public function __construct(
         public readonly ?string $currency = null,
         public readonly ?int $baseFeeMinor = null,
-        public readonly CurrencyFeeInputInterval|string|null $interval = null,
+        public readonly SubscriptionInterval|string|null $interval = null,
     ) {}
 
     /**

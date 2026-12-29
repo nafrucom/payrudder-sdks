@@ -8,12 +8,12 @@ namespace Payrudder\Enum;
 
 enum AssetStatus: string
 {
-    case AssetStatusPending = 'ASSET_STATUS_PENDING';
-    case AssetStatusUploading = 'ASSET_STATUS_UPLOADING';
-    case AssetStatusScanning = 'ASSET_STATUS_SCANNING';
-    case AssetStatusReady = 'ASSET_STATUS_READY';
-    case AssetStatusRejected = 'ASSET_STATUS_REJECTED';
-    case AssetStatusAborted = 'ASSET_STATUS_ABORTED';
-    case AssetStatusCorrupt = 'ASSET_STATUS_CORRUPT';
-    case AssetStatusDeleted = 'ASSET_STATUS_DELETED';
+    case Pending = 'pending';
+    case Uploading = 'uploading';
+    case Scanning = 'scanning';
+    case Ready = 'ready';
+    case Rejected = 'rejected';
+    case Aborted = 'aborted';
+    case Corrupt = 'corrupt';
+    case Deleted = 'deleted';
 }

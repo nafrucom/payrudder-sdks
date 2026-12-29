@@ -15,10 +15,12 @@ use Payrudder\Internal\Cast;
 final class SandboxScenariosResponse implements Model
 {
     /**
-     * @param list<SandboxScenariosScenario>|null $scenarios
+     * @param list<SandboxScenario>|null $scenarios
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $scenarios = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -27,7 +29,8 @@ final class SandboxScenariosResponse implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            scenarios: Cast::models(SandboxScenariosScenario::class, $data['scenarios'] ?? null),
+            scenarios: Cast::models(SandboxScenario::class, $data['scenarios'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class SandboxScenariosResponse implements Model
     {
         return Cast::compact([
             'scenarios' => Cast::wire($this->scenarios),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

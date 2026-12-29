@@ -16,9 +16,11 @@ final class ListDisputesResponse implements Model
 {
     /**
      * @param list<Dispute>|null $disputes
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $disputes = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListDisputesResponse implements Model
     {
         return new static(
             disputes: Cast::models(Dispute::class, $data['disputes'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListDisputesResponse implements Model
     {
         return Cast::compact([
             'disputes' => Cast::wire($this->disputes),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

@@ -8,8 +8,8 @@ namespace Payrudder\Enum;
 
 enum AssetPurpose: string
 {
-    case PurposeInvoiceLogo = 'PURPOSE_INVOICE_LOGO';
-    case PurposeInvoiceAttachment = 'PURPOSE_INVOICE_ATTACHMENT';
-    case PurposeGeneral = 'PURPOSE_GENERAL';
-    case PurposeProductImage = 'PURPOSE_PRODUCT_IMAGE';
+    case InvoiceLogo = 'invoice_logo';
+    case InvoiceAttachment = 'invoice_attachment';
+    case General = 'general';
+    case ProductImage = 'product_image';
 }

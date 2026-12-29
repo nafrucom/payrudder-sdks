@@ -7,9 +7,9 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
-use Payrudder\Enum\AddonQuoteInterval;
 use Payrudder\Enum\AddonQuoteTaxBehavior;
-use Payrudder\Enum\AddonQuoteTiming;
+use Payrudder\Enum\ChangeTiming;
+use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Internal\Cast;
 
 /**
@@ -18,27 +18,27 @@ use Payrudder\Internal\Cast;
 final class AddonQuote implements Model
 {
     /**
-     * @param AddonQuoteTiming|string|null $timing
+     * @param ChangeTiming|string|null $timing
      * @param string|null $effectiveTime
      * @param int|null $amountMinor
      * @param int|null $taxMinor
      * @param int|null $totalMinor
      * @param int|null $renewalMinor
      * @param string|null $currency
-     * @param AddonQuoteInterval|string|null $interval
+     * @param SubscriptionInterval|string|null $interval
      * @param AddonQuoteTaxBehavior|string|null $taxBehavior
      * @param string|null $taxName
      * @param int|null $taxRateBps
      */
     public function __construct(
-        public readonly AddonQuoteTiming|string|null $timing = null,
+        public readonly ChangeTiming|string|null $timing = null,
         public readonly ?string $effectiveTime = null,
         public readonly ?int $amountMinor = null,
         public readonly ?int $taxMinor = null,
         public readonly ?int $totalMinor = null,
         public readonly ?int $renewalMinor = null,
         public readonly ?string $currency = null,
-        public readonly AddonQuoteInterval|string|null $interval = null,
+        public readonly SubscriptionInterval|string|null $interval = null,
         public readonly AddonQuoteTaxBehavior|string|null $taxBehavior = null,
         public readonly ?string $taxName = null,
         public readonly ?int $taxRateBps = null,
@@ -50,14 +50,14 @@ final class AddonQuote implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            timing: Cast::enum(AddonQuoteTiming::class, $data['timing'] ?? null),
+            timing: Cast::enum(ChangeTiming::class, $data['timing'] ?? null),
             effectiveTime: Cast::string($data['effective_time'] ?? null),
             amountMinor: Cast::int($data['amount_minor'] ?? null),
             taxMinor: Cast::int($data['tax_minor'] ?? null),
             totalMinor: Cast::int($data['total_minor'] ?? null),
             renewalMinor: Cast::int($data['renewal_minor'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
-            interval: Cast::enum(AddonQuoteInterval::class, $data['interval'] ?? null),
+            interval: Cast::enum(SubscriptionInterval::class, $data['interval'] ?? null),
             taxBehavior: Cast::enum(AddonQuoteTaxBehavior::class, $data['tax_behavior'] ?? null),
             taxName: Cast::string($data['tax_name'] ?? null),
             taxRateBps: Cast::int($data['tax_rate_bps'] ?? null),

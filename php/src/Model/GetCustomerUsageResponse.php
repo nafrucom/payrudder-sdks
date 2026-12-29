@@ -18,11 +18,13 @@ final class GetCustomerUsageResponse implements Model
      * @param string|null $customerExternalId
      * @param string|null $periodId
      * @param list<GetCustomerUsageUsage>|null $usage
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?string $customerExternalId = null,
         public readonly ?string $periodId = null,
         public readonly ?array $usage = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final class GetCustomerUsageResponse implements Model
             customerExternalId: Cast::string($data['customer_external_id'] ?? null),
             periodId: Cast::string($data['period_id'] ?? null),
             usage: Cast::models(GetCustomerUsageUsage::class, $data['usage'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -46,6 +49,7 @@ final class GetCustomerUsageResponse implements Model
             'customer_external_id' => $this->customerExternalId,
             'period_id' => $this->periodId,
             'usage' => Cast::wire($this->usage),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

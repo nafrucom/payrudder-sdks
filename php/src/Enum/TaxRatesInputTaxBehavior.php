@@ -8,6 +8,7 @@ namespace Payrudder\Enum;
 
 enum TaxRatesInputTaxBehavior: string
 {
+    case V = '';
     case Inclusive = 'inclusive';
     case Exclusive = 'exclusive';
 }

@@ -12,7 +12,7 @@ use Payrudder\Enum\BankCsvColumnsDecimal;
 use Payrudder\Internal\Cast;
 
 /**
- * Which column of a bank's CSV is what, counted from 0. `date_column`, `amount_column`, `text_column`, `date_format`, `decimal` and one of `currency` and `currency_column` are needed. When the bank has a column for each direction, `amount_column` is the one of incoming money. Outgoing money is never imported.
+ * Which column of a bank's CSV is what, counted from 0. 'date_column', 'amount_column', 'text_column', 'date_format', 'decimal' and one of 'currency' and 'currency_column' are needed. When the bank has a column for each direction, 'amount_column' is the one of incoming money. Outgoing money is never imported.
  */
 final class BankCsvColumns implements Model
 {

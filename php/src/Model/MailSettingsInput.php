@@ -15,7 +15,7 @@ use Payrudder\Internal\Cast;
 final class MailSettingsInput implements RequestBody
 {
     /**
-     * @param list<MailSettingsInputCategoriesItem>|null $categories
+     * @param list<MailSettingsInputCategories>|null $categories
      */
     public function __construct(
         public readonly ?array $categories = null,

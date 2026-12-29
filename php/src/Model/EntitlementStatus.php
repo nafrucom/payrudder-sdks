@@ -108,7 +108,7 @@ final class EntitlementStatus implements Model
             'suspended' => $this->suspended,
             'payment_required' => $this->paymentRequired,
             'quota_state' => Cast::wire($this->quotaState),
-            'credits_per_unit' => $this->creditsPerUnit,
+            'credits_per_unit' => Cast::int64($this->creditsPerUnit),
         ]);
     }
 }

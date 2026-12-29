@@ -38,7 +38,7 @@ final class CacheTest extends TestCase
 
             return FakeTransport::json(200, match ($path) {
                 '/v1/customers/cus/entitlements/api' => $ent,
-                '/v1/customers/cus/entitlements' => ['items' => [$ent]],
+                '/v1/customers/cus/entitlements' => ['entitlements' => [$ent]],
                 '/v1/plans' => ['plans' => [['code' => 'pro', 'latest_version' => 2], ['code' => 'draft', 'latest_version' => 0]]],
                 '/v1/plans/pro/versions/2' => ['plan_code' => 'pro', 'version' => 2, 'prices' => []],
                 '/v1/credit-packs' => ['packs' => []],

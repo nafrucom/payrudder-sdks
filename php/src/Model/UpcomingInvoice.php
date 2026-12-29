@@ -21,7 +21,7 @@ final class UpcomingInvoice implements Model
      * @param string|null $periodStart
      * @param string|null $periodEnd
      * @param string|null $currency
-     * @param list<InvoiceLine>|null $lines
+     * @param list<UpcomingInvoiceLine>|null $lines
      * @param int|null $subtotalMinor
      * @param int|null $taxMinor
      * @param int|null $creditMinor
@@ -59,7 +59,7 @@ final class UpcomingInvoice implements Model
             periodStart: Cast::string($data['period_start'] ?? null),
             periodEnd: Cast::string($data['period_end'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
-            lines: Cast::models(InvoiceLine::class, $data['lines'] ?? null),
+            lines: Cast::models(UpcomingInvoiceLine::class, $data['lines'] ?? null),
             subtotalMinor: Cast::int($data['subtotal_minor'] ?? null),
             taxMinor: Cast::int($data['tax_minor'] ?? null),
             creditMinor: Cast::int($data['credit_minor'] ?? null),

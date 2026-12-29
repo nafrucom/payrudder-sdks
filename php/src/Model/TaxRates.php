@@ -16,7 +16,7 @@ use Payrudder\Internal\Cast;
 final class TaxRates implements Model
 {
     /**
-     * @param list<TaxRatesRatesItem>|null $rates
+     * @param list<TaxRate>|null $rates
      * @param TaxRatesTaxBehavior|string|null $taxBehavior
      */
     public function __construct(
@@ -30,7 +30,7 @@ final class TaxRates implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            rates: Cast::models(TaxRatesRatesItem::class, $data['rates'] ?? null),
+            rates: Cast::models(TaxRate::class, $data['rates'] ?? null),
             taxBehavior: Cast::enum(TaxRatesTaxBehavior::class, $data['tax_behavior'] ?? null),
         );
     }

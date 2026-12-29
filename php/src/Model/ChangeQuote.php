@@ -7,10 +7,10 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
-use Payrudder\Enum\ChangeQuoteInterval;
-use Payrudder\Enum\ChangeQuoteProration;
+use Payrudder\Enum\ChangeProration;
 use Payrudder\Enum\ChangeQuoteTaxBehavior;
-use Payrudder\Enum\ChangeQuoteTiming;
+use Payrudder\Enum\ChangeTiming;
+use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Internal\Cast;
 
 /**
@@ -19,8 +19,8 @@ use Payrudder\Internal\Cast;
 final class ChangeQuote implements Model
 {
     /**
-     * @param ChangeQuoteTiming|string|null $timing
-     * @param ChangeQuoteProration|string|null $proration
+     * @param ChangeTiming|string|null $timing
+     * @param ChangeProration|string|null $proration
      * @param string|null $effectiveTime
      * @param string|null $periodStart
      * @param string|null $periodEnd
@@ -32,7 +32,7 @@ final class ChangeQuote implements Model
      * @param int|null $nextRenewalMinor
      * @param string|null $planCode
      * @param int|null $planVersion
-     * @param ChangeQuoteInterval|string|null $interval
+     * @param SubscriptionInterval|string|null $interval
      * @param int|null $quantity
      * @param ChangeQuoteTaxBehavior|string|null $taxBehavior
      * @param string|null $taxName
@@ -41,10 +41,11 @@ final class ChangeQuote implements Model
      * @param int|null $totalMinor
      * @param list<AddonLine>|null $addons
      * @param list<SubscriptionAddon>|null $endingAddons
+     * @param bool|null $byProvider
      */
     public function __construct(
-        public readonly ChangeQuoteTiming|string|null $timing = null,
-        public readonly ChangeQuoteProration|string|null $proration = null,
+        public readonly ChangeTiming|string|null $timing = null,
+        public readonly ChangeProration|string|null $proration = null,
         public readonly ?string $effectiveTime = null,
         public readonly ?string $periodStart = null,
         public readonly ?string $periodEnd = null,
@@ -56,7 +57,7 @@ final class ChangeQuote implements Model
         public readonly ?int $nextRenewalMinor = null,
         public readonly ?string $planCode = null,
         public readonly ?int $planVersion = null,
-        public readonly ChangeQuoteInterval|string|null $interval = null,
+        public readonly SubscriptionInterval|string|null $interval = null,
         public readonly ?int $quantity = null,
         public readonly ChangeQuoteTaxBehavior|string|null $taxBehavior = null,
         public readonly ?string $taxName = null,
@@ -65,6 +66,7 @@ final class ChangeQuote implements Model
         public readonly ?int $totalMinor = null,
         public readonly ?array $addons = null,
         public readonly ?array $endingAddons = null,
+        public readonly ?bool $byProvider = null,
     ) {}
 
     /**
@@ -73,8 +75,8 @@ final class ChangeQuote implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            timing: Cast::enum(ChangeQuoteTiming::class, $data['timing'] ?? null),
-            proration: Cast::enum(ChangeQuoteProration::class, $data['proration'] ?? null),
+            timing: Cast::enum(ChangeTiming::class, $data['timing'] ?? null),
+            proration: Cast::enum(ChangeProration::class, $data['proration'] ?? null),
             effectiveTime: Cast::string($data['effective_time'] ?? null),
             periodStart: Cast::string($data['period_start'] ?? null),
             periodEnd: Cast::string($data['period_end'] ?? null),
@@ -86,7 +88,7 @@ final class ChangeQuote implements Model
             nextRenewalMinor: Cast::int($data['next_renewal_minor'] ?? null),
             planCode: Cast::string($data['plan_code'] ?? null),
             planVersion: Cast::int($data['plan_version'] ?? null),
-            interval: Cast::enum(ChangeQuoteInterval::class, $data['interval'] ?? null),
+            interval: Cast::enum(SubscriptionInterval::class, $data['interval'] ?? null),
             quantity: Cast::int($data['quantity'] ?? null),
             taxBehavior: Cast::enum(ChangeQuoteTaxBehavior::class, $data['tax_behavior'] ?? null),
             taxName: Cast::string($data['tax_name'] ?? null),
@@ -95,6 +97,7 @@ final class ChangeQuote implements Model
             totalMinor: Cast::int($data['total_minor'] ?? null),
             addons: Cast::models(AddonLine::class, $data['addons'] ?? null),
             endingAddons: Cast::models(SubscriptionAddon::class, $data['ending_addons'] ?? null),
+            byProvider: Cast::bool($data['by_provider'] ?? null),
         );
     }
 
@@ -126,6 +129,7 @@ final class ChangeQuote implements Model
             'total_minor' => Cast::int64($this->totalMinor),
             'addons' => Cast::wire($this->addons),
             'ending_addons' => Cast::wire($this->endingAddons),
+            'by_provider' => $this->byProvider,
         ]);
     }
 }

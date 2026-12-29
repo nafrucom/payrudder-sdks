@@ -8,9 +8,9 @@ namespace Payrudder\Enum;
 
 enum SubscriptionState: string
 {
-    case SubscriptionStateTrialing = 'SUBSCRIPTION_STATE_TRIALING';
-    case SubscriptionStateActive = 'SUBSCRIPTION_STATE_ACTIVE';
-    case SubscriptionStatePastDue = 'SUBSCRIPTION_STATE_PAST_DUE';
-    case SubscriptionStatePaused = 'SUBSCRIPTION_STATE_PAUSED';
-    case SubscriptionStateCancelled = 'SUBSCRIPTION_STATE_CANCELLED';
+    case Trialing = 'trialing';
+    case Active = 'active';
+    case PastDue = 'past_due';
+    case Paused = 'paused';
+    case Cancelled = 'cancelled';
 }

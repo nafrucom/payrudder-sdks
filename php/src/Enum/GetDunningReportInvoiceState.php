@@ -8,10 +8,10 @@ namespace Payrudder\Enum;
 
 enum GetDunningReportInvoiceState: string
 {
-    case PaymentDeclined = 'PAYMENT_DECLINED';
-    case PaymentUnknown = 'PAYMENT_UNKNOWN';
-    case PaymentPending = 'PAYMENT_PENDING';
-    case PaymentActionRequired = 'PAYMENT_ACTION_REQUIRED';
-    case PaymentHeld = 'PAYMENT_HELD';
-    case Uncollectible = 'UNCOLLECTIBLE';
+    case PaymentDeclined = 'payment_declined';
+    case PaymentUnknown = 'payment_unknown';
+    case PaymentPending = 'payment_pending';
+    case PaymentActionRequired = 'payment_action_required';
+    case PaymentHeld = 'payment_held';
+    case Uncollectible = 'uncollectible';
 }

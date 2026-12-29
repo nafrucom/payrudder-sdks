@@ -15,7 +15,7 @@ use Payrudder\Internal\Cast;
 final class MailSettings implements Model
 {
     /**
-     * @param list<MailSettingsCategoriesItem>|null $categories
+     * @param list<MailSettingsCategories>|null $categories
      */
     public function __construct(
         public readonly ?array $categories = null,
@@ -27,7 +27,7 @@ final class MailSettings implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            categories: Cast::models(MailSettingsCategoriesItem::class, $data['categories'] ?? null),
+            categories: Cast::models(MailSettingsCategories::class, $data['categories'] ?? null),
         );
     }
 

@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
-use Payrudder\Enum\ScheduledChangeInterval;
+use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Internal\Cast;
 
 /**
@@ -18,14 +18,14 @@ final class ScheduledChange implements Model
     /**
      * @param string|null $planCode
      * @param int|null $planVersion
-     * @param ScheduledChangeInterval|string|null $interval
+     * @param SubscriptionInterval|string|null $interval
      * @param string|null $effectiveTime
      * @param int|null $quantity
      */
     public function __construct(
         public readonly ?string $planCode = null,
         public readonly ?int $planVersion = null,
-        public readonly ScheduledChangeInterval|string|null $interval = null,
+        public readonly SubscriptionInterval|string|null $interval = null,
         public readonly ?string $effectiveTime = null,
         public readonly ?int $quantity = null,
     ) {}
@@ -38,7 +38,7 @@ final class ScheduledChange implements Model
         return new static(
             planCode: Cast::string($data['plan_code'] ?? null),
             planVersion: Cast::int($data['plan_version'] ?? null),
-            interval: Cast::enum(ScheduledChangeInterval::class, $data['interval'] ?? null),
+            interval: Cast::enum(SubscriptionInterval::class, $data['interval'] ?? null),
             effectiveTime: Cast::string($data['effective_time'] ?? null),
             quantity: Cast::int($data['quantity'] ?? null),
         );

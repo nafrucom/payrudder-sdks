@@ -22,12 +22,12 @@ use Payrudder\Model\DebtImportList;
 use Payrudder\Model\DebtImportRow;
 use Payrudder\Model\DebtImportRowList;
 use Payrudder\Model\Debtor;
-use Payrudder\Model\ImportAccountBankStatementRequest;
+use Payrudder\Model\ImportBankStatementRequest;
 use Payrudder\Model\ListBankEntriesResponse;
 use Payrudder\Model\ListDebtorsResponse;
-use Payrudder\Model\ReadAccountBankCsvRequest;
+use Payrudder\Model\ReadBankCsvRequest;
 use Payrudder\Model\RemindDebtorsRequest;
-use Payrudder\Model\RemindDebtorsResponse;
+use Payrudder\Model\RemindersQueued;
 use Payrudder\RequestOptions;
 
 /**
@@ -51,12 +51,12 @@ final class DebtsResource extends AbstractResource
     /**
      * See the columns of a bank's CSV (POST /v1/debts/bank-entries/columns).
      *
-     * @param ReadAccountBankCsvRequest|array<string,mixed> $body
+     * @param ReadBankCsvRequest|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function readAccountBankCsv(ReadAccountBankCsvRequest|array $body, ?RequestOptions $options = null): BankCsvTable
+    public function readAccountBankCsv(ReadBankCsvRequest|array $body, ?RequestOptions $options = null): BankCsvTable
     {
         return BankCsvTable::fromArray($this->call('POST', '/v1/debts/bank-entries/columns', [], Cast::body($body), $options));
     }
@@ -64,12 +64,12 @@ final class DebtsResource extends AbstractResource
     /**
      * Upload a bank statement (POST /v1/debts/bank-entries/import).
      *
-     * @param ImportAccountBankStatementRequest|array<string,mixed> $body
+     * @param ImportBankStatementRequest|array<string,mixed> $body
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function importAccountBankStatement(ImportAccountBankStatementRequest|array $body, ?RequestOptions $options = null): BankStatementImportResult
+    public function importAccountBankStatement(ImportBankStatementRequest|array $body, ?RequestOptions $options = null): BankStatementImportResult
     {
         return BankStatementImportResult::fromArray($this->call('POST', '/v1/debts/bank-entries/import', [], Cast::body($body), $options));
     }
@@ -328,9 +328,9 @@ final class DebtsResource extends AbstractResource
      *
      * @throws PayrudderException
      */
-    public function remindDebtors(RemindDebtorsRequest|array $body, ?RequestOptions $options = null): RemindDebtorsResponse
+    public function remindDebtors(RemindDebtorsRequest|array $body, ?RequestOptions $options = null): RemindersQueued
     {
-        return RemindDebtorsResponse::fromArray($this->call('POST', '/v1/debts/reminders', [], Cast::body($body), $options));
+        return RemindersQueued::fromArray($this->call('POST', '/v1/debts/reminders', [], Cast::body($body), $options));
     }
 
     /**

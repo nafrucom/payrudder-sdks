@@ -85,12 +85,12 @@ final class BankEntry implements Model
     public function toArray(): array
     {
         return Cast::compact([
-            'id' => $this->id,
+            'id' => Cast::int64($this->id),
             'direction' => Cast::wire($this->direction),
             'source' => Cast::wire($this->source),
             'entry_ref' => $this->entryRef,
             'booked_at' => $this->bookedAt,
-            'amount_minor' => $this->amountMinor,
+            'amount_minor' => Cast::int64($this->amountMinor),
             'currency' => $this->currency,
             'reference' => $this->reference,
             'counterparty' => $this->counterparty,

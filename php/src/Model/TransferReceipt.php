@@ -58,8 +58,8 @@ final class TransferReceipt implements Model
     public function toArray(): array
     {
         return Cast::compact([
-            'id' => $this->id,
-            'amount_minor' => $this->amountMinor,
+            'id' => Cast::int64($this->id),
+            'amount_minor' => Cast::int64($this->amountMinor),
             'currency' => $this->currency,
             'received_at' => $this->receivedAt,
             'bank_reference' => $this->bankReference,

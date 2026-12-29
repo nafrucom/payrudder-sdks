@@ -16,9 +16,11 @@ final class ListEntitlementOverridesResponse implements Model
 {
     /**
      * @param list<EntitlementOverride>|null $overrides
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $overrides = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListEntitlementOverridesResponse implements Model
     {
         return new static(
             overrides: Cast::models(EntitlementOverride::class, $data['overrides'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListEntitlementOverridesResponse implements Model
     {
         return Cast::compact([
             'overrides' => Cast::wire($this->overrides),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

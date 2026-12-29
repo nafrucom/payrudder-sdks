@@ -10,6 +10,7 @@ use Payrudder\Contract\Model;
 use Payrudder\Enum\CreatedPaymentLinkKind;
 use Payrudder\Enum\CreatedPaymentLinkRequiredContractsItem;
 use Payrudder\Enum\CreatedPaymentLinkStatus;
+use Payrudder\Enum\CreatedPaymentLinkTaxBehavior;
 use Payrudder\Internal\Cast;
 
 /**
@@ -43,6 +44,7 @@ final class CreatedPaymentLink implements Model
      * @param list<LinkItem>|null $items
      * @param string|null $customerEmail
      * @param string|null $orderRef
+     * @param CreatedPaymentLinkTaxBehavior|string|null $taxBehavior
      * @param LinkBuyer|null $buyer
      * @param string|null $token
      * @param string|null $url
@@ -74,6 +76,7 @@ final class CreatedPaymentLink implements Model
         public readonly ?array $items = null,
         public readonly ?string $customerEmail = null,
         public readonly ?string $orderRef = null,
+        public readonly CreatedPaymentLinkTaxBehavior|string|null $taxBehavior = null,
         public readonly ?LinkBuyer $buyer = null,
         public readonly ?string $token = null,
         public readonly ?string $url = null,
@@ -111,6 +114,7 @@ final class CreatedPaymentLink implements Model
             items: Cast::models(LinkItem::class, $data['items'] ?? null),
             customerEmail: Cast::string($data['customer_email'] ?? null),
             orderRef: Cast::string($data['order_ref'] ?? null),
+            taxBehavior: Cast::enum(CreatedPaymentLinkTaxBehavior::class, $data['tax_behavior'] ?? null),
             buyer: Cast::model(LinkBuyer::class, $data['buyer'] ?? null),
             token: Cast::string($data['token'] ?? null),
             url: Cast::string($data['url'] ?? null),
@@ -149,6 +153,7 @@ final class CreatedPaymentLink implements Model
             'items' => Cast::wire($this->items),
             'customer_email' => $this->customerEmail,
             'order_ref' => $this->orderRef,
+            'tax_behavior' => Cast::wire($this->taxBehavior),
             'buyer' => Cast::wire($this->buyer),
             'token' => $this->token,
             'url' => $this->url,

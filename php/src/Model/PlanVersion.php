@@ -33,6 +33,7 @@ final class PlanVersion implements Model
      * @param list<string>|null $previousPlanCodes
      * @param PlanVersionTaxBehavior|string|null $taxBehavior
      * @param list<CurrencyFee>|null $fees
+     * @param list<CurrencyPrices>|null $currencyPrices
      */
     public function __construct(
         public readonly ?string $id = null,
@@ -52,6 +53,7 @@ final class PlanVersion implements Model
         public readonly ?array $previousPlanCodes = null,
         public readonly PlanVersionTaxBehavior|string|null $taxBehavior = null,
         public readonly ?array $fees = null,
+        public readonly ?array $currencyPrices = null,
     ) {}
 
     /**
@@ -77,6 +79,7 @@ final class PlanVersion implements Model
             previousPlanCodes: Cast::strings($data['previous_plan_codes'] ?? null),
             taxBehavior: Cast::enum(PlanVersionTaxBehavior::class, $data['tax_behavior'] ?? null),
             fees: Cast::models(CurrencyFee::class, $data['fees'] ?? null),
+            currencyPrices: Cast::models(CurrencyPrices::class, $data['currency_prices'] ?? null),
         );
     }
 
@@ -103,6 +106,7 @@ final class PlanVersion implements Model
             'previous_plan_codes' => Cast::wire($this->previousPlanCodes),
             'tax_behavior' => Cast::wire($this->taxBehavior),
             'fees' => Cast::wire($this->fees),
+            'currency_prices' => Cast::wire($this->currencyPrices),
         ]);
     }
 }

@@ -7,8 +7,8 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\RequestBody;
-use Payrudder\Enum\CouponInputAppliesToItem;
 use Payrudder\Enum\CouponInputDuration;
+use Payrudder\Enum\CouponTarget;
 use Payrudder\Internal\Cast;
 
 /**
@@ -24,7 +24,7 @@ final class CouponInput implements RequestBody
      * @param int|null $amountMinor
      * @param string|null $currency
      * @param int|null $bonusPercentBps
-     * @param list<CouponInputAppliesToItem|string>|null $appliesTo
+     * @param list<CouponTarget|string>|null $appliesTo
      * @param CouponInputDuration|string|null $duration
      * @param int|null $durationPeriods
      * @param int|null $maxRedemptions

@@ -20,7 +20,7 @@ final class AffiliateFunnel implements Model
      * @param int|null $clicks
      * @param int|null $referrals
      * @param int|null $payingCustomers
-     * @param list<AffiliateFunnelCommissionsItem>|null $commissions
+     * @param list<AffiliateFunnelCommissions>|null $commissions
      */
     public function __construct(
         public readonly ?string $fromDate = null,
@@ -42,7 +42,7 @@ final class AffiliateFunnel implements Model
             clicks: Cast::int($data['clicks'] ?? null),
             referrals: Cast::int($data['referrals'] ?? null),
             payingCustomers: Cast::int($data['paying_customers'] ?? null),
-            commissions: Cast::models(AffiliateFunnelCommissionsItem::class, $data['commissions'] ?? null),
+            commissions: Cast::models(AffiliateFunnelCommissions::class, $data['commissions'] ?? null),
         );
     }
 

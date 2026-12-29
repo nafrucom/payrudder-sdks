@@ -38,7 +38,7 @@ final class CreateUploadSessionFile implements RequestBody
         return Cast::compact([
             'filename' => $this->filename,
             'content_type' => $this->contentType,
-            'size' => $this->size,
+            'size' => Cast::int64($this->size),
             'purpose' => Cast::wire($this->purpose),
             'sha256' => $this->sha256,
         ]);

@@ -29,33 +29,33 @@ final class OffersResource extends AbstractResource
      * The offers made to customers (GET /v1/offers).
      *
      * @param string|null $status
+     * @param string|null $customer
      * @param int|null $pageSize
      * @param string|null $pageToken
-     * @param string|null $customer
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listOffers(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?string $customer = null, ?RequestOptions $options = null): OfferList
+    public function listOffers(?string $status = null, ?string $customer = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): OfferList
     {
-        return OfferList::fromArray($this->call('GET', '/v1/offers', ['status' => $status, 'page_size' => $pageSize, 'page_token' => $pageToken, 'customer' => $customer], null, $options));
+        return OfferList::fromArray($this->call('GET', '/v1/offers', ['status' => $status, 'customer' => $customer, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
     }
 
     /**
      * Walks every page of listOffers, yielding one response per page. A page token passed in starts the walk there.
      *
      * @param string|null $status
+     * @param string|null $customer
      * @param int|null $pageSize
      * @param string|null $pageToken
-     * @param string|null $customer
      * @param RequestOptions|null $options
      *
      * @return Generator<int, OfferList>
      */
-    public function listOffersPages(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?string $customer = null, ?RequestOptions $options = null): Generator
+    public function listOffersPages(?string $status = null, ?string $customer = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
         do {
-            $page = $this->listOffers(status: $status, pageSize: $pageSize, pageToken: $pageToken, customer: $customer, options: $options);
+            $page = $this->listOffers(status: $status, customer: $customer, pageSize: $pageSize, pageToken: $pageToken, options: $options);
             yield $page;
             $pageToken = $page->nextPageToken;
         } while ($pageToken !== null && $pageToken !== '');
@@ -65,16 +65,16 @@ final class OffersResource extends AbstractResource
      * Walks every page of listOffers and yields the items one by one.
      *
      * @param string|null $status
+     * @param string|null $customer
      * @param int|null $pageSize
      * @param string|null $pageToken
-     * @param string|null $customer
      * @param RequestOptions|null $options
      *
      * @return Generator<int, Offer>
      */
-    public function listOffersIterator(?string $status = null, ?int $pageSize = null, ?string $pageToken = null, ?string $customer = null, ?RequestOptions $options = null): Generator
+    public function listOffersIterator(?string $status = null, ?string $customer = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
-        foreach ($this->listOffersPages(status: $status, pageSize: $pageSize, pageToken: $pageToken, customer: $customer, options: $options) as $page) {
+        foreach ($this->listOffersPages(status: $status, customer: $customer, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
             foreach ($page->offers ?? [] as $item) {
                 yield $item;
             }

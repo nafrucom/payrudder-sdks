@@ -8,12 +8,12 @@ namespace Payrudder\Enum;
 
 enum InvoiceLineKind: string
 {
-    case BaseFee = 'BASE_FEE';
-    case Usage = 'USAGE';
-    case LateUsage = 'LATE_USAGE';
-    case Credit = 'CREDIT';
-    case Correction = 'CORRECTION';
-    case Discount = 'DISCOUNT';
-    case Tax = 'TAX';
-    case Item = 'ITEM';
+    case BaseFee = 'base_fee';
+    case Usage = 'usage';
+    case LateUsage = 'late_usage';
+    case Credit = 'credit';
+    case Correction = 'correction';
+    case Discount = 'discount';
+    case Tax = 'tax';
+    case Item = 'item';
 }

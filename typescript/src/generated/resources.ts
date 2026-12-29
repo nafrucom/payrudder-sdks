@@ -8,7 +8,7 @@ import type {
   AccountPaymentLink,
   AccountStatement,
   AccountStatementFile,
-  AddAccountEntryRequest,
+  AddAccountEntryRequestParams,
   AddBlocklistEntryRequest,
   AddDisputeNoteRequest,
   Addon,
@@ -33,7 +33,7 @@ import type {
   BlocklistEntry,
   Campaign,
   CampaignInputParams,
-  CancelOfferRequest,
+  CancelOfferRequestParams,
   CancelStoreOrderRequest,
   CancelSubscriptionQuery,
   CancelSubscriptionResponse,
@@ -73,10 +73,9 @@ import type {
   CreatePortalLinkResponse,
   CreatePromotionCodesParams,
   CreatePromotionCodesResponse,
-  CreateStoreReturnRequest,
-  CreateSubscriptionCheckoutResponse,
+  CreateStoreReturnRequestParams,
   CreateSubscriptionRequest,
-  CreateUploadSessionRequest,
+  CreateUploadSessionRequestParams,
   CreateWebhookEndpointRequest,
   CreatedPaymentLink,
   CreditBalance,
@@ -108,7 +107,6 @@ import type {
   DebtImportList,
   DebtImportRowList,
   DecideCustomerBlockAppealRequest,
-  DeleteDebtImportResponse,
   DeletedCustomerCard,
   Dispute,
   DisputeEvent,
@@ -155,7 +153,7 @@ import type {
   GetTopCustomersResponse,
   GrantCustomerCouponRequest,
   GrantCustomerCouponResponse,
-  ImportAccountBankStatementRequest,
+  ImportBankStatementRequest,
   IngestEventsRequest,
   IngestEventsResponse,
   Invoice,
@@ -271,15 +269,15 @@ import type {
   PromotionQuoteRequestParams,
   PublishContractVersionRequest,
   PublishPlanVersionRequestParams,
-  ReadAccountBankCsvRequest,
-  ReceiveStoreReturnRequest,
-  RecordAccountPaymentRequest,
+  ReadBankCsvRequest,
+  ReceiveStoreReturnRequestParams,
+  RecordAccountPaymentRequestParams,
   RecordContractAcceptanceRequest,
   RecordContractAcceptanceResponse,
   RejectInvoiceTransferRequest,
   RejectedEventSummary,
   RemindDebtorsRequest,
-  RemindDebtorsResponse,
+  RemindersQueued,
   RenderedMail,
   RequestContractWithdrawalRefundRequestParams,
   ReverseAffiliateCommissionRequestParams,
@@ -295,7 +293,7 @@ import type {
   SchedulePriceChangeRequest,
   SchedulePriceChangeResponse,
   SendAccountStatementRequest,
-  SendAccountStatementResponse,
+  SentAccountStatement,
   SetContractSettingsRequest,
   SetContractWithdrawalStatusRequestParams,
   SetCustomerMemberRequest,
@@ -314,7 +312,7 @@ import type {
   StoreLook,
   StoreOrder,
   StoreOrderCreated,
-  StoreOrderInput,
+  StoreOrderInputParams,
   StoreOrderList,
   StoreProduct,
   StoreProductInputParams,
@@ -322,6 +320,7 @@ import type {
   StoreSettings,
   StoreSettingsParams,
   Subscription,
+  SubscriptionCheckout,
   TaxRates,
   TaxRatesInput,
   TransferReceiptResult,
@@ -384,7 +383,7 @@ export class AffiliatesResource {
    * `POST /v1/affiliates`
    */
   createAffiliate(body: CreateAffiliateRequest, options?: RequestOptions): Promise<Affiliate> {
-    return this.t.request<Affiliate>({ method: "POST", path: `/v1/affiliates`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<Affiliate>({ method: "POST", path: `/v1/affiliates`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -468,7 +467,7 @@ export class AffiliatesResource {
    * `POST /v1/affiliates/payouts`
    */
   createAffiliatePayouts(body?: CreateAffiliatePayoutsRequest, options?: RequestOptions): Promise<CreateAffiliatePayoutsResponse> {
-    return this.t.request<CreateAffiliatePayoutsResponse>({ method: "POST", path: `/v1/affiliates/payouts`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<CreateAffiliatePayoutsResponse>({ method: "POST", path: `/v1/affiliates/payouts`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -573,9 +572,7 @@ export class AnalyticsResource {
   /**
    * Usage series of one meter (estimates; invoices come from billing)
    *
-   * Near-real-time, from ClickHouse. The default series comes from an hourly rollup that may over-count by the duplicate
-   * delivery rate (`precision: estimated`); `exact=true` recomputes it from deduplicated events and covers at most one day
-   * (`precision: exact`).
+   * Near-real-time, from ClickHouse. The default series comes from an hourly rollup that may over-count by the duplicate delivery rate (`precision: estimated`); `exact=true` recomputes it from deduplicated events and covers at most one day (`precision: exact`).
    *
    * `GET /v1/analytics/usage`
    */
@@ -588,7 +585,7 @@ export class AssetsResource {
   constructor(private readonly t: Transport) {}
 
   /**
-   * List READY assets
+   * The assets that are ready
    *
    * `GET /v1/assets`
    */
@@ -614,13 +611,11 @@ export class AssetsResource {
   /**
    * Open a direct multipart upload session for up to 50 files
    *
-   * Returns, for each file, presigned S3 `UploadPart` URLs for its first (up to 100) parts. Upload the parts in parallel
-   * straight to S3 (PUT, each part `part_size` bytes except the last), keep the `ETag` of each answer, then call
-   * `complete`. The session lasts 24 hours. `Idempotency-Key` makes retries return the same session.
+   * Returns, for each file, presigned S3 `UploadPart` URLs for its first (up to 100) parts. Upload the parts in parallel straight to S3 (PUT, each part `part_size` bytes except the last), keep the `ETag` of each answer, then call `complete`. The session lasts 24 hours. `Idempotency-Key` makes retries return the same session.
    *
    * `POST /v1/assets/uploads`
    */
-  createUploadSession(body: CreateUploadSessionRequest, options?: RequestOptions): Promise<UploadSession> {
+  createUploadSession(body: CreateUploadSessionRequestParams, options?: RequestOptions): Promise<UploadSession> {
     return this.t.request<UploadSession>({ method: "POST", path: `/v1/assets/uploads`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
@@ -652,10 +647,9 @@ export class AssetsResource {
   }
 
   /**
-   * Verify the uploaded parts, assemble the object and make the asset READY
+   * Verify the uploaded parts, assemble the object and make the asset `ready`
    *
-   * Idempotent. If the parts do not match what S3 holds (a missing part or a wrong ETag), the asset comes back
-   * `REJECTED` with `reject_reason: PART_MISMATCH` and nothing is left in storage.
+   * Idempotent. If the parts do not match what S3 holds (a missing part or a wrong ETag), the asset comes back `rejected` with `reject_reason: PART_MISMATCH` and nothing is left in storage.
    *
    * `POST /v1/assets/uploads/{session}/files/{asset}/complete`
    */
@@ -682,7 +676,7 @@ export class AssetsResource {
   }
 
   /**
-   * Delete a READY asset (its bytes leave the storage quota)
+   * Delete a ready asset (its bytes leave the storage quota)
    *
    * `DELETE /v1/assets/{id}`
    */
@@ -748,7 +742,7 @@ export class BlocklistResource {
    * `POST /v1/blocklist`
    */
   addBlocklistEntry(body: AddBlocklistEntryRequest, options?: RequestOptions): Promise<BlocklistEntry> {
-    return this.t.request<BlocklistEntry>({ method: "POST", path: `/v1/blocklist`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<BlocklistEntry>({ method: "POST", path: `/v1/blocklist`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -804,8 +798,7 @@ export class ContractAcceptancesResource {
   /**
    * The page the customer accepted, as it was rendered then
    *
-   * A self-contained HTML document in `html` (no script, no external resource), written again from the stored record. Its `sha256` is the `snapshot_sha256` of the acceptance, and the page that was mailed to the customer. It holds the seller's texts and the customer's name, so show it as untrusted content, for example in a sandboxed frame.
-   * With `pdf=true` the same page is also drawn as a PDF, the customer's copy (text only, in Noto Sans, ending with the sha256 of the page it was drawn from): base64 in `pdf`. A page with a character the font cannot draw (an Arabic text, a name in Chinese) has no PDF: `pdf_unavailable` is true and the HTML page is the only copy.
+   * A self-contained HTML document in `html` (no script, no external resource), written again from the stored record. Its `sha256` is the `snapshot_sha256` of the acceptance, and the page that was mailed to the customer. It holds the seller's texts and the customer's name, so show it as untrusted content, for example in a sandboxed frame. With `pdf=true` the same page is also drawn as a PDF, the customer's copy (text only, in Noto Sans, ending with the sha256 of the page it was drawn from): base64 in `pdf`. A page with a character the font cannot draw (an Arabic text, a name in Chinese) has no PDF: `pdf_unavailable` is true and the HTML page is the only copy.
    *
    * `GET /v1/contract-acceptances/{id}/snapshot`
    */
@@ -913,7 +906,7 @@ export class ContractsResource {
    * `POST /v1/contracts/versions`
    */
   publishContractVersion(body: PublishContractVersionRequest, options?: RequestOptions): Promise<ContractVersion> {
-    return this.t.request<ContractVersion>({ method: "POST", path: `/v1/contracts/versions`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<ContractVersion>({ method: "POST", path: `/v1/contracts/versions`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -961,7 +954,7 @@ export class CouponsResource {
    * `POST /v1/coupons`
    */
   createCoupon(body: CouponInputParams, options?: RequestOptions): Promise<Coupon> {
-    return this.t.request<Coupon>({ method: "POST", path: `/v1/coupons`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<Coupon>({ method: "POST", path: `/v1/coupons`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -992,7 +985,7 @@ export class CouponsResource {
    * `POST /v1/coupons/{code}/promotion-codes`
    */
   createPromotionCodes(code: string, body: CreatePromotionCodesParams, options?: RequestOptions): Promise<CreatePromotionCodesResponse> {
-    return this.t.request<CreatePromotionCodesResponse>({ method: "POST", path: `/v1/coupons/${seg(code)}/promotion-codes`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<CreatePromotionCodesResponse>({ method: "POST", path: `/v1/coupons/${seg(code)}/promotion-codes`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 }
 
@@ -1086,7 +1079,7 @@ export class CreditPacksResource {
    * `POST /v1/credit-packs`
    */
   createCreditPack(body: CreditPackInputParams, options?: RequestOptions): Promise<CreditPack> {
-    return this.t.request<CreditPack>({ method: "POST", path: `/v1/credit-packs`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<CreditPack>({ method: "POST", path: `/v1/credit-packs`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -1180,14 +1173,7 @@ export class CustomersResource {
   /**
    * Whether the customer may use the service now, by subscription, payment and limits
    *
-   * One answer for a middleware: the customer's subscription, the meters asked for (without `meters`: every hard limit of the customer), `allowed` and the `reason` that decided. An unknown customer is
-   * 200 with `allowed` false and reason `no_customer`. `notices` lists what to show the customer, ready for a banner. Denied: `suspended` (you suspended the service), `no_subscription`, `cancelled`, `paused`,
-   * `unpaid` (an invoice became uncollectible after dunning, or a renewal invoice that nothing retries any more, because the customer pays it on its page,
-   * is still open past the tenant's `grace_period` from its issue), `awaiting_payment` (the first fee is not paid yet, outside a trial: its invoice is open,
-   * or a subscription made a moment ago is not invoiced yet), `limit_reached` (one of those meters is at a hard limit; limits count in a trial too) and
-   * `not_member` (`member` given and not a member of the customer). Allowed: `ok`, `trialing` and `past_due` (a renewal is being retried or is within the
-   * grace period; the `payment_overdue` notice's `at` says when access stops unless it is paid, for an invoice that nothing retries). Paying the invoice
-   * allows again at once. For an organisation ask with the organisation id: every member gets the same answer.
+   * One answer for a middleware: the customer's subscription, the meters asked for (without `meters`: every hard limit of the customer), `allowed` and the `reason` that decided. An unknown customer is 200 with `allowed` false and reason `no_customer`. `notices` lists what to show the customer, ready for a banner. Denied: `suspended` (you suspended the service), `no_subscription`, `cancelled`, `paused`, `unpaid` (an invoice became uncollectible after dunning, or a renewal invoice that nothing retries any more, because the customer pays it on its page, is still open past the tenant's `grace_period` from its issue), `awaiting_payment` (the first fee is not paid yet, outside a trial: its invoice is open, or a subscription made a moment ago is not invoiced yet), `limit_reached` (one of those meters is at a hard limit; limits count in a trial too) and `not_member` (`member` given and not a member of the customer). Allowed: `ok`, `trialing` and `past_due` (a renewal is being retried or is within the grace period; the `payment_overdue` notice's `at` says when access stops unless it is paid, for an invoice that nothing retries). Paying the invoice allows again at once. For an organisation ask with the organisation id: every member gets the same answer.
    *
    * `GET /v1/customers/{external_id}/access`
    */
@@ -1213,7 +1199,7 @@ export class CustomersResource {
    *
    * `POST /v1/customers/{external_id}/account/entries`
    */
-  addAccountEntry(externalId: string, body: AddAccountEntryRequest, options?: RequestOptions): Promise<AccountEntry> {
+  addAccountEntry(externalId: string, body: AddAccountEntryRequestParams, options?: RequestOptions): Promise<AccountEntry> {
     return this.t.request<AccountEntry>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/entries`, body, bodyKind: "json", response: "json" }, options);
   }
 
@@ -1236,7 +1222,7 @@ export class CustomersResource {
    * `POST /v1/customers/{external_id}/account/payment-links`
    */
   createAccountPaymentLink(externalId: string, body?: CreateAccountPaymentLinkRequest, options?: RequestOptions): Promise<AccountPaymentLink> {
-    return this.t.request<AccountPaymentLink>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/payment-links`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<AccountPaymentLink>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/payment-links`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -1246,7 +1232,7 @@ export class CustomersResource {
    *
    * `POST /v1/customers/{external_id}/account/payments`
    */
-  recordAccountPayment(externalId: string, body: RecordAccountPaymentRequest, options?: RequestOptions): Promise<AccountPayment> {
+  recordAccountPayment(externalId: string, body: RecordAccountPaymentRequestParams, options?: RequestOptions): Promise<AccountPayment> {
     return this.t.request<AccountPayment>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/payments`, body, bodyKind: "json", response: "json" }, options);
   }
 
@@ -1290,8 +1276,8 @@ export class CustomersResource {
    *
    * `POST /v1/customers/{external_id}/account/statement/send`
    */
-  sendAccountStatement(externalId: string, body?: SendAccountStatementRequest, options?: RequestOptions): Promise<SendAccountStatementResponse> {
-    return this.t.request<SendAccountStatementResponse>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/statement/send`, body, bodyKind: "json", response: "json" }, options);
+  sendAccountStatement(externalId: string, body?: SendAccountStatementRequest, options?: RequestOptions): Promise<SentAccountStatement> {
+    return this.t.request<SentAccountStatement>({ method: "POST", path: `/v1/customers/${seg(externalId)}/account/statement/send`, body, bodyKind: "json", response: "json" }, options);
   }
 
   /**
@@ -1401,7 +1387,7 @@ export class CustomersResource {
    * `POST /v1/customers/{external_id}/contract-acceptances`
    */
   recordContractAcceptance(externalId: string, body: RecordContractAcceptanceRequest, options?: RequestOptions): Promise<RecordContractAcceptanceResponse> {
-    return this.t.request<RecordContractAcceptanceResponse>({ method: "POST", path: `/v1/customers/${seg(externalId)}/contract-acceptances`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<RecordContractAcceptanceResponse>({ method: "POST", path: `/v1/customers/${seg(externalId)}/contract-acceptances`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -1423,7 +1409,7 @@ export class CustomersResource {
    * `POST /v1/customers/{external_id}/contract-withdrawals`
    */
   createContractWithdrawal(externalId: string, body?: CreateContractWithdrawalRequest, options?: RequestOptions): Promise<ContractWithdrawal> {
-    return this.t.request<ContractWithdrawal>({ method: "POST", path: `/v1/customers/${seg(externalId)}/contract-withdrawals`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<ContractWithdrawal>({ method: "POST", path: `/v1/customers/${seg(externalId)}/contract-withdrawals`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -1513,9 +1499,7 @@ export class CustomersResource {
   /**
    * Give the customer its own limit on a meter
    *
-   * Replaces the entitlement the customer's package gives on the meter, or adds one on a meter the package does not limit, for every
-   * subscription of the customer until the override is deleted. limits-svc applies it within seconds. `QUOTA_MODE_SOFT` is refused:
-   * usage over a limit is never billed.
+   * Replaces the entitlement the customer's package gives on the meter, or adds one on a meter the package does not limit, for every subscription of the customer until the override is deleted. limits-svc applies it within seconds. Usage over a limit is never billed.
    *
    * `PUT /v1/customers/{external_id}/entitlement-overrides/{meter}`
    */
@@ -1546,19 +1530,7 @@ export class CustomersResource {
   /**
    * Usage of one meter against the customer's limit
    *
-   * Answered from near-real-time counters. They are eventually consistent (typically well under 2 s behind ingest):
-   * `as_of` is the ingest time of the newest event reflected in `used`. Payrudder never blocks ingest on a limit; call
-   * this before serving your customer and decide what to do. A customer without an entitlement on the meter is
-   * `unlimited`. `period` defaults to the current period in the tenant's time zone.
-   *
-   * A limit counts over its `window`: the billing month, or an hour, a day, an ISO week, a calendar year or the customer's
-   * whole lifetime, in the tenant's time zone. `period` picks the month of a monthly limit; every other window always
-   * reports its current one (`window_id`, ending at `resets_at`, which a lifetime window does not have). `allowed` follows
-   * the limit's `mode`: a `hard` limit stops allowing at the limit, unless the meter has `credits_per_unit` and the customer has
-   * the credits for one more unit (then the usage over the limit is paid from the credits until they run out); a `notify` one
-   * keeps allowing and says `over_limit`. `quota_state` says which: `within`, `credits`, `stopped` or `over`. Usage over a limit
-   * is never billed on an invoice. Every window's counter is reconciled against the aggregator every few minutes, so an event delivered
-   * twice stops counting twice within one cycle.
+   * Answered from near-real-time counters. They are eventually consistent (typically well under 2 s behind ingest): `as_of` is the ingest time of the newest event reflected in `used`. Payrudder never blocks ingest on a limit; call this before serving your customer and decide what to do. A customer without an entitlement on the meter is `unlimited`. `period` defaults to the current period in the tenant's time zone. A limit counts over its `window`: the billing month, or an hour, a day, an ISO week, a calendar year or the customer's whole lifetime, in the tenant's time zone. `period` picks the month of a monthly limit; every other window always reports its current one (`window_id`, ending at `resets_at`, which a lifetime window does not have). `allowed` follows the limit's `mode`: a `hard` limit stops allowing at the limit, unless the meter has `credits_per_unit` and the customer has the credits for one more unit (then the usage over the limit is paid from the credits until they run out); a `notify` one keeps allowing and says `over_limit`. `quota_state` says which: `within`, `credits`, `stopped` or `over`. Usage over a limit is never billed on an invoice. Every window's counter is reconciled against the aggregator every few minutes, so an event delivered twice stops counting twice within one cycle.
    *
    * `GET /v1/customers/{external_id}/entitlements/{meter}`
    */
@@ -1638,7 +1610,7 @@ export class CustomersResource {
    * `POST /v1/customers/{external_id}/payment-method-setup`
    */
   createPaymentMethodSetup(externalId: string, body: CreatePaymentMethodSetupRequest, options?: RequestOptions): Promise<PaymentMethodSetup> {
-    return this.t.request<PaymentMethodSetup>({ method: "POST", path: `/v1/customers/${seg(externalId)}/payment-method-setup`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<PaymentMethodSetup>({ method: "POST", path: `/v1/customers/${seg(externalId)}/payment-method-setup`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -1660,7 +1632,7 @@ export class CustomersResource {
    * `POST /v1/customers/{external_id}/portal-links`
    */
   createPortalLink(externalId: string, body?: CreatePortalLinkRequest, options?: RequestOptions): Promise<CreatePortalLinkResponse> {
-    return this.t.request<CreatePortalLinkResponse>({ method: "POST", path: `/v1/customers/${seg(externalId)}/portal-links`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<CreatePortalLinkResponse>({ method: "POST", path: `/v1/customers/${seg(externalId)}/portal-links`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -1686,12 +1658,7 @@ export class CustomersResource {
   /**
    * Connect a customer and get the link to their customer page
    *
-   * The one call a sign-in needs. `external_id` is your own id of the customer: a person's user id, or for an organisation your organisation id with
-   * the signed-in user as `member`. The customer is created when it does not exist, and its name, e-mail and language are updated when they changed
-   * (unchanged values write nothing). A `member` is added or updated; the first member of an organisation becomes its billing owner and every member
-   * uses the service. The link to the customer page is made for the billing owner only (for anybody else `url` is null and `billing_owner` false); it
-   * works for `expires_in_days` (default 1). With `plan_code` and no running subscription, the page opens with that plan chosen. A new organisation
-   * without `email` takes its first member's e-mail as its billing contact. `allowed_plans` holds the customer to those plans (see Customer).
+   * The one call a sign-in needs. `external_id` is your own id of the customer: a person's user id, or for an organisation your organisation id with the signed-in user as `member`. The customer is created when it does not exist, and its name, e-mail and language are updated when they changed (unchanged values write nothing). A `member` is added or updated; the first member of an organisation becomes its billing owner and every member uses the service. The link to the customer page is made for the billing owner only (for anybody else `url` is null and `billing_owner` false); it works for `expires_in_days` (default 1). With `plan_code` and no running subscription, the page opens with that plan chosen. A new organisation without `email` takes its first member's e-mail as its billing contact. `allowed_plans` holds the customer to those plans (see Customer).
    *
    * `PUT /v1/customers/{external_id}/session`
    */
@@ -1724,11 +1691,7 @@ export class CustomersResource {
   /**
    * What the customer's next invoice would be if it were drafted now
    *
-   * An estimate of the regular invoice of the period that is still open (or, while a closed period's grace period runs, of that period): the usage and late usage so far, rated by
-   * the plan version in force, the fixed fee, tax at the tenant's rate for the customer's country and the credit balance the invoice would use. It is computed by the same code
-   * that drafts the real invoice, from the same inputs, and nothing is stored. It moves with every event until the period closes, and a change of plan, a coupon or a tax rate
-   * made later can move it too: `estimate` is always `true`, and the response has no id and no number. A fixed fee invoiced in advance is its own invoice and is not in it.
-   * A customer with nothing to bill in the period gets `has_invoice: false` and no lines.
+   * An estimate of the regular invoice of the period that is still open (or, while a closed period's grace period runs, of that period): the usage and late usage so far, rated by the plan version in force, the fixed fee, tax at the tenant's rate for the customer's country and the credit balance the invoice would use. It is computed by the same code that drafts the real invoice, from the same inputs, and nothing is stored. It moves with every event until the period closes, and a change of plan, a coupon or a tax rate made later can move it too: `estimate` is always `true`, and the response has no id and no number. A fixed fee invoiced in advance is its own invoice and is not in it. A customer with nothing to bill in the period gets `has_invoice: false` and no lines.
    *
    * `GET /v1/customers/{external_id}/upcoming-invoice`
    */
@@ -1739,9 +1702,7 @@ export class CustomersResource {
   /**
    * On-time usage of a customer in a period, per meter
    *
-   * Quantities are exact decimals with the meter's scale. Usage that arrived after the period's cutoff is not
-   * included here: it is billed on a later invoice as late usage. `period` defaults to the current period in the
-   * tenant's time zone.
+   * Quantities are exact decimals with the meter's scale. Usage that arrived after the period's cutoff is not included here: it is billed on a later invoice as late usage. `period` defaults to the current period in the tenant's time zone.
    *
    * `GET /v1/customers/{external_id}/usage`
    */
@@ -1771,7 +1732,7 @@ export class DebtsResource {
    *
    * `POST /v1/debts/bank-entries/columns`
    */
-  readAccountBankCsv(body: ReadAccountBankCsvRequest, options?: RequestOptions): Promise<BankCsvTable> {
+  readAccountBankCsv(body: ReadBankCsvRequest, options?: RequestOptions): Promise<BankCsvTable> {
     return this.t.request<BankCsvTable>({ method: "POST", path: `/v1/debts/bank-entries/columns`, body, bodyKind: "json", response: "json" }, options);
   }
 
@@ -1782,7 +1743,7 @@ export class DebtsResource {
    *
    * `POST /v1/debts/bank-entries/import`
    */
-  importAccountBankStatement(body: ImportAccountBankStatementRequest, options?: RequestOptions): Promise<BankStatementImportResult> {
+  importAccountBankStatement(body: ImportBankStatementRequest, options?: RequestOptions): Promise<BankStatementImportResult> {
     return this.t.request<BankStatementImportResult>({ method: "POST", path: `/v1/debts/bank-entries/import`, body, bodyKind: "json", response: "json" }, options);
   }
 
@@ -1838,7 +1799,7 @@ export class DebtsResource {
    * `POST /v1/debts/imports`
    */
   createDebtImport(body: CreateDebtImportRequest, options?: RequestOptions): Promise<DebtImport> {
-    return this.t.request<DebtImport>({ method: "POST", path: `/v1/debts/imports`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<DebtImport>({ method: "POST", path: `/v1/debts/imports`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -1857,8 +1818,8 @@ export class DebtsResource {
    *
    * `DELETE /v1/debts/imports/{id}`
    */
-  deleteDebtImport(id: string, options?: RequestOptions): Promise<DeleteDebtImportResponse> {
-    return this.t.request<DeleteDebtImportResponse>({ method: "DELETE", path: `/v1/debts/imports/${seg(id)}`, response: "json" }, options);
+  deleteDebtImport(id: string, options?: RequestOptions): Promise<EmptyObject> {
+    return this.t.request<EmptyObject>({ method: "DELETE", path: `/v1/debts/imports/${seg(id)}`, response: "json" }, options);
   }
 
   /**
@@ -1888,8 +1849,8 @@ export class DebtsResource {
    *
    * `POST /v1/debts/reminders`
    */
-  remindDebtors(body: RemindDebtorsRequest, options?: RequestOptions): Promise<RemindDebtorsResponse> {
-    return this.t.request<RemindDebtorsResponse>({ method: "POST", path: `/v1/debts/reminders`, body, bodyKind: "json", response: "json" }, options);
+  remindDebtors(body: RemindDebtorsRequest, options?: RequestOptions): Promise<RemindersQueued> {
+    return this.t.request<RemindersQueued>({ method: "POST", path: `/v1/debts/reminders`, body, bodyKind: "json", response: "json" }, options);
   }
 
   /**
@@ -1968,7 +1929,7 @@ export class DisputesResource {
    * `POST /v1/disputes/{id}/notes`
    */
   addDisputeNote(id: string, body: AddDisputeNoteRequest, options?: RequestOptions): Promise<DisputeEvent> {
-    return this.t.request<DisputeEvent>({ method: "POST", path: `/v1/disputes/${seg(id)}/notes`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<DisputeEvent>({ method: "POST", path: `/v1/disputes/${seg(id)}/notes`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 }
 
@@ -2101,7 +2062,7 @@ export class InvoicesResource {
    * `POST /v1/invoices/{id}/credit-notes`
    */
   createCreditNote(id: string, body: CreateCreditNoteRequestParams, options?: RequestOptions): Promise<CreditNote> {
-    return this.t.request<CreditNote>({ method: "POST", path: `/v1/invoices/${seg(id)}/credit-notes`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<CreditNote>({ method: "POST", path: `/v1/invoices/${seg(id)}/credit-notes`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -2112,7 +2073,7 @@ export class InvoicesResource {
    * `POST /v1/invoices/{id}/links`
    */
   createInvoiceLink(id: string, body?: CreateInvoiceLinkRequest, options?: RequestOptions): Promise<CreateInvoiceLinkResponse> {
-    return this.t.request<CreateInvoiceLinkResponse>({ method: "POST", path: `/v1/invoices/${seg(id)}/links`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<CreateInvoiceLinkResponse>({ method: "POST", path: `/v1/invoices/${seg(id)}/links`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -2127,7 +2088,7 @@ export class InvoicesResource {
   /**
    * What an invoice's payment is waiting for (a first charge that is held, a customer who has to confirm it)
    *
-   * Only `state` is always set. `PAYMENT_HELD`: the first charge was not sent because the payment gate said no (see `hold_reason`); `since_time` is when it began to be held and `next_check_time` when Payrudder looks again (it charges the invoice then if nothing holds it any more). `PAYMENT_ACTION_REQUIRED`: the card needs the customer to confirm the payment with their bank (3-D Secure); the customer was mailed a link to the invoice page at `since_time` (the mail log says whether it arrived), Payrudder asks the provider again at `next_check_time`, and if the customer has not confirmed by `window_ends_time` the payment counts as declined and dunning applies. Any other state answers the state alone.
+   * Only `state` is always set. `payment_held`: the first charge was not sent because the payment gate said no (see `hold_reason`); `since_time` is when it began to be held and `next_check_time` when Payrudder looks again (it charges the invoice then if nothing holds it any more). `payment_action_required`: the card needs the customer to confirm the payment with their bank (3-D Secure); the customer was mailed a link to the invoice page at `since_time` (the mail log says whether it arrived), Payrudder asks the provider again at `next_check_time`, and if the customer has not confirmed by `window_ends_time` the payment counts as declined and dunning applies. Any other state answers the state alone.
    *
    * `GET /v1/invoices/{id}/payment-wait`
    */
@@ -2147,7 +2108,7 @@ export class InvoicesResource {
   /**
    * Ask again for an invoice whose first charge is held, and charge it if nothing holds it any more
    *
-   * Payrudder asks the payment gate again, as it does every hour. When the gate lets the invoice through the charge is sent now (answer `PAYMENT_REQUESTED`); when the customer is still blocked for fraud or a chargeback, or the environment is on hold, the invoice stays held (answer `PAYMENT_HELD`, see `hold_reason` of the payment-wait read): to charge a blocked customer, lift the block first. `409 billing.invoice.not_held` when the invoice's first charge is not held. Recorded in the audit log.
+   * Payrudder asks the payment gate again, as it does every hour. When the gate lets the invoice through the charge is sent now (answer `payment_requested`); when the customer is still blocked for fraud or a chargeback, or the environment is on hold, the invoice stays held (answer `payment_held`, see `hold_reason` of the payment-wait read): to charge a blocked customer, lift the block first. `409 billing.invoice.not_held` when the invoice's first charge is not held. Recorded in the audit log.
    *
    * `POST /v1/invoices/{id}/release`
    */
@@ -2191,7 +2152,7 @@ export class InvoicesResource {
   /**
    * Void an invoice whose first charge is held
    *
-   * Nothing was charged, so nothing is refunded; the invoice becomes `void` (answer `VOIDED`) and the `invoice.voided` webhook event is sent. Only an invoice whose first charge is held can be voided here: `409 billing.invoice.not_held` for any other, a paid one included. Recorded in the audit log.
+   * Nothing was charged, so nothing is refunded; the invoice becomes `void` (answer `voided`) and the `invoice.voided` webhook event is sent. Only an invoice whose first charge is held can be voided here: `409 billing.invoice.not_held` for any other, a paid one included. Recorded in the audit log.
    *
    * `POST /v1/invoices/{id}/void`
    */
@@ -2206,9 +2167,7 @@ export class MailMessagesResource {
   /**
    * The tenant's recent mail, newest first
    *
-   * The mail the notifier sent for the tenant's customers with what became of each: `sending`, `sent`, and what the provider reported (`delivered`, `delayed`,
-   * `bounced` for good, `soft_bounced`, `complained`). Mail without a tenant (Payrudder's own) is not in it. A page at a time (`page_size` 1 to 500, default 50).
-   * On a deployment whose gateway is not connected to the notifier the answer is 200 with an empty list and `connected` false.
+   * The mail the notifier sent for the tenant's customers with what became of each: `sending`, `sent`, and what the provider reported (`delivered`, `delayed`, `bounced` for good, `soft_bounced`, `complained`). Mail without a tenant (Payrudder's own) is not in it. A page at a time (`page_size` 1 to 500, default 50). On a deployment whose gateway is not connected to the notifier the answer is 200 with an empty list and `connected` false.
    *
    * `GET /v1/mail-messages`
    */
@@ -2223,8 +2182,7 @@ export class MailPreviewsResource {
   /**
    * The notice a customer would get of a price change, without sending anything
    *
-   * Renders the price-change notice in the language given (the tenant's default when none), with the date written in the tenant's time zone and the amount, in the tenant's
-   * currency, the way that language writes money. It is the mail the notifier would send; nothing is sent or kept. Show `html` in a sandboxed frame.
+   * Renders the price-change notice in the language given (the tenant's default when none), with the date written in the tenant's time zone and the amount, in the tenant's currency, the way that language writes money. It is the mail the notifier would send; nothing is sent or kept. Show `html` in a sandboxed frame.
    *
    * `POST /v1/mail-previews/price-change`
    */
@@ -2239,8 +2197,7 @@ export class MailSettingsResource {
   /**
    * Which kinds of e-mail Payrudder sends for the tenant (all on until switched off, except customer_notices, which is off until switched on)
    *
-   * Categories: `invoice_issued`, `payment_receipts`, `payment_failed`, `usage_alerts`, `system`, `customer_notices`, and the mails of store orders: `order_received`, `order_shipped`, `order_delivered`, `order_cancelled`, `order_refunded`, `order_returns` (to the buyer; that an order was paid is a payment receipt) and `seller_orders` (to the seller, at the store's contact e-mail or else the account owner's: a new paid order, a return asked for, a payment through a link, a new subscriber or trial). `customer_notices` is the notice to a customer that the seller blocked them or lifted the block (never with the seller's reason); it is **off** until the tenant switches it on, the other categories are on. A mail of a category that is off is dropped by the notifier
-   * (counted in `notifier_mail_dropped_total`), not retried. Whether a provider sends its own receipts is a separate rule (Paddle does, so Payrudder sends none for its payments).
+   * Categories: `invoice_issued`, `payment_receipts`, `payment_failed`, `usage_alerts`, `system`, `customer_notices`, and the mails of store orders: `order_received`, `order_shipped`, `order_delivered`, `order_cancelled`, `order_refunded`, `order_returns` (to the buyer; that an order was paid is a payment receipt) and `seller_orders` (to the seller, at the store's contact e-mail or else the account owner's: a new paid order, a return asked for, a payment through a link, a new subscriber or trial). `customer_notices` is the notice to a customer that the seller blocked them or lifted the block (never with the seller's reason); it is **off** until the tenant switches it on, the other categories are on. A mail of a category that is off is dropped by the notifier (counted in `notifier_mail_dropped_total`), not retried. Whether a provider sends its own receipts is a separate rule (Paddle does, so Payrudder sends none for its payments).
    *
    * `GET /v1/mail-settings`
    */
@@ -2251,7 +2208,7 @@ export class MailSettingsResource {
   /**
    * Switch the listed categories on or off; the others keep their setting
    *
-   * An unknown category is rejected with the error key `plans.mail.unknown_category`. A category listed twice takes its last value.
+   * An unknown category is rejected. A category listed twice takes its last value.
    *
    * `PUT /v1/mail-settings`
    */
@@ -2266,9 +2223,7 @@ export class MailSuppressionsResource {
   /**
    * The addresses the tenant's mail is not sent to
    *
-   * An address lands here when its mail bounced for good, drew a complaint, or the operator put it here by hand. Mail to it is dropped as done, whatever the mail is.
-   * In address order, a page at a time (`page_size` 1 to 500, default 50; `next_page_token` is empty on the last page). On a deployment whose gateway is not connected to
-   * the notifier the answer is 200 with an empty list and `connected` false (lifting an address, which is an action, answers 503 `gateway.mail.unavailable` there).
+   * An address lands here when its mail bounced for good, drew a complaint, or the operator put it here by hand. Mail to it is dropped as done, whatever the mail is. In address order, a page at a time (`page_size` 1 to 500, default 50; `next_page_token` is empty on the last page). On a deployment whose gateway is not connected to the notifier the answer is 200 with an empty list and `connected` false (lifting an address, which is an action, answers 503 `gateway.mail.unavailable` there).
    *
    * `GET /v1/mail-suppressions`
    */
@@ -2308,7 +2263,7 @@ export class MetersResource {
    * `POST /v1/meters`
    */
   createMeter(body: CreateMeterRequestParams, options?: RequestOptions): Promise<Meter> {
-    return this.t.request<Meter>({ method: "POST", path: `/v1/meters`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<Meter>({ method: "POST", path: `/v1/meters`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -2338,12 +2293,12 @@ export class OffersResource {
   /**
    * Make an offer to a customer
    *
-   * A draft, or with `send: true` one that is sent at once: by mail when the customer has an address, and as `url` to pass on. Prices have the VAT inside. The offer is no invoice: each payment of it (all of it, or the deposit and later the rest) gets one when it is due, and their VAT adds up to that of the whole. The same `idempotency_key` (or `Idempotency-Key` header) returns the offer it made.
+   * A draft, or with `send: true` one that is sent at once: by mail when the customer has an address, and as `url` to pass on. Prices have the VAT inside. The offer is no invoice: each payment of it (all of it, or the deposit and later the rest) gets one when it is due, and their VAT adds up to that of the whole. The same `idempotency_key` (or `Idempotency-Key` header) returns the offer it made, with the status 200 and `replayed` true.
    *
    * `POST /v1/offers`
    */
   createOffer(body: OfferInputParams, options?: RequestOptions): Promise<OfferCreated> {
-    return this.t.request<OfferCreated>({ method: "POST", path: `/v1/offers`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<OfferCreated>({ method: "POST", path: `/v1/offers`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -2373,7 +2328,7 @@ export class OffersResource {
    *
    * `POST /v1/offers/{id}/cancel`
    */
-  cancelOffer(id: string, body?: CancelOfferRequest, options?: RequestOptions): Promise<Offer> {
+  cancelOffer(id: string, body?: CancelOfferRequestParams, options?: RequestOptions): Promise<Offer> {
     return this.t.request<Offer>({ method: "POST", path: `/v1/offers/${seg(id)}/cancel`, body, bodyKind: "json", response: "json" }, options);
   }
 
@@ -2396,7 +2351,7 @@ export class OffersResource {
    * `POST /v1/offers/{id}/link`
    */
   createOfferLink(id: string, options?: RequestOptions): Promise<OfferLink> {
-    return this.t.request<OfferLink>({ method: "POST", path: `/v1/offers/${seg(id)}/link`, response: "json" }, options);
+    return this.t.request<OfferLink>({ method: "POST", path: `/v1/offers/${seg(id)}/link`, response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -2516,7 +2471,7 @@ export class PlansResource {
    * `POST /v1/plans`
    */
   createPlan(body: CreatePlanRequest, options?: RequestOptions): Promise<Plan> {
-    return this.t.request<Plan>({ method: "POST", path: `/v1/plans`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<Plan>({ method: "POST", path: `/v1/plans`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -2533,16 +2488,7 @@ export class PlansResource {
   /**
    * Move every subscription on one plan version to another at its next renewal, and tell the customers
    *
-   * For each Payrudder-run subscription on `from_version` whose next renewal is at least `notice_days` away (default 30, at least 14), a change to `to_version`
-   * (default: the latest published) is scheduled for that renewal and the customer is mailed, in their language, when the new price starts and what each renewal costs.
-   * With `effective_from` the subscription moves on its first period start on or after that date instead. The customer is mailed when the run schedules it, so at
-   * least `notice_days` before; with `notice_send_days_before` the mail is held and goes out that many days before the new price (never later than the customer's notice;
-   * a mail that is due already goes at once). The notice is the longer of `notice_days` and the operator's minimum for the customer's country (not legal advice, UNVERIFIED).
-   * The others are listed in `skipped` with why: `renews_soon` (run it again later), `has_pending_change` (a change is waiting and is never replaced),
-   * `run_by_provider`, `not_changeable` (for example a fee invoiced in arrears) and `customer_blocked` (a blocked customer is not offered a new price). `dry_run` counts and changes nothing.
-   * Each scheduled change also sends the `subscription.change_scheduled` webhook event, and the run sends `price_change.scheduled` once.
-   * The run is recorded as a price change (`price_change_id`; see `GET /v1/price-changes`). Running it again for the same plan and versions continues the open one:
-   * the skipped subscriptions are tried again, and the ones it scheduled before are counted in `already_scheduled` and neither scheduled nor mailed a second time.
+   * For each Payrudder-run subscription on `from_version` whose next renewal is at least `notice_days` away (default 30, at least 14), a change to `to_version` (default: the latest published) is scheduled for that renewal and the customer is mailed, in their language, when the new price starts and what each renewal costs. With `effective_from` the subscription moves on its first period start on or after that date instead. The customer is mailed when the run schedules it, so at least `notice_days` before; with `notice_send_days_before` the mail is held and goes out that many days before the new price (never later than the customer's notice; a mail that is due already goes at once). The notice is the longer of `notice_days` and the operator's minimum for the customer's country (not legal advice, UNVERIFIED). The others are listed in `skipped` with why: `renews_soon` (run it again later), `has_pending_change` (a change is waiting and is never replaced), `run_by_provider`, `not_changeable` (for example a fee invoiced in arrears) and `customer_blocked` (a blocked customer is not offered a new price). `dry_run` counts and changes nothing. Each scheduled change also sends the `subscription.change_scheduled` webhook event, and the run sends `price_change.scheduled` once. The run is recorded as a price change (`price_change_id`; see `GET /v1/price-changes`). Running it again for the same plan and versions continues the open one: the skipped subscriptions are tried again, and the ones it scheduled before are counted in `already_scheduled` and neither scheduled nor mailed a second time.
    *
    * `POST /v1/plans/{code}/price-changes`
    */
@@ -2556,7 +2502,7 @@ export class PlansResource {
    * `POST /v1/plans/{code}/versions`
    */
   publishPlanVersion(code: string, body: PublishPlanVersionRequestParams, options?: RequestOptions): Promise<PlanVersion> {
-    return this.t.request<PlanVersion>({ method: "POST", path: `/v1/plans/${seg(code)}/versions`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<PlanVersion>({ method: "POST", path: `/v1/plans/${seg(code)}/versions`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -2586,7 +2532,7 @@ export class PriceChangesResource {
   /**
    * One price change with its subscriptions and what became of each
    *
-   * The subscriptions by customer, a page at a time (`page_size` 1 to 500, default 500; `next_page_token` is empty on the last page), optionally only those in one state. The state of a scheduled one follows its change - waiting (`scheduled`), `applied` at the renewal, or `withdrawn`.
+   * The subscriptions by customer, a page at a time (`next_page_token` is empty on the last page), optionally only those in one state. The state of a scheduled one follows its change - waiting (`scheduled`), `applied` at the renewal, or `withdrawn`.
    *
    * `GET /v1/price-changes/{id}`
    */
@@ -2608,8 +2554,7 @@ export class PriceChangesResource {
   /**
    * Cancel every change of a price change that is still waiting
    *
-   * Closes the price change and cancels the scheduled changes that have not taken effect, so those customers stay on the old price. A change that was applied stays, and
-   * the mail that was sent is not taken back (tell those customers yourself). Calling it again finishes what an interrupted call left; a new run makes a new price change.
+   * Closes the price change and cancels the scheduled changes that have not taken effect, so those customers stay on the old price. A change that was applied stays, and the mail that was sent is not taken back (tell those customers yourself). Calling it again finishes what an interrupted call left; a new run makes a new price change.
    *
    * `POST /v1/price-changes/{id}/withdraw`
    */
@@ -2663,10 +2608,7 @@ export class RejectedEventsResource {
   /**
    * Events refused by POST /v1/events, newest first
    *
-   * Every event `POST /v1/events` (or the corrections route) answered `rejected` is kept here, so a developer can see later what went wrong: the `error_code` and the API's
-   * `error_message`, the meter code and customer id as sent, the event time and the idempotency key. The properties and the quantity are never kept. The log of a tenant (an
-   * environment) holds the last 14 days and at most 10 000 rows, the oldest dropped first. A row is written just after the answer, best effort: it can be a moment late,
-   * and a rejection is missing when the database could not take the write or a burst of rejections outran the writer. Needs the `usage:read` permission.
+   * Every event `POST /v1/events` (or the corrections route) answered `rejected` is kept here, so a developer can see later what went wrong: the `error_code` and the API's `error_message`, the meter code and customer id as sent, the event time and the idempotency key. The properties and the quantity are never kept. The log of a tenant (an environment) holds the last 14 days and at most 10 000 rows, the oldest dropped first. A row is written just after the answer, best effort: it can be a moment late, and a rejection is missing when the database could not take the write or a burst of rejections outran the writer. Needs the `usage:read` permission.
    *
    * `GET /v1/rejected-events`
    */
@@ -2677,8 +2619,7 @@ export class RejectedEventsResource {
   /**
    * Rejected events of the last 24 hours, by error code and by hour
    *
-   * Counts from the same log as `listRejectedEvents`. Only the rejected side is here: the number of accepted events per hour is not kept anywhere cheap to read, so there is
-   * no accepted-versus-rejected ratio. Needs the `usage:read` permission.
+   * Counts from the same log as `listRejectedEvents`. Only the rejected side is here: the number of accepted events per hour is not kept anywhere cheap to read, so there is no accepted-versus-rejected ratio. Needs the `usage:read` permission.
    *
    * `GET /v1/rejected-events/summary`
    */
@@ -2766,9 +2707,7 @@ export class SandboxResource {
   /**
    * Sandbox only - close a period now and run the real billing flow
    *
-   * Lowers the period's cutoff to now + 5 s, then billing runs exactly as at month end: watermark (starting 30 s after
-   * the new cutoff), rating, numbering (`SBX-…`) and the invoice saga with mock payments. Poll `GET /v1/invoices`.
-   * `period` defaults to the current period. Live keys get 403.
+   * Lowers the period's cutoff to now + 5 s, then billing runs exactly as at month end: watermark (starting 30 s after the new cutoff), rating, numbering (`SBX-…`) and the invoice saga with mock payments. Poll `GET /v1/invoices`. `period` defaults to the current period. Live keys get 403.
    *
    * `POST /v1/sandbox/close-period`
    */
@@ -2915,12 +2854,12 @@ export class StoreResource {
   /**
    * Make an order for a customer
    *
-   * Priced from the catalogue with the store's shipping fee, made out and sent to the customer's address (`409 billing.store.customer_address` without one). It takes its products' stock at once and gives it back when it is not paid in time. The buyer pays at `url`. The same `idempotency_key` (or `Idempotency-Key` header) returns the order it made, with a link that works (empty once the order is cancelled); the first link goes on working.
+   * Priced from the catalogue with the store's shipping fee, made out and sent to the customer's address (`409 billing.store.customer_address` without one). It takes its products' stock at once and gives it back when it is not paid in time. The buyer pays at `url`. The same `idempotency_key` (or `Idempotency-Key` header) returns the order it made, with a link that works (empty once the order is cancelled); the first link goes on working. The answer to a repeat has the status 200 and `replayed` true.
    *
    * `POST /v1/store/orders`
    */
-  createStoreOrder(body: StoreOrderInput, options?: RequestOptions): Promise<StoreOrderCreated> {
-    return this.t.request<StoreOrderCreated>({ method: "POST", path: `/v1/store/orders`, body, bodyKind: "json", response: "json" }, options);
+  createStoreOrder(body: StoreOrderInputParams, options?: RequestOptions): Promise<StoreOrderCreated> {
+    return this.t.request<StoreOrderCreated>({ method: "POST", path: `/v1/store/orders`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -2972,7 +2911,7 @@ export class StoreResource {
    *
    * `POST /v1/store/orders/{id}/return`
    */
-  createStoreReturn(id: string, body?: CreateStoreReturnRequest, options?: RequestOptions): Promise<StoreOrder> {
+  createStoreReturn(id: string, body?: CreateStoreReturnRequestParams, options?: RequestOptions): Promise<StoreOrder> {
     return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/return`, body, bodyKind: "json", response: "json" }, options);
   }
 
@@ -2983,7 +2922,7 @@ export class StoreResource {
    *
    * `POST /v1/store/orders/{id}/return/answer`
    */
-  answerStoreReturn(id: string, body?: AnswerStoreReturnRequest, options?: RequestOptions): Promise<StoreOrder> {
+  answerStoreReturn(id: string, body: AnswerStoreReturnRequest, options?: RequestOptions): Promise<StoreOrder> {
     return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/return/answer`, body, bodyKind: "json", response: "json" }, options);
   }
 
@@ -2994,7 +2933,7 @@ export class StoreResource {
    *
    * `POST /v1/store/orders/{id}/return/receive`
    */
-  receiveStoreReturn(id: string, body?: ReceiveStoreReturnRequest, options?: RequestOptions): Promise<StoreOrder> {
+  receiveStoreReturn(id: string, body?: ReceiveStoreReturnRequestParams, options?: RequestOptions): Promise<StoreOrder> {
     return this.t.request<StoreOrder>({ method: "POST", path: `/v1/store/orders/${seg(id)}/return/receive`, body, bodyKind: "json", response: "json" }, options);
   }
 
@@ -3028,7 +2967,7 @@ export class StoreResource {
    * `POST /v1/store/products`
    */
   createStoreProduct(body: StoreProductInputParams, options?: RequestOptions): Promise<StoreProduct> {
-    return this.t.request<StoreProduct>({ method: "POST", path: `/v1/store/products`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<StoreProduct>({ method: "POST", path: `/v1/store/products`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -3072,7 +3011,7 @@ export class SubscriptionsResource {
    * `POST /v1/subscriptions`
    */
   createSubscription(body: CreateSubscriptionRequest, options?: RequestOptions): Promise<Subscription> {
-    return this.t.request<Subscription>({ method: "POST", path: `/v1/subscriptions`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<Subscription>({ method: "POST", path: `/v1/subscriptions`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -3098,12 +3037,7 @@ export class SubscriptionsResource {
   /**
    * Buy an add-on for a subscription, change how many it has, or remove it
    *
-   * `quantity` is how many the subscription is to have; 0 removes the add-on. More is invoiced for the days left of the paid period and counts, with the limits it adds, once
-   * that invoice is paid: until then it is the add-on's `waiting_quantity`, and a purchase nobody pays for within 24 hours is dropped and its invoice voided
-   * (by bank transfer: within the transfer time the customer was told). With nothing to pay it counts at once. Fewer, or none, takes effect when the period ends and moves no money. In a trial both are at once and free. `preview` only works out what it does.
-   * Sends `subscription.updated` when what the subscription has changes, so for a purchase with its payment. 409 while an earlier purchase of the add-on waits for its payment
-   * (`plans.addon.waiting`), for a subscription that takes no add-ons (`plans.addon.needs_advance`: Payrudder does not invoice it in advance), an add-on that is
-   * not sold with its plan (`plans.addon.not_offered`) or has no price in its currency and interval (`plans.addon.no_price`), and an internal plan.
+   * `quantity` is how many the subscription is to have; 0 removes the add-on. More is invoiced for the days left of the paid period and counts, with the limits it adds, once that invoice is paid: until then it is the add-on's `waiting_quantity`, and a purchase nobody pays for within 24 hours is dropped and its invoice voided (by bank transfer: within the transfer time the customer was told). With nothing to pay it counts at once. Fewer, or none, takes effect when the period ends and moves no money. In a trial both are at once and free. `preview` only works out what it does. Sends `subscription.updated` when what the subscription has changes, so for a purchase with its payment. 409 while an earlier purchase of the add-on waits for its payment (`plans.addon.waiting`), for a subscription that takes no add-ons (`plans.addon.needs_advance`: Payrudder does not invoice it in advance), an add-on that is not sold with its plan (`plans.addon.not_offered`) or has no price in its currency and interval (`plans.addon.no_price`), and an internal plan.
    *
    * `POST /v1/subscriptions/{id}/addons`
    */
@@ -3132,9 +3066,7 @@ export class SubscriptionsResource {
   /**
    * Move a subscription to another plan version and/or interval, now or at the end of the paid period
    *
-   * An upgrade or monthly-to-yearly change is immediate and prorated; a downgrade or yearly-to-monthly change waits for the end of the period the customer has paid for
-   * (a scheduled change, shown on the subscription). A change of `quantity` alone is immediate and prorated, more seats or fewer. Whatever moves money is invoiced, or becomes a credit balance when the new plan costs less than the unused old time was worth.
-   * Answers 409 `ABORTED` if the fee of the current period has not been invoiced yet; try again in a moment.
+   * An upgrade or monthly-to-yearly change is immediate and prorated; a downgrade or yearly-to-monthly change waits for the end of the period the customer has paid for (a scheduled change, shown on the subscription). A change of `quantity` alone is immediate and prorated, more seats or fewer. Whatever moves money is invoiced, or becomes a credit balance when the new plan costs less than the unused old time was worth. Answers 409 `ABORTED` if the fee of the current period has not been invoiced yet; try again in a moment.
    *
    * `POST /v1/subscriptions/{id}/change`
    */
@@ -3169,8 +3101,8 @@ export class SubscriptionsResource {
    *
    * `POST /v1/subscriptions/{id}/checkout`
    */
-  createSubscriptionCheckout(id: string, options?: RequestOptions): Promise<CreateSubscriptionCheckoutResponse> {
-    return this.t.request<CreateSubscriptionCheckoutResponse>({ method: "POST", path: `/v1/subscriptions/${seg(id)}/checkout`, response: "json" }, options);
+  createSubscriptionCheckout(id: string, options?: RequestOptions): Promise<SubscriptionCheckout> {
+    return this.t.request<SubscriptionCheckout>({ method: "POST", path: `/v1/subscriptions/${seg(id)}/checkout`, response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -3196,10 +3128,7 @@ export class SubscriptionsResource {
   /**
    * End a running trial now
    *
-   * The subscription becomes active now, as if its trial had been that long: a subscription billed in advance has its first fee due now and its billing
-   * periods start now; for one billed in arrears whose version has `prorate_after_trial`, the first period is charged from now. The plan's normal limits
-   * replace the trial limits at once. Sends `subscription.updated` and `entitlement.updated`. A subscription with no trial running is refused with
-   * `plans.subscription.not_trialing`; one a payment provider runs with `plans.subscription.run_by_provider`.
+   * The subscription becomes active now, as if its trial had been that long: a subscription billed in advance has its first fee due now and its billing periods start now; for one billed in arrears whose version has `prorate_after_trial`, the first period is charged from now. The plan's normal limits replace the trial limits at once. Sends `subscription.updated` and `entitlement.updated`. A subscription with no trial running is refused with `plans.subscription.not_trialing`; one a payment provider runs with `plans.subscription.run_by_provider`.
    *
    * `POST /v1/subscriptions/{id}/end-trial`
    */
@@ -3263,7 +3192,7 @@ export class TenantResource {
   constructor(private readonly t: Transport) {}
 
   /**
-   * Draw a READY invoice_logo asset on the tenant's invoice PDFs
+   * Draw a ready invoice_logo asset on the tenant's invoice PDFs
    *
    * `PUT /v1/tenant/invoice-logo`
    */

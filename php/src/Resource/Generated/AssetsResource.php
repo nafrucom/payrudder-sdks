@@ -29,7 +29,7 @@ final class AssetsResource extends AbstractResource
     use AssetsUploads;
 
     /**
-     * List READY assets (GET /v1/assets).
+     * The assets that are ready (GET /v1/assets).
      *
      * @param string|null $purpose
      * @param int|null $pageSize
@@ -136,7 +136,7 @@ final class AssetsResource extends AbstractResource
     }
 
     /**
-     * Verify the uploaded parts, assemble the object and make the asset READY (POST /v1/assets/uploads/{session}/files/{asset}/complete).
+     * Verify the uploaded parts, assemble the object and make the asset `ready` (POST /v1/assets/uploads/{session}/files/{asset}/complete).
      *
      * @param string $session
      * @param string $asset
@@ -180,7 +180,7 @@ final class AssetsResource extends AbstractResource
     }
 
     /**
-     * Delete a READY asset (its bytes leave the storage quota) (DELETE /v1/assets/{id}).
+     * Delete a ready asset (its bytes leave the storage quota) (DELETE /v1/assets/{id}).
      *
      * @param string $id
      * @param RequestOptions|null $options

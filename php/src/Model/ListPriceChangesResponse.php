@@ -16,9 +16,11 @@ final class ListPriceChangesResponse implements Model
 {
     /**
      * @param list<PriceChange>|null $priceChanges
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $priceChanges = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListPriceChangesResponse implements Model
     {
         return new static(
             priceChanges: Cast::models(PriceChange::class, $data['price_changes'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListPriceChangesResponse implements Model
     {
         return Cast::compact([
             'price_changes' => Cast::wire($this->priceChanges),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

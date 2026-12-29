@@ -17,7 +17,7 @@ use Payrudder\Internal\Cast;
 final class Payment implements Model
 {
     /**
-     * @param string|null $id
+     * @param int|null $id
      * @param string|null $invoiceId
      * @param string|null $provider
      * @param PaymentKind|string|null $kind
@@ -31,7 +31,7 @@ final class Payment implements Model
      * @param string|null $declineCode
      */
     public function __construct(
-        public readonly ?string $id = null,
+        public readonly ?int $id = null,
         public readonly ?string $invoiceId = null,
         public readonly ?string $provider = null,
         public readonly PaymentKind|string|null $kind = null,
@@ -51,7 +51,7 @@ final class Payment implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            id: Cast::string($data['id'] ?? null),
+            id: Cast::int($data['id'] ?? null),
             invoiceId: Cast::string($data['invoice_id'] ?? null),
             provider: Cast::string($data['provider'] ?? null),
             kind: Cast::enum(PaymentKind::class, $data['kind'] ?? null),
@@ -72,7 +72,7 @@ final class Payment implements Model
     public function toArray(): array
     {
         return Cast::compact([
-            'id' => $this->id,
+            'id' => Cast::int64($this->id),
             'invoice_id' => $this->invoiceId,
             'provider' => $this->provider,
             'kind' => Cast::wire($this->kind),

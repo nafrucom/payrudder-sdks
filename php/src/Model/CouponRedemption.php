@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
-use Payrudder\Enum\CouponRedemptionTarget;
+use Payrudder\Enum\CouponTarget;
 use Payrudder\Internal\Cast;
 
 /**
@@ -20,7 +20,7 @@ final class CouponRedemption implements Model
      * @param string|null $couponCode
      * @param string|null $promotionCode
      * @param string|null $customerExternalId
-     * @param CouponRedemptionTarget|string|null $target
+     * @param CouponTarget|string|null $target
      * @param string|null $targetId
      * @param string|null $invoiceId
      * @param int|null $discountMinor
@@ -34,7 +34,7 @@ final class CouponRedemption implements Model
         public readonly ?string $couponCode = null,
         public readonly ?string $promotionCode = null,
         public readonly ?string $customerExternalId = null,
-        public readonly CouponRedemptionTarget|string|null $target = null,
+        public readonly CouponTarget|string|null $target = null,
         public readonly ?string $targetId = null,
         public readonly ?string $invoiceId = null,
         public readonly ?int $discountMinor = null,
@@ -54,7 +54,7 @@ final class CouponRedemption implements Model
             couponCode: Cast::string($data['coupon_code'] ?? null),
             promotionCode: Cast::string($data['promotion_code'] ?? null),
             customerExternalId: Cast::string($data['customer_external_id'] ?? null),
-            target: Cast::enum(CouponRedemptionTarget::class, $data['target'] ?? null),
+            target: Cast::enum(CouponTarget::class, $data['target'] ?? null),
             targetId: Cast::string($data['target_id'] ?? null),
             invoiceId: Cast::string($data['invoice_id'] ?? null),
             discountMinor: Cast::int($data['discount_minor'] ?? null),

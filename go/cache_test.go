@@ -36,7 +36,7 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/v1/customers/cus/entitlements/api":
 		_, _ = w.Write([]byte(ent))
 	case "/v1/customers/cus/entitlements":
-		_, _ = w.Write([]byte(`{"items":[` + ent + `]}`))
+		_, _ = w.Write([]byte(`{"entitlements":[` + ent + `]}`))
 	case "/v1/plans":
 		_, _ = w.Write([]byte(`{"plans":[{"id":"p1","code":"pro","name":"Pro","latest_version":2},{"id":"p2","code":"draft","name":"Draft","latest_version":0}]}`))
 	case "/v1/plans/pro/versions/2":

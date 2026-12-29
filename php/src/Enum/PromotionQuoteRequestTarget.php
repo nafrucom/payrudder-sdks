@@ -8,6 +8,6 @@ namespace Payrudder\Enum;
 
 enum PromotionQuoteRequestTarget: string
 {
-    case CouponTargetCreditPurchase = 'COUPON_TARGET_CREDIT_PURCHASE';
-    case CouponTargetPayment = 'COUPON_TARGET_PAYMENT';
+    case CreditPurchase = 'credit_purchase';
+    case Payment = 'payment';
 }

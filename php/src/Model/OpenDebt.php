@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\OpenDebtKind;
 use Payrudder\Internal\Cast;
 
 /**
@@ -16,7 +17,7 @@ final class OpenDebt implements Model
 {
     /**
      * @param string|null $invoiceId
-     * @param string|null $kind
+     * @param OpenDebtKind|string|null $kind
      * @param string|null $number
      * @param string|null $currency
      * @param string|null $description
@@ -29,7 +30,7 @@ final class OpenDebt implements Model
      */
     public function __construct(
         public readonly ?string $invoiceId = null,
-        public readonly ?string $kind = null,
+        public readonly OpenDebtKind|string|null $kind = null,
         public readonly ?string $number = null,
         public readonly ?string $currency = null,
         public readonly ?string $description = null,
@@ -48,7 +49,7 @@ final class OpenDebt implements Model
     {
         return new static(
             invoiceId: Cast::string($data['invoice_id'] ?? null),
-            kind: Cast::string($data['kind'] ?? null),
+            kind: Cast::enum(OpenDebtKind::class, $data['kind'] ?? null),
             number: Cast::string($data['number'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             description: Cast::string($data['description'] ?? null),
@@ -68,7 +69,7 @@ final class OpenDebt implements Model
     {
         return Cast::compact([
             'invoice_id' => $this->invoiceId,
-            'kind' => $this->kind,
+            'kind' => Cast::wire($this->kind),
             'number' => $this->number,
             'currency' => $this->currency,
             'description' => $this->description,

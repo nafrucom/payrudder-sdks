@@ -16,14 +16,14 @@ use Payrudder\Internal\Cast;
 final class DisputeEvent implements Model
 {
     /**
-     * @param string|null $id
+     * @param int|null $id
      * @param DisputeEventAction|string|null $action
      * @param string|null $note
      * @param string|null $actor
      * @param string|null $createTime
      */
     public function __construct(
-        public readonly ?string $id = null,
+        public readonly ?int $id = null,
         public readonly DisputeEventAction|string|null $action = null,
         public readonly ?string $note = null,
         public readonly ?string $actor = null,
@@ -36,7 +36,7 @@ final class DisputeEvent implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            id: Cast::string($data['id'] ?? null),
+            id: Cast::int($data['id'] ?? null),
             action: Cast::enum(DisputeEventAction::class, $data['action'] ?? null),
             note: Cast::string($data['note'] ?? null),
             actor: Cast::string($data['actor'] ?? null),
@@ -50,7 +50,7 @@ final class DisputeEvent implements Model
     public function toArray(): array
     {
         return Cast::compact([
-            'id' => $this->id,
+            'id' => Cast::int64($this->id),
             'action' => Cast::wire($this->action),
             'note' => $this->note,
             'actor' => $this->actor,

@@ -10,7 +10,7 @@ use Payrudder\Contract\Model;
 use Payrudder\Internal\Cast;
 
 /**
- * On the first page: how many offers wait for what, whatever status you asked for
+ * How many offers wait for what, whatever status you asked for
  */
 final class OfferListTodo implements Model
 {

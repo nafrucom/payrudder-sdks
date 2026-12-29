@@ -10,19 +10,19 @@ use Payrudder\Contract\Model;
 use Payrudder\Internal\Cast;
 
 /**
- * Who the invoice is made out to when the link has items. 400 billing.link.buyer_required when a field below is missing or malformed
+ * LinkBuyer
  */
 final class LinkBuyer implements Model
 {
     /**
      * @param string|null $name
      * @param string|null $taxId
-     * @param AddressInput|null $billingAddress
+     * @param Address|null $billingAddress
      */
     public function __construct(
         public readonly ?string $name = null,
         public readonly ?string $taxId = null,
-        public readonly ?AddressInput $billingAddress = null,
+        public readonly ?Address $billingAddress = null,
     ) {}
 
     /**
@@ -33,7 +33,7 @@ final class LinkBuyer implements Model
         return new static(
             name: Cast::string($data['name'] ?? null),
             taxId: Cast::string($data['tax_id'] ?? null),
-            billingAddress: Cast::model(AddressInput::class, $data['billing_address'] ?? null),
+            billingAddress: Cast::model(Address::class, $data['billing_address'] ?? null),
         );
     }
 

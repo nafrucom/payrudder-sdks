@@ -16,9 +16,11 @@ final class CreatePromotionCodesResponse implements Model
 {
     /**
      * @param list<PromotionCode>|null $codes
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $codes = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class CreatePromotionCodesResponse implements Model
     {
         return new static(
             codes: Cast::models(PromotionCode::class, $data['codes'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class CreatePromotionCodesResponse implements Model
     {
         return Cast::compact([
             'codes' => Cast::wire($this->codes),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

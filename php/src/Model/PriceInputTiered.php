@@ -15,7 +15,7 @@ use Payrudder\Internal\Cast;
 final class PriceInputTiered implements RequestBody
 {
     /**
-     * @param list<PriceInputTieredTiersItem>|null $tiers
+     * @param list<PriceInputTieredTiers>|null $tiers
      */
     public function __construct(
         public readonly ?array $tiers = null,

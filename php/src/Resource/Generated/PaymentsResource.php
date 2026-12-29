@@ -21,8 +21,6 @@ final class PaymentsResource extends AbstractResource
     /**
      * The tenant's payments (charges and refunds), newest first (or searched, narrowed and sorted) (GET /v1/payments).
      *
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param int|null $limit
      * @param string|null $search
      * @param string|null $sort
@@ -31,20 +29,20 @@ final class PaymentsResource extends AbstractResource
      * @param string|null $occurredFrom
      * @param string|null $invoiceId
      * @param string|null $occurredTo
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listPayments(?int $pageSize = null, ?string $pageToken = null, ?int $limit = null, ?string $search = null, ?string $sort = null, ?string $status = null, ?string $kind = null, ?string $occurredFrom = null, ?string $invoiceId = null, ?string $occurredTo = null, ?RequestOptions $options = null): ListPaymentsResponse
+    public function listPayments(?int $limit = null, ?string $search = null, ?string $sort = null, ?string $status = null, ?string $kind = null, ?string $occurredFrom = null, ?string $invoiceId = null, ?string $occurredTo = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): ListPaymentsResponse
     {
-        return ListPaymentsResponse::fromArray($this->call('GET', '/v1/payments', ['page_size' => $pageSize, 'page_token' => $pageToken, 'limit' => $limit, 'search' => $search, 'sort' => $sort, 'status' => $status, 'kind' => $kind, 'occurred_from' => $occurredFrom, 'invoice_id' => $invoiceId, 'occurred_to' => $occurredTo], null, $options));
+        return ListPaymentsResponse::fromArray($this->call('GET', '/v1/payments', ['limit' => $limit, 'search' => $search, 'sort' => $sort, 'status' => $status, 'kind' => $kind, 'occurred_from' => $occurredFrom, 'invoice_id' => $invoiceId, 'occurred_to' => $occurredTo, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
     }
 
     /**
      * Walks every page of listPayments, yielding one response per page. A page token passed in starts the walk there.
      *
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param int|null $limit
      * @param string|null $search
      * @param string|null $sort
@@ -53,14 +51,16 @@ final class PaymentsResource extends AbstractResource
      * @param string|null $occurredFrom
      * @param string|null $invoiceId
      * @param string|null $occurredTo
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @return Generator<int, ListPaymentsResponse>
      */
-    public function listPaymentsPages(?int $pageSize = null, ?string $pageToken = null, ?int $limit = null, ?string $search = null, ?string $sort = null, ?string $status = null, ?string $kind = null, ?string $occurredFrom = null, ?string $invoiceId = null, ?string $occurredTo = null, ?RequestOptions $options = null): Generator
+    public function listPaymentsPages(?int $limit = null, ?string $search = null, ?string $sort = null, ?string $status = null, ?string $kind = null, ?string $occurredFrom = null, ?string $invoiceId = null, ?string $occurredTo = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
         do {
-            $page = $this->listPayments(pageSize: $pageSize, pageToken: $pageToken, limit: $limit, search: $search, sort: $sort, status: $status, kind: $kind, occurredFrom: $occurredFrom, invoiceId: $invoiceId, occurredTo: $occurredTo, options: $options);
+            $page = $this->listPayments(limit: $limit, search: $search, sort: $sort, status: $status, kind: $kind, occurredFrom: $occurredFrom, invoiceId: $invoiceId, occurredTo: $occurredTo, pageSize: $pageSize, pageToken: $pageToken, options: $options);
             yield $page;
             $pageToken = $page->nextPageToken;
         } while ($pageToken !== null && $pageToken !== '');
@@ -69,8 +69,6 @@ final class PaymentsResource extends AbstractResource
     /**
      * Walks every page of listPayments and yields the items one by one.
      *
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param int|null $limit
      * @param string|null $search
      * @param string|null $sort
@@ -79,13 +77,15 @@ final class PaymentsResource extends AbstractResource
      * @param string|null $occurredFrom
      * @param string|null $invoiceId
      * @param string|null $occurredTo
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @return Generator<int, Payment>
      */
-    public function listPaymentsIterator(?int $pageSize = null, ?string $pageToken = null, ?int $limit = null, ?string $search = null, ?string $sort = null, ?string $status = null, ?string $kind = null, ?string $occurredFrom = null, ?string $invoiceId = null, ?string $occurredTo = null, ?RequestOptions $options = null): Generator
+    public function listPaymentsIterator(?int $limit = null, ?string $search = null, ?string $sort = null, ?string $status = null, ?string $kind = null, ?string $occurredFrom = null, ?string $invoiceId = null, ?string $occurredTo = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
-        foreach ($this->listPaymentsPages(pageSize: $pageSize, pageToken: $pageToken, limit: $limit, search: $search, sort: $sort, status: $status, kind: $kind, occurredFrom: $occurredFrom, invoiceId: $invoiceId, occurredTo: $occurredTo, options: $options) as $page) {
+        foreach ($this->listPaymentsPages(limit: $limit, search: $search, sort: $sort, status: $status, kind: $kind, occurredFrom: $occurredFrom, invoiceId: $invoiceId, occurredTo: $occurredTo, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
             foreach ($page->payments ?? [] as $item) {
                 yield $item;
             }

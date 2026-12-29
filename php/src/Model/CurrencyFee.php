@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
-use Payrudder\Enum\CurrencyFeeInterval;
+use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Internal\Cast;
 
 /**
@@ -18,12 +18,12 @@ final class CurrencyFee implements Model
     /**
      * @param string|null $currency
      * @param int|null $baseFeeMinor
-     * @param CurrencyFeeInterval|string|null $interval
+     * @param SubscriptionInterval|string|null $interval
      */
     public function __construct(
         public readonly ?string $currency = null,
         public readonly ?int $baseFeeMinor = null,
-        public readonly CurrencyFeeInterval|string|null $interval = null,
+        public readonly SubscriptionInterval|string|null $interval = null,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ final class CurrencyFee implements Model
         return new static(
             currency: Cast::string($data['currency'] ?? null),
             baseFeeMinor: Cast::int($data['base_fee_minor'] ?? null),
-            interval: Cast::enum(CurrencyFeeInterval::class, $data['interval'] ?? null),
+            interval: Cast::enum(SubscriptionInterval::class, $data['interval'] ?? null),
         );
     }
 

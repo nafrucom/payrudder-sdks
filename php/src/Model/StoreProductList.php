@@ -16,9 +16,11 @@ final class StoreProductList implements Model
 {
     /**
      * @param list<StoreProduct>|null $products
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $products = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class StoreProductList implements Model
     {
         return new static(
             products: Cast::models(StoreProduct::class, $data['products'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class StoreProductList implements Model
     {
         return Cast::compact([
             'products' => Cast::wire($this->products),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

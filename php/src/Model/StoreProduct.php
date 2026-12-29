@@ -15,6 +15,7 @@ use Payrudder\Internal\Cast;
 final class StoreProduct implements Model
 {
     /**
+     * @param string|null $id
      * @param string|null $name
      * @param string|null $description
      * @param int|null $priceMinor
@@ -22,7 +23,6 @@ final class StoreProduct implements Model
      * @param bool|null $physical
      * @param string|null $sku
      * @param int|null $stock
-     * @param int|null $stockWas
      * @param list<string>|null $imageAssetIds
      * @param bool|null $active
      * @param int|null $position
@@ -33,12 +33,12 @@ final class StoreProduct implements Model
      * @param list<StoreVariant>|null $variants
      * @param array<string,mixed>|null $optionTranslations
      * @param array<string,string>|null $imageChoices
-     * @param string|null $id
      * @param string|null $currency
      * @param string|null $createTime
      * @param string|null $updateTime
      */
     public function __construct(
+        public readonly ?string $id = null,
         public readonly ?string $name = null,
         public readonly ?string $description = null,
         public readonly ?int $priceMinor = null,
@@ -46,7 +46,6 @@ final class StoreProduct implements Model
         public readonly ?bool $physical = null,
         public readonly ?string $sku = null,
         public readonly ?int $stock = null,
-        public readonly ?int $stockWas = null,
         public readonly ?array $imageAssetIds = null,
         public readonly ?bool $active = null,
         public readonly ?int $position = null,
@@ -57,7 +56,6 @@ final class StoreProduct implements Model
         public readonly ?array $variants = null,
         public readonly ?array $optionTranslations = null,
         public readonly ?array $imageChoices = null,
-        public readonly ?string $id = null,
         public readonly ?string $currency = null,
         public readonly ?string $createTime = null,
         public readonly ?string $updateTime = null,
@@ -69,6 +67,7 @@ final class StoreProduct implements Model
     public static function fromArray(array $data): static
     {
         return new static(
+            id: Cast::string($data['id'] ?? null),
             name: Cast::string($data['name'] ?? null),
             description: Cast::string($data['description'] ?? null),
             priceMinor: Cast::int($data['price_minor'] ?? null),
@@ -76,7 +75,6 @@ final class StoreProduct implements Model
             physical: Cast::bool($data['physical'] ?? null),
             sku: Cast::string($data['sku'] ?? null),
             stock: Cast::int($data['stock'] ?? null),
-            stockWas: Cast::int($data['stock_was'] ?? null),
             imageAssetIds: Cast::strings($data['image_asset_ids'] ?? null),
             active: Cast::bool($data['active'] ?? null),
             position: Cast::int($data['position'] ?? null),
@@ -87,7 +85,6 @@ final class StoreProduct implements Model
             variants: Cast::models(StoreVariant::class, $data['variants'] ?? null),
             optionTranslations: Cast::map($data['option_translations'] ?? null),
             imageChoices: Cast::stringMap($data['image_choices'] ?? null),
-            id: Cast::string($data['id'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             createTime: Cast::string($data['create_time'] ?? null),
             updateTime: Cast::string($data['update_time'] ?? null),
@@ -100,6 +97,7 @@ final class StoreProduct implements Model
     public function toArray(): array
     {
         return Cast::compact([
+            'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
             'price_minor' => Cast::int64($this->priceMinor),
@@ -107,7 +105,6 @@ final class StoreProduct implements Model
             'physical' => $this->physical,
             'sku' => $this->sku,
             'stock' => Cast::int64($this->stock),
-            'stock_was' => Cast::int64($this->stockWas),
             'image_asset_ids' => Cast::wire($this->imageAssetIds),
             'active' => $this->active,
             'position' => $this->position,
@@ -118,7 +115,6 @@ final class StoreProduct implements Model
             'variants' => Cast::wire($this->variants),
             'option_translations' => Cast::wireMap($this->optionTranslations),
             'image_choices' => Cast::wireMap($this->imageChoices),
-            'id' => $this->id,
             'currency' => $this->currency,
             'create_time' => $this->createTime,
             'update_time' => $this->updateTime,

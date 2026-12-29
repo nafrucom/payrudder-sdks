@@ -36,7 +36,7 @@ final class CreatePaymentLinkRequest implements RequestBody
      * @param string|null $customerEmail
      * @param string|null $orderRef
      * @param CreatePaymentLinkRequestTaxBehavior|string|null $taxBehavior
-     * @param LinkBuyer|null $buyer
+     * @param LinkBuyerInput|null $buyer
      * @param AddressInput|null $shippingAddress
      */
     public function __construct(
@@ -58,7 +58,7 @@ final class CreatePaymentLinkRequest implements RequestBody
         public readonly ?string $customerEmail = null,
         public readonly ?string $orderRef = null,
         public readonly CreatePaymentLinkRequestTaxBehavior|string|null $taxBehavior = null,
-        public readonly ?LinkBuyer $buyer = null,
+        public readonly ?LinkBuyerInput $buyer = null,
         public readonly ?AddressInput $shippingAddress = null,
     ) {}
 

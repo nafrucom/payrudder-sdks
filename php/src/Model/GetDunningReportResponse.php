@@ -17,10 +17,12 @@ final class GetDunningReportResponse implements Model
     /**
      * @param list<GetDunningReportInvoice>|null $invoices
      * @param list<GetDunningReportSummary>|null $summary
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $invoices = null,
         public readonly ?array $summary = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -31,6 +33,7 @@ final class GetDunningReportResponse implements Model
         return new static(
             invoices: Cast::models(GetDunningReportInvoice::class, $data['invoices'] ?? null),
             summary: Cast::models(GetDunningReportSummary::class, $data['summary'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -42,6 +45,7 @@ final class GetDunningReportResponse implements Model
         return Cast::compact([
             'invoices' => Cast::wire($this->invoices),
             'summary' => Cast::wire($this->summary),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

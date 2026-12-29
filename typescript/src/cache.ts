@@ -170,7 +170,7 @@ export class PayrudderCache {
   /** The customer's status on every meter they have an entitlement on. */
   entitlements(customer: string): Promise<EntitlementStatus[]> {
     return this.cached(this.customerGen(customer), (g) => `ents:${customer}:${g}`, this.entTtl, async () =>
-      (await this.client.customers.listEntitlements(customer)).items,
+      (await this.client.customers.listEntitlements(customer)).entitlements,
     );
   }
 

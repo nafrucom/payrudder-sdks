@@ -251,7 +251,7 @@ class AssetsResource:
         self._client = client
 
     def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
-        """List READY assets.
+        """The assets that are ready.
 
         ``GET /v1/assets``
         """
@@ -279,7 +279,7 @@ class AssetsResource:
 
         ``POST /v1/assets/uploads``
         """
-        return cast("m.UploadSession", self._client._request("POST", "/v1/assets/uploads", body=body, response_wire='UploadSession', options=options))
+        return cast("m.UploadSession", self._client._request("POST", "/v1/assets/uploads", body=body, body_wire='CreateUploadSessionRequest', response_wire='UploadSession', options=options))
 
     def abort_upload_session(self, session: str, *, options: RequestOptions | None = None) -> m.UploadSession:
         """Abort a session and every unfinished file in it.
@@ -303,7 +303,7 @@ class AssetsResource:
         return cast("m.UploadSession", self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadSession', options=options))
 
     def complete_upload_file(self, session: str, asset: str, body: m.CompleteUploadFileRequest, *, options: RequestOptions | None = None) -> m.Asset:
-        """Verify the uploaded parts, assemble the object and make the asset READY.
+        """Verify the uploaded parts, assemble the object and make the asset `ready`.
 
         ``POST /v1/assets/uploads/{session}/files/{asset}/complete``
         """
@@ -324,7 +324,7 @@ class AssetsResource:
         return cast("m.Asset", self._client._request("GET", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
 
     def delete_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
-        """Delete a READY asset (its bytes leave the storage quota).
+        """Delete a ready asset (its bytes leave the storage quota).
 
         ``DELETE /v1/assets/{id}``
         """
@@ -828,12 +828,12 @@ class CustomersResource:
         """
         return cast("m.AccountStatementFile", self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement/file", query={"format": format, "locale": locale, "from": from_, "to": to, "currency": currency}, options=options))
 
-    def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SendAccountStatementResponse:
+    def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SentAccountStatement:
         """Mail the customer their statement.
 
         ``POST /v1/customers/{external_id}/account/statement/send``
         """
-        return cast("m.SendAccountStatementResponse", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
+        return cast("m.SentAccountStatement", self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
 
     def set_customer_address(self, external_id: str, body: m.AddressInput, *, options: RequestOptions | None = None) -> m.Customer:
         """Replace the customer's billing address.
@@ -1159,14 +1159,14 @@ class DebtsResource:
         """
         return cast("m.ListBankEntriesResponse", self._client._request("GET", "/v1/debts/bank-entries", query={"status": status}, response_wire='ListBankEntriesResponse', options=options))
 
-    def read_account_bank_csv(self, body: m.ReadAccountBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
+    def read_account_bank_csv(self, body: m.ReadBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
         """See the columns of a bank's CSV.
 
         ``POST /v1/debts/bank-entries/columns``
         """
         return cast("m.BankCsvTable", self._client._request("POST", "/v1/debts/bank-entries/columns", body=body, options=options))
 
-    def import_account_bank_statement(self, body: m.ImportAccountBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
+    def import_account_bank_statement(self, body: m.ImportBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
         """Upload a bank statement.
 
         ``POST /v1/debts/bank-entries/import``
@@ -1235,12 +1235,12 @@ class DebtsResource:
         """
         return cast("m.DebtImport", self._client._request("GET", f"/v1/debts/imports/{_p(id)}", response_wire='DebtImport', options=options))
 
-    def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> dict[str, Any]:
+    def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
         """Drop a list that was not confirmed.
 
         ``DELETE /v1/debts/imports/{id}``
         """
-        return cast("dict[str, Any]", self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
+        return cast("m.EmptyObject", self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
 
     def confirm_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
         """Bill the rows that are ready.
@@ -1266,12 +1266,12 @@ class DebtsResource:
             if token is None:
                 return
 
-    def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindDebtorsResponse:
+    def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindersQueued:
         """Remind customers of what they owe.
 
         ``POST /v1/debts/reminders``
         """
-        return cast("m.RemindDebtorsResponse", self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindDebtorsResponse', options=options))
+        return cast("m.RemindersQueued", self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindersQueued', options=options))
 
     def get_collection_settings(self, *, options: RequestOptions | None = None) -> m.CollectionSettings:
         """How the app collects.
@@ -1320,14 +1320,14 @@ class DisputesResource:
 
         ``GET /v1/disputes/{id}/history``
         """
-        return cast("m.ListDisputeEventsResponse", self._client._request("GET", f"/v1/disputes/{_p(id)}/history", options=options))
+        return cast("m.ListDisputeEventsResponse", self._client._request("GET", f"/v1/disputes/{_p(id)}/history", response_wire='ListDisputeEventsResponse', options=options))
 
     def add_dispute_note(self, id: str, body: m.AddDisputeNoteRequest, *, options: RequestOptions | None = None) -> m.DisputeEvent:
         """Write a note on a dispute.
 
         ``POST /v1/disputes/{id}/notes``
         """
-        return cast("m.DisputeEvent", self._client._request("POST", f"/v1/disputes/{_p(id)}/notes", body=body, options=options))
+        return cast("m.DisputeEvent", self._client._request("POST", f"/v1/disputes/{_p(id)}/notes", body=body, response_wire='DisputeEvent', options=options))
 
 
 class DunningSettingsResource:
@@ -1427,18 +1427,18 @@ class InvoicesResource:
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListInvoicesResponse:
+    def list_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListInvoicesResponse:
         """List invoices (ordered by id, or searched, narrowed and sorted).
 
         ``GET /v1/invoices``
         """
-        return cast("m.ListInvoicesResponse", self._client._request("GET", "/v1/invoices", query={"customer": customer, "period": period, "status": status, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "kind": kind, "created_from": created_from, "created_to": created_to}, response_wire='ListInvoicesResponse', options=options))
+        return cast("m.ListInvoicesResponse", self._client._request("GET", "/v1/invoices", query={"customer": customer, "period": period, "status": status, "search": search, "sort": sort, "kind": kind, "created_from": created_from, "created_to": created_to, "page_size": page_size, "page_token": page_token}, response_wire='ListInvoicesResponse', options=options))
 
-    def iter_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> Iterator[m.Invoice]:
+    def iter_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Invoice]:
         """Every item of ``list_invoices``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_invoices(customer=customer, period=period, status=status, page_size=page_size, search=search, sort=sort, kind=kind, created_from=created_from, created_to=created_to, options=options, page_token=token)
+            page = self.list_invoices(customer=customer, period=period, status=status, search=search, sort=sort, kind=kind, created_from=created_from, created_to=created_to, page_size=page_size, options=options, page_token=token)
             yield from page.get("invoices", [])
             token = page.get("next_page_token") or None
             if token is None:
@@ -1646,18 +1646,18 @@ class OffersResource:
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
+    def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
         """The offers made to customers.
 
         ``GET /v1/offers``
         """
-        return cast("m.OfferList", self._client._request("GET", "/v1/offers", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='OfferList', options=options))
+        return cast("m.OfferList", self._client._request("GET", "/v1/offers", query={"status": status, "customer": customer, "page_size": page_size, "page_token": page_token}, response_wire='OfferList', options=options))
 
-    def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> Iterator[m.Offer]:
+    def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, customer: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Offer]:
         """Every item of ``list_offers``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_offers(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
+            page = self.list_offers(status=status, customer=customer, page_size=page_size, options=options, page_token=token)
             yield from page.get("offers", [])
             token = page.get("next_page_token") or None
             if token is None:
@@ -1764,18 +1764,18 @@ class PaymentsResource:
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_payments(self, *, page_size: int | None = None, page_token: str | None = None, limit: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, status: str | None = None, kind: str | None = None, occurred_from: str | datetime | None = None, invoice_id: str | None = None, occurred_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListPaymentsResponse:
+    def list_payments(self, *, limit: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, status: str | None = None, kind: str | None = None, occurred_from: str | datetime | None = None, invoice_id: str | None = None, occurred_to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListPaymentsResponse:
         """The tenant's payments (charges and refunds), newest first (or searched, narrowed and sorted).
 
         ``GET /v1/payments``
         """
-        return cast("m.ListPaymentsResponse", self._client._request("GET", "/v1/payments", query={"page_size": page_size, "page_token": page_token, "limit": limit, "search": search, "sort": sort, "status": status, "kind": kind, "occurred_from": occurred_from, "invoice_id": invoice_id, "occurred_to": occurred_to}, response_wire='ListPaymentsResponse', options=options))
+        return cast("m.ListPaymentsResponse", self._client._request("GET", "/v1/payments", query={"limit": limit, "search": search, "sort": sort, "status": status, "kind": kind, "occurred_from": occurred_from, "invoice_id": invoice_id, "occurred_to": occurred_to, "page_size": page_size, "page_token": page_token}, response_wire='ListPaymentsResponse', options=options))
 
-    def iter_payments(self, *, page_size: int | None = None, limit: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, status: str | None = None, kind: str | None = None, occurred_from: str | datetime | None = None, invoice_id: str | None = None, occurred_to: str | datetime | None = None, options: RequestOptions | None = None) -> Iterator[m.Payment]:
+    def iter_payments(self, *, limit: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, status: str | None = None, kind: str | None = None, occurred_from: str | datetime | None = None, invoice_id: str | None = None, occurred_to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Payment]:
         """Every item of ``list_payments``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_payments(page_size=page_size, limit=limit, search=search, sort=sort, status=status, kind=kind, occurred_from=occurred_from, invoice_id=invoice_id, occurred_to=occurred_to, options=options, page_token=token)
+            page = self.list_payments(limit=limit, search=search, sort=sort, status=status, kind=kind, occurred_from=occurred_from, invoice_id=invoice_id, occurred_to=occurred_to, page_size=page_size, options=options, page_token=token)
             yield from page.get("payments", [])
             token = page.get("next_page_token") or None
             if token is None:
@@ -2133,18 +2133,18 @@ class StoreResource:
         """
         return cast("m.StoreLook", self._client._request("PUT", "/v1/store/look", body=body, options=options))
 
-    def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+    def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, customer: str | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
         """The orders of the store.
 
         ``GET /v1/store/orders``
         """
-        return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer, "search": search}, response_wire='StoreOrderList', options=options))
+        return cast("m.StoreOrderList", self._client._request("GET", "/v1/store/orders", query={"status": status, "customer": customer, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='StoreOrderList', options=options))
 
-    def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
+    def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, customer: str | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.StoreOrder]:
         """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_store_orders(status=status, page_size=page_size, customer=customer, search=search, options=options, page_token=token)
+            page = self.list_store_orders(status=status, customer=customer, search=search, page_size=page_size, options=options, page_token=token)
             yield from page.get("orders", [])
             token = page.get("next_page_token") or None
             if token is None:
@@ -2155,7 +2155,7 @@ class StoreResource:
 
         ``POST /v1/store/orders``
         """
-        return cast("m.StoreOrderCreated", self._client._request("POST", "/v1/store/orders", body=body, response_wire='StoreOrderCreated', options=options))
+        return cast("m.StoreOrderCreated", self._client._request("POST", "/v1/store/orders", body=body, body_wire='StoreOrderInput', response_wire='StoreOrderCreated', options=options))
 
     def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
         """One order, with its items, buyer, delivery address, returns and history.
@@ -2192,7 +2192,7 @@ class StoreResource:
         """
         return cast("m.StoreOrder", self._client._request("POST", f"/v1/store/orders/{_p(id)}/return", body=body, body_wire='CreateStoreReturnRequest', response_wire='StoreOrder', options=options))
 
-    def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+    def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest, *, options: RequestOptions | None = None) -> m.StoreOrder:
         """Accept or refuse the return a buyer asked for.
 
         ``POST /v1/store/orders/{id}/return/answer``
@@ -2248,18 +2248,18 @@ class SubscriptionsResource:
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
+    def list_subscriptions(self, *, customer: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
         """Subscriptions, newest first (or searched, narrowed and sorted).
 
         ``GET /v1/subscriptions``
         """
-        return cast("m.ListSubscriptionsResponse", self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced}, response_wire='ListSubscriptionsResponse', options=options))
+        return cast("m.ListSubscriptionsResponse", self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced, "page_size": page_size, "page_token": page_token}, response_wire='ListSubscriptionsResponse', options=options))
 
-    def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> Iterator[m.Subscription]:
+    def iter_subscriptions(self, *, customer: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Subscription]:
         """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, options=options, page_token=token)
+            page = self.list_subscriptions(customer=customer, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, page_size=page_size, options=options, page_token=token)
             yield from page.get("subscriptions", [])
             token = page.get("next_page_token") or None
             if token is None:
@@ -2328,12 +2328,12 @@ class SubscriptionsResource:
         """
         return cast("m.ChangeQuote", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-preview", body=body, response_wire='ChangeQuote', options=options))
 
-    def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.CreateSubscriptionCheckoutResponse:
+    def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.SubscriptionCheckout:
         """The page where the customer starts a subscription a payment provider renews (Paddle).
 
         ``POST /v1/subscriptions/{id}/checkout``
         """
-        return cast("m.CreateSubscriptionCheckoutResponse", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/checkout", options=options))
+        return cast("m.SubscriptionCheckout", self._client._request("POST", f"/v1/subscriptions/{_p(id)}/checkout", options=options))
 
     def apply_coupon(self, id: str, body: m.ApplyCouponRequest, *, options: RequestOptions | None = None) -> m.Subscription:
         """Redeem a coupon on a subscription that has none.
@@ -2406,7 +2406,7 @@ class TenantResource:
         self._client = client
 
     def set_invoice_logo(self, body: m.SetInvoiceLogoRequest, *, options: RequestOptions | None = None) -> m.SetInvoiceLogoResponse:
-        """Draw a READY invoice_logo asset on the tenant's invoice PDFs.
+        """Draw a ready invoice_logo asset on the tenant's invoice PDFs.
 
         ``PUT /v1/tenant/invoice-logo``
         """
@@ -2836,7 +2836,7 @@ class AsyncAssetsResource:
         self._client = client
 
     async def list_assets(self, *, purpose: Literal["invoice_logo", "invoice_attachment", "product_image", "general"] | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListAssetsResponse:
-        """List READY assets.
+        """The assets that are ready.
 
         ``GET /v1/assets``
         """
@@ -2865,7 +2865,7 @@ class AsyncAssetsResource:
 
         ``POST /v1/assets/uploads``
         """
-        return cast("m.UploadSession", await self._client._request("POST", "/v1/assets/uploads", body=body, response_wire='UploadSession', options=options))
+        return cast("m.UploadSession", await self._client._request("POST", "/v1/assets/uploads", body=body, body_wire='CreateUploadSessionRequest', response_wire='UploadSession', options=options))
 
     async def abort_upload_session(self, session: str, *, options: RequestOptions | None = None) -> m.UploadSession:
         """Abort a session and every unfinished file in it.
@@ -2889,7 +2889,7 @@ class AsyncAssetsResource:
         return cast("m.UploadSession", await self._client._request("DELETE", f"/v1/assets/uploads/{_p(session)}/files/{_p(asset)}", response_wire='UploadSession', options=options))
 
     async def complete_upload_file(self, session: str, asset: str, body: m.CompleteUploadFileRequest, *, options: RequestOptions | None = None) -> m.Asset:
-        """Verify the uploaded parts, assemble the object and make the asset READY.
+        """Verify the uploaded parts, assemble the object and make the asset `ready`.
 
         ``POST /v1/assets/uploads/{session}/files/{asset}/complete``
         """
@@ -2910,7 +2910,7 @@ class AsyncAssetsResource:
         return cast("m.Asset", await self._client._request("GET", f"/v1/assets/{_p(id)}", response_wire='Asset', options=options))
 
     async def delete_asset(self, id: str, *, options: RequestOptions | None = None) -> m.Asset:
-        """Delete a READY asset (its bytes leave the storage quota).
+        """Delete a ready asset (its bytes leave the storage quota).
 
         ``DELETE /v1/assets/{id}``
         """
@@ -3419,12 +3419,12 @@ class AsyncCustomersResource:
         """
         return cast("m.AccountStatementFile", await self._client._request("GET", f"/v1/customers/{_p(external_id)}/account/statement/file", query={"format": format, "locale": locale, "from": from_, "to": to, "currency": currency}, options=options))
 
-    async def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SendAccountStatementResponse:
+    async def send_account_statement(self, external_id: str, body: m.SendAccountStatementRequest | None = None, *, options: RequestOptions | None = None) -> m.SentAccountStatement:
         """Mail the customer their statement.
 
         ``POST /v1/customers/{external_id}/account/statement/send``
         """
-        return cast("m.SendAccountStatementResponse", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
+        return cast("m.SentAccountStatement", await self._client._request("POST", f"/v1/customers/{_p(external_id)}/account/statement/send", body=body, options=options))
 
     async def set_customer_address(self, external_id: str, body: m.AddressInput, *, options: RequestOptions | None = None) -> m.Customer:
         """Replace the customer's billing address.
@@ -3753,14 +3753,14 @@ class AsyncDebtsResource:
         """
         return cast("m.ListBankEntriesResponse", await self._client._request("GET", "/v1/debts/bank-entries", query={"status": status}, response_wire='ListBankEntriesResponse', options=options))
 
-    async def read_account_bank_csv(self, body: m.ReadAccountBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
+    async def read_account_bank_csv(self, body: m.ReadBankCsvRequest, *, options: RequestOptions | None = None) -> m.BankCsvTable:
         """See the columns of a bank's CSV.
 
         ``POST /v1/debts/bank-entries/columns``
         """
         return cast("m.BankCsvTable", await self._client._request("POST", "/v1/debts/bank-entries/columns", body=body, options=options))
 
-    async def import_account_bank_statement(self, body: m.ImportAccountBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
+    async def import_account_bank_statement(self, body: m.ImportBankStatementRequest, *, options: RequestOptions | None = None) -> m.BankStatementImportResult:
         """Upload a bank statement.
 
         ``POST /v1/debts/bank-entries/import``
@@ -3831,12 +3831,12 @@ class AsyncDebtsResource:
         """
         return cast("m.DebtImport", await self._client._request("GET", f"/v1/debts/imports/{_p(id)}", response_wire='DebtImport', options=options))
 
-    async def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> dict[str, Any]:
+    async def delete_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.EmptyObject:
         """Drop a list that was not confirmed.
 
         ``DELETE /v1/debts/imports/{id}``
         """
-        return cast("dict[str, Any]", await self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
+        return cast("m.EmptyObject", await self._client._request("DELETE", f"/v1/debts/imports/{_p(id)}", options=options))
 
     async def confirm_debt_import(self, id: str, *, options: RequestOptions | None = None) -> m.DebtImport:
         """Bill the rows that are ready.
@@ -3863,12 +3863,12 @@ class AsyncDebtsResource:
             if token is None:
                 return
 
-    async def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindDebtorsResponse:
+    async def remind_debtors(self, body: m.RemindDebtorsRequest, *, options: RequestOptions | None = None) -> m.RemindersQueued:
         """Remind customers of what they owe.
 
         ``POST /v1/debts/reminders``
         """
-        return cast("m.RemindDebtorsResponse", await self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindDebtorsResponse', options=options))
+        return cast("m.RemindersQueued", await self._client._request("POST", "/v1/debts/reminders", body=body, response_wire='RemindersQueued', options=options))
 
     async def get_collection_settings(self, *, options: RequestOptions | None = None) -> m.CollectionSettings:
         """How the app collects.
@@ -3917,14 +3917,14 @@ class AsyncDisputesResource:
 
         ``GET /v1/disputes/{id}/history``
         """
-        return cast("m.ListDisputeEventsResponse", await self._client._request("GET", f"/v1/disputes/{_p(id)}/history", options=options))
+        return cast("m.ListDisputeEventsResponse", await self._client._request("GET", f"/v1/disputes/{_p(id)}/history", response_wire='ListDisputeEventsResponse', options=options))
 
     async def add_dispute_note(self, id: str, body: m.AddDisputeNoteRequest, *, options: RequestOptions | None = None) -> m.DisputeEvent:
         """Write a note on a dispute.
 
         ``POST /v1/disputes/{id}/notes``
         """
-        return cast("m.DisputeEvent", await self._client._request("POST", f"/v1/disputes/{_p(id)}/notes", body=body, options=options))
+        return cast("m.DisputeEvent", await self._client._request("POST", f"/v1/disputes/{_p(id)}/notes", body=body, response_wire='DisputeEvent', options=options))
 
 
 class AsyncDunningSettingsResource:
@@ -4025,18 +4025,18 @@ class AsyncInvoicesResource:
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListInvoicesResponse:
+    async def list_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListInvoicesResponse:
         """List invoices (ordered by id, or searched, narrowed and sorted).
 
         ``GET /v1/invoices``
         """
-        return cast("m.ListInvoicesResponse", await self._client._request("GET", "/v1/invoices", query={"customer": customer, "period": period, "status": status, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "kind": kind, "created_from": created_from, "created_to": created_to}, response_wire='ListInvoicesResponse', options=options))
+        return cast("m.ListInvoicesResponse", await self._client._request("GET", "/v1/invoices", query={"customer": customer, "period": period, "status": status, "search": search, "sort": sort, "kind": kind, "created_from": created_from, "created_to": created_to, "page_size": page_size, "page_token": page_token}, response_wire='ListInvoicesResponse', options=options))
 
-    async def iter_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Invoice]:
+    async def iter_invoices(self, *, customer: str | None = None, period: str | None = None, status: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, kind: str | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Invoice]:
         """Every item of ``list_invoices``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_invoices(customer=customer, period=period, status=status, page_size=page_size, search=search, sort=sort, kind=kind, created_from=created_from, created_to=created_to, options=options, page_token=token)
+            page = await self.list_invoices(customer=customer, period=period, status=status, search=search, sort=sort, kind=kind, created_from=created_from, created_to=created_to, page_size=page_size, options=options, page_token=token)
             for item in page.get("invoices", []):
                 yield item
             token = page.get("next_page_token") or None
@@ -4247,18 +4247,18 @@ class AsyncOffersResource:
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
+    async def list_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.OfferList:
         """The offers made to customers.
 
         ``GET /v1/offers``
         """
-        return cast("m.OfferList", await self._client._request("GET", "/v1/offers", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer}, response_wire='OfferList', options=options))
+        return cast("m.OfferList", await self._client._request("GET", "/v1/offers", query={"status": status, "customer": customer, "page_size": page_size, "page_token": page_token}, response_wire='OfferList', options=options))
 
-    async def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, page_size: int | None = None, customer: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Offer]:
+    async def iter_offers(self, *, status: Literal["waiting", "work", "payment", "closed", "draft", "sent", "seen", "accepted", "declined", "expired", "deposit_paid", "work_done", "paid", "cancelled"] | None = None, customer: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Offer]:
         """Every item of ``list_offers``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_offers(status=status, page_size=page_size, customer=customer, options=options, page_token=token)
+            page = await self.list_offers(status=status, customer=customer, page_size=page_size, options=options, page_token=token)
             for item in page.get("offers", []):
                 yield item
             token = page.get("next_page_token") or None
@@ -4367,18 +4367,18 @@ class AsyncPaymentsResource:
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_payments(self, *, page_size: int | None = None, page_token: str | None = None, limit: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, status: str | None = None, kind: str | None = None, occurred_from: str | datetime | None = None, invoice_id: str | None = None, occurred_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListPaymentsResponse:
+    async def list_payments(self, *, limit: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, status: str | None = None, kind: str | None = None, occurred_from: str | datetime | None = None, invoice_id: str | None = None, occurred_to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListPaymentsResponse:
         """The tenant's payments (charges and refunds), newest first (or searched, narrowed and sorted).
 
         ``GET /v1/payments``
         """
-        return cast("m.ListPaymentsResponse", await self._client._request("GET", "/v1/payments", query={"page_size": page_size, "page_token": page_token, "limit": limit, "search": search, "sort": sort, "status": status, "kind": kind, "occurred_from": occurred_from, "invoice_id": invoice_id, "occurred_to": occurred_to}, response_wire='ListPaymentsResponse', options=options))
+        return cast("m.ListPaymentsResponse", await self._client._request("GET", "/v1/payments", query={"limit": limit, "search": search, "sort": sort, "status": status, "kind": kind, "occurred_from": occurred_from, "invoice_id": invoice_id, "occurred_to": occurred_to, "page_size": page_size, "page_token": page_token}, response_wire='ListPaymentsResponse', options=options))
 
-    async def iter_payments(self, *, page_size: int | None = None, limit: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, status: str | None = None, kind: str | None = None, occurred_from: str | datetime | None = None, invoice_id: str | None = None, occurred_to: str | datetime | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Payment]:
+    async def iter_payments(self, *, limit: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "amount", "-amount"] | None = None, status: str | None = None, kind: str | None = None, occurred_from: str | datetime | None = None, invoice_id: str | None = None, occurred_to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Payment]:
         """Every item of ``list_payments``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_payments(page_size=page_size, limit=limit, search=search, sort=sort, status=status, kind=kind, occurred_from=occurred_from, invoice_id=invoice_id, occurred_to=occurred_to, options=options, page_token=token)
+            page = await self.list_payments(limit=limit, search=search, sort=sort, status=status, kind=kind, occurred_from=occurred_from, invoice_id=invoice_id, occurred_to=occurred_to, page_size=page_size, options=options, page_token=token)
             for item in page.get("payments", []):
                 yield item
             token = page.get("next_page_token") or None
@@ -4740,18 +4740,18 @@ class AsyncStoreResource:
         """
         return cast("m.StoreLook", await self._client._request("PUT", "/v1/store/look", body=body, options=options))
 
-    async def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, page_token: str | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
+    async def list_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, customer: str | None = None, search: str | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.StoreOrderList:
         """The orders of the store.
 
         ``GET /v1/store/orders``
         """
-        return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "page_size": page_size, "page_token": page_token, "customer": customer, "search": search}, response_wire='StoreOrderList', options=options))
+        return cast("m.StoreOrderList", await self._client._request("GET", "/v1/store/orders", query={"status": status, "customer": customer, "search": search, "page_size": page_size, "page_token": page_token}, response_wire='StoreOrderList', options=options))
 
-    async def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, page_size: int | None = None, customer: str | None = None, search: str | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
+    async def iter_store_orders(self, *, status: Literal["pending", "paid", "preparing", "shipped", "delivered", "cancelled", "returned", "returns", "transfer"] | None = None, customer: str | None = None, search: str | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.StoreOrder]:
         """Every item of ``list_store_orders``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_store_orders(status=status, page_size=page_size, customer=customer, search=search, options=options, page_token=token)
+            page = await self.list_store_orders(status=status, customer=customer, search=search, page_size=page_size, options=options, page_token=token)
             for item in page.get("orders", []):
                 yield item
             token = page.get("next_page_token") or None
@@ -4763,7 +4763,7 @@ class AsyncStoreResource:
 
         ``POST /v1/store/orders``
         """
-        return cast("m.StoreOrderCreated", await self._client._request("POST", "/v1/store/orders", body=body, response_wire='StoreOrderCreated', options=options))
+        return cast("m.StoreOrderCreated", await self._client._request("POST", "/v1/store/orders", body=body, body_wire='StoreOrderInput', response_wire='StoreOrderCreated', options=options))
 
     async def get_store_order(self, id: str, *, options: RequestOptions | None = None) -> m.StoreOrder:
         """One order, with its items, buyer, delivery address, returns and history.
@@ -4800,7 +4800,7 @@ class AsyncStoreResource:
         """
         return cast("m.StoreOrder", await self._client._request("POST", f"/v1/store/orders/{_p(id)}/return", body=body, body_wire='CreateStoreReturnRequest', response_wire='StoreOrder', options=options))
 
-    async def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest | None = None, *, options: RequestOptions | None = None) -> m.StoreOrder:
+    async def answer_store_return(self, id: str, body: m.AnswerStoreReturnRequest, *, options: RequestOptions | None = None) -> m.StoreOrder:
         """Accept or refuse the return a buyer asked for.
 
         ``POST /v1/store/orders/{id}/return/answer``
@@ -4856,18 +4856,18 @@ class AsyncSubscriptionsResource:
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
+    async def list_subscriptions(self, *, customer: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListSubscriptionsResponse:
         """Subscriptions, newest first (or searched, narrowed and sorted).
 
         ``GET /v1/subscriptions``
         """
-        return cast("m.ListSubscriptionsResponse", await self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced}, response_wire='ListSubscriptionsResponse', options=options))
+        return cast("m.ListSubscriptionsResponse", await self._client._request("GET", "/v1/subscriptions", query={"customer": customer, "search": search, "sort": sort, "state": state, "currency": currency, "interval": interval, "started_from": started_from, "started_to": started_to, "hide_replaced": hide_replaced, "page_size": page_size, "page_token": page_token}, response_wire='ListSubscriptionsResponse', options=options))
 
-    async def iter_subscriptions(self, *, customer: str | None = None, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Subscription]:
+    async def iter_subscriptions(self, *, customer: str | None = None, search: str | None = None, sort: Literal["newest", "oldest"] | None = None, state: str | None = None, currency: str | None = None, interval: str | None = None, started_from: str | datetime | None = None, started_to: str | datetime | None = None, hide_replaced: bool | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Subscription]:
         """Every item of ``list_subscriptions``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_subscriptions(customer=customer, page_size=page_size, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, options=options, page_token=token)
+            page = await self.list_subscriptions(customer=customer, search=search, sort=sort, state=state, currency=currency, interval=interval, started_from=started_from, started_to=started_to, hide_replaced=hide_replaced, page_size=page_size, options=options, page_token=token)
             for item in page.get("subscriptions", []):
                 yield item
             token = page.get("next_page_token") or None
@@ -4937,12 +4937,12 @@ class AsyncSubscriptionsResource:
         """
         return cast("m.ChangeQuote", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/change-preview", body=body, response_wire='ChangeQuote', options=options))
 
-    async def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.CreateSubscriptionCheckoutResponse:
+    async def create_subscription_checkout(self, id: str, *, options: RequestOptions | None = None) -> m.SubscriptionCheckout:
         """The page where the customer starts a subscription a payment provider renews (Paddle).
 
         ``POST /v1/subscriptions/{id}/checkout``
         """
-        return cast("m.CreateSubscriptionCheckoutResponse", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/checkout", options=options))
+        return cast("m.SubscriptionCheckout", await self._client._request("POST", f"/v1/subscriptions/{_p(id)}/checkout", options=options))
 
     async def apply_coupon(self, id: str, body: m.ApplyCouponRequest, *, options: RequestOptions | None = None) -> m.Subscription:
         """Redeem a coupon on a subscription that has none.
@@ -5015,7 +5015,7 @@ class AsyncTenantResource:
         self._client = client
 
     async def set_invoice_logo(self, body: m.SetInvoiceLogoRequest, *, options: RequestOptions | None = None) -> m.SetInvoiceLogoResponse:
-        """Draw a READY invoice_logo asset on the tenant's invoice PDFs.
+        """Draw a ready invoice_logo asset on the tenant's invoice PDFs.
 
         ``PUT /v1/tenant/invoice-logo``
         """

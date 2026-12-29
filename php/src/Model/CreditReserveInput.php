@@ -16,13 +16,13 @@ final class CreditReserveInput implements RequestBody
 {
     /**
      * @param int $credits
-     * @param string $idempotencyKey
+     * @param string|null $idempotencyKey
      * @param string|null $reason
      * @param int|null $ttlSeconds
      */
     public function __construct(
         public readonly int $credits,
-        public readonly string $idempotencyKey,
+        public readonly ?string $idempotencyKey = null,
         public readonly ?string $reason = null,
         public readonly ?int $ttlSeconds = null,
     ) {}

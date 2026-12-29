@@ -8,8 +8,8 @@ namespace Payrudder\Enum;
 
 enum UploadSessionStatus: string
 {
-    case Open = 'OPEN';
-    case Completed = 'COMPLETED';
-    case Expired = 'EXPIRED';
-    case Aborted = 'ABORTED';
+    case Open = 'open';
+    case Completed = 'completed';
+    case Expired = 'expired';
+    case Aborted = 'aborted';
 }

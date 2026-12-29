@@ -17,10 +17,12 @@ final class GetSubscriptionReportResponse implements Model
     /**
      * @param string|null $month
      * @param list<GetSubscriptionReportRow>|null $rows
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?string $month = null,
         public readonly ?array $rows = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -31,6 +33,7 @@ final class GetSubscriptionReportResponse implements Model
         return new static(
             month: Cast::string($data['month'] ?? null),
             rows: Cast::models(GetSubscriptionReportRow::class, $data['rows'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -42,6 +45,7 @@ final class GetSubscriptionReportResponse implements Model
         return Cast::compact([
             'month' => $this->month,
             'rows' => Cast::wire($this->rows),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

@@ -228,6 +228,8 @@ func (s *AffiliatesService) ListAffiliatesAll(ctx context.Context, params *ListA
 // The code (3 to 32 letters, numbers, - or _) is unique across the whole platform because the public link
 // /r/<code> carries no tenant; leave it out for a random one. A partner you add is active unless you ask for
 // pending.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *AffiliatesService) CreateAffiliate(ctx context.Context, req *CreateAffiliateRequest, opts ...RequestOption) (*Affiliate, error) {
 	if req == nil {
 		req = &CreateAffiliateRequest{}
@@ -386,6 +388,8 @@ func (s *AffiliatesService) ListAffiliatePayoutsAll(ctx context.Context, params 
 // payout, or not above zero, is skipped and reported; what is approved later joins a payout that is still open.
 // A suspended partner is not paid; their balance is kept. A live environment that is not active pays nobody
 // (affiliate.payout.tenant_not_active).
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *AffiliatesService) CreateAffiliatePayouts(ctx context.Context, req *CreateAffiliatePayoutsRequest, opts ...RequestOption) (*CreateAffiliatePayoutsResponse, error) {
 	var body any
 	if req != nil {
@@ -553,7 +557,7 @@ func (s *AnalyticsService) GetAnalyticsUsage(ctx context.Context, params *GetAna
 // AssetsService is the assets namespace of the API.
 type AssetsService service
 
-// ListAssets: List READY assets (GET /v1/assets).
+// ListAssets: The assets that are ready (GET /v1/assets).
 func (s *AssetsService) ListAssets(ctx context.Context, params *ListAssetsParams, opts ...RequestOption) (*ListAssetsResponse, error) {
 	var out ListAssetsResponse
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/assets", query: params.values(), body: nil}, &out, opts); err != nil {
@@ -626,11 +630,11 @@ func (s *AssetsService) GetUploadFile(ctx context.Context, session string, asset
 	return &out, nil
 }
 
-// CompleteUploadFile: Verify the uploaded parts, assemble the object and make the asset READY (POST
+// CompleteUploadFile: Verify the uploaded parts, assemble the object and make the asset `ready` (POST
 // /v1/assets/uploads/{session}/files/{asset}/complete).
 //
 // Idempotent. If the parts do not match what S3 holds (a missing part or a wrong ETag), the asset comes back
-// `REJECTED` with `reject_reason: PART_MISMATCH` and nothing is left in storage.
+// `rejected` with `reject_reason: PART_MISMATCH` and nothing is left in storage.
 func (s *AssetsService) CompleteUploadFile(ctx context.Context, session string, asset string, req *CompleteUploadFileRequest, opts ...RequestOption) (*Asset, error) {
 	if req == nil {
 		req = &CompleteUploadFileRequest{}
@@ -653,7 +657,7 @@ func (s *AssetsService) PresignParts(ctx context.Context, session string, asset 
 	return &out, nil
 }
 
-// DeleteAsset: Delete a READY asset (its bytes leave the storage quota) (DELETE /v1/assets/{id}).
+// DeleteAsset: Delete a ready asset (its bytes leave the storage quota) (DELETE /v1/assets/{id}).
 func (s *AssetsService) DeleteAsset(ctx context.Context, id string, opts ...RequestOption) (*Asset, error) {
 	var out Asset
 	if err := s.c.do(ctx, requestSpec{method: http.MethodDelete, path: "/v1/assets/" + url.PathEscape(id), query: nil, body: nil}, &out, opts); err != nil {
@@ -762,6 +766,8 @@ func (s *BlocklistService) ListBlocklist(ctx context.Context, opts ...RequestOpt
 // external id as it is. An entry that is there is returned as it is. The note is yours and is never shown to
 // the person the entry is about. Recorded in the audit log without the value. Error key `plans.blocklist.full`
 // at 1000 entries. Needs customers:write.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *BlocklistService) AddBlocklistEntry(ctx context.Context, req *AddBlocklistEntryRequest, opts ...RequestOption) (*BlocklistEntry, error) {
 	if req == nil {
 		req = &AddBlocklistEntryRequest{}
@@ -990,6 +996,8 @@ func (s *ContractsService) ListContractVersions(ctx context.Context, params *Lis
 // always material). Payrudder supplies starter texts for Turkish and English that must be reviewed by a lawyer;
 // it does not say any text is legally sufficient. Error keys plans.contract.unknown_variable,
 // plans.contract.body_required. Needs contracts:write.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *ContractsService) PublishContractVersion(ctx context.Context, req *PublishContractVersionRequest, opts ...RequestOption) (*ContractVersion, error) {
 	if req == nil {
 		req = &PublishContractVersionRequest{}
@@ -1058,6 +1066,8 @@ func (s *CouponsService) ListCoupons(ctx context.Context, opts ...RequestOption)
 }
 
 // CreateCoupon: Make a coupon (POST /v1/coupons).
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *CouponsService) CreateCoupon(ctx context.Context, req *CouponInput, opts ...RequestOption) (*Coupon, error) {
 	if req == nil {
 		req = &CouponInput{}
@@ -1099,6 +1109,8 @@ func (s *CouponsService) UpdateCoupon(ctx context.Context, code string, req *Upd
 //
 // Name the codes (2-40 letters, digits, - or _; the same in any case) or ask for count random ones (1-1000,
 // prefix + 8 characters without 0, O, 1, I, L). Every code gets the template's limit, expiry and restrictions.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *CouponsService) CreatePromotionCodes(ctx context.Context, code string, req *CreatePromotionCodes, opts ...RequestOption) (*CreatePromotionCodesResponse, error) {
 	if req == nil {
 		req = &CreatePromotionCodes{}
@@ -1223,6 +1235,8 @@ func (s *CreditPacksService) ListCreditPacks(ctx context.Context, params *ListCr
 //
 // A pack is a number of credits for a price in one currency. A customer buys it through a payment link; the
 // credits are granted when the payment is confirmed.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *CreditPacksService) CreateCreditPack(ctx context.Context, req *CreditPackInput, opts ...RequestOption) (*CreditPack, error) {
 	if req == nil {
 		req = &CreditPackInput{}
@@ -1445,6 +1459,8 @@ func (s *CustomersService) ListAccountLinesAll(ctx context.Context, externalID s
 // The link opens the payment page for the debts in `invoice_ids`, at most 50, or for everything open in the
 // currency. The customer pays them at once. More than 50 open debts are paid with one payment on the account,
 // the oldest first. Nothing is mailed: send the link yourself.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *CustomersService) CreateAccountPaymentLink(ctx context.Context, externalID string, req *CreateAccountPaymentLinkRequest, opts ...RequestOption) (*AccountPaymentLink, error) {
 	var body any
 	if req != nil {
@@ -1519,12 +1535,12 @@ func (s *CustomersService) DownloadAccountStatement(ctx context.Context, externa
 //
 // The mail has the balances and a link to the customer's page, where the statement can be read and downloaded.
 // `409 billing.collections.no_email` when the customer has no address.
-func (s *CustomersService) SendAccountStatement(ctx context.Context, externalID string, req *SendAccountStatementRequest, opts ...RequestOption) (*SendAccountStatementResponse, error) {
+func (s *CustomersService) SendAccountStatement(ctx context.Context, externalID string, req *SendAccountStatementRequest, opts ...RequestOption) (*SentAccountStatement, error) {
 	var body any
 	if req != nil {
 		body = req
 	}
-	var out SendAccountStatementResponse
+	var out SentAccountStatement
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/customers/" + url.PathEscape(externalID) + "/account/statement/send", query: nil, body: body}, &out, opts); err != nil {
 		return nil, err
 	}
@@ -1712,6 +1728,8 @@ func (s *CustomersService) ListContractAcceptancesAll(ctx context.Context, exter
 // claim, and the record says so (`observed` is false for those fields); Payrudder's own payment pages record
 // what they observed. Acceptances are append-only. The customer is mailed the page they accepted, in their
 // language. Needs customers:write.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *CustomersService) RecordContractAcceptance(ctx context.Context, externalID string, req *RecordContractAcceptanceRequest, opts ...RequestOption) (*RecordContractAcceptanceResponse, error) {
 	if req == nil {
 		req = &RecordContractAcceptanceRequest{}
@@ -1743,6 +1761,8 @@ func (s *CustomersService) GetContractRequirements(ctx context.Context, external
 // The seller decides and refunds; this keeps the statement, when it arrived and who decided what. Sends the
 // webhook event contract.withdrawal_requested. The refund follows the seller's decision, never the statement:
 // see setContractWithdrawalStatus and requestContractWithdrawalRefund. Needs customers:write.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *CustomersService) CreateContractWithdrawal(ctx context.Context, externalID string, req *CreateContractWithdrawalRequest, opts ...RequestOption) (*ContractWithdrawal, error) {
 	var body any
 	if req != nil {
@@ -1920,7 +1940,7 @@ func (s *CustomersService) DeleteEntitlementOverride(ctx context.Context, extern
 //
 // Replaces the entitlement the customer's package gives on the meter, or adds one on a meter the package does
 // not limit, for every subscription of the customer until the override is deleted. limits-svc applies it within
-// seconds. `QUOTA_MODE_SOFT` is refused: usage over a limit is never billed.
+// seconds. Usage over a limit is never billed.
 func (s *CustomersService) SetEntitlementOverride(ctx context.Context, externalID string, meter string, req *EntitlementTerms, opts ...RequestOption) (*EntitlementOverride, error) {
 	if req == nil {
 		req = &EntitlementTerms{}
@@ -2064,6 +2084,8 @@ func (s *CustomersService) SetPaymentMethod(ctx context.Context, externalID stri
 // sandbox key). `return_url` must be `https`. `404 payments.customer.not_ready` for a customer that does not
 // exist, `501` for a provider that cannot do this, and the provider's own refusal when the environment has no
 // account for it.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *CustomersService) CreatePaymentMethodSetup(ctx context.Context, externalID string, req *CreatePaymentMethodSetupRequest, opts ...RequestOption) (*PaymentMethodSetup, error) {
 	if req == nil {
 		req = &CreatePaymentMethodSetupRequest{}
@@ -2103,6 +2125,8 @@ func (s *CustomersService) RevokePortalLinks(ctx context.Context, externalID str
 //
 // Shows the customer's invoices, payments, PDFs and receipts, read-only, with a pay button on open invoices.
 // Works until expires_in_days (default 30, at most 365) or until revoked; the token is returned once.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *CustomersService) CreatePortalLink(ctx context.Context, externalID string, req *CreatePortalLinkRequest, opts ...RequestOption) (*CreatePortalLinkResponse, error) {
 	var body any
 	if req != nil {
@@ -2236,9 +2260,9 @@ func (s *DebtsService) ListAccountBankEntries(ctx context.Context, params *ListA
 //
 // The headings and first rows of the file, and how it would be read. Nothing is imported. Correct `columns` and
 // send them with the file to importAccountBankStatement.
-func (s *DebtsService) ReadAccountBankCsv(ctx context.Context, req *ReadAccountBankCsvRequest, opts ...RequestOption) (*BankCsvTable, error) {
+func (s *DebtsService) ReadAccountBankCsv(ctx context.Context, req *ReadBankCsvRequest, opts ...RequestOption) (*BankCsvTable, error) {
 	if req == nil {
-		req = &ReadAccountBankCsvRequest{}
+		req = &ReadBankCsvRequest{}
 	}
 	var body any = req
 	var out BankCsvTable
@@ -2256,9 +2280,9 @@ func (s *DebtsService) ReadAccountBankCsv(ctx context.Context, req *ReadAccountB
 // taken once, however often the file is sent. One whose text has the payment reference of an awaited transfer
 // confirms it; one whose text has the number or the reference of a debt, or the customer's number, is recorded
 // as that customer's payment. The others stay unmatched until you assign or ignore them.
-func (s *DebtsService) ImportAccountBankStatement(ctx context.Context, req *ImportAccountBankStatementRequest, opts ...RequestOption) (*BankStatementImportResult, error) {
+func (s *DebtsService) ImportAccountBankStatement(ctx context.Context, req *ImportBankStatementRequest, opts ...RequestOption) (*BankStatementImportResult, error) {
 	if req == nil {
-		req = &ImportAccountBankStatementRequest{}
+		req = &ImportBankStatementRequest{}
 	}
 	var body any = req
 	var out BankStatementImportResult
@@ -2360,6 +2384,8 @@ func (s *DebtsService) ListDebtImportsAll(ctx context.Context, params *ListDebtI
 // or Windows-1254, at most 3 MiB and 20,000 rows. A row finds its customer by number, else by e-mail, else by
 // name; who is unknown is added with the debt. A debt is a claim, not an invoice: it makes no tax document and
 // no e-invoice.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *DebtsService) CreateDebtImport(ctx context.Context, req *CreateDebtImportRequest, opts ...RequestOption) (*DebtImport, error) {
 	if req == nil {
 		req = &CreateDebtImportRequest{}
@@ -2435,12 +2461,12 @@ func (s *DebtsService) ListDebtImportRowsAll(ctx context.Context, id string, par
 //
 // Name at most 500 customers, or give `min_days_overdue` for everybody with a debt that late. Who was reminded
 // today is not mailed again.
-func (s *DebtsService) RemindDebtors(ctx context.Context, req *RemindDebtorsRequest, opts ...RequestOption) (*RemindDebtorsResponse, error) {
+func (s *DebtsService) RemindDebtors(ctx context.Context, req *RemindDebtorsRequest, opts ...RequestOption) (*RemindersQueued, error) {
 	if req == nil {
 		req = &RemindDebtorsRequest{}
 	}
 	var body any = req
-	var out RemindDebtorsResponse
+	var out RemindersQueued
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/debts/reminders", query: nil, body: body}, &out, opts); err != nil {
 		return nil, err
 	}
@@ -2542,6 +2568,8 @@ func (s *DisputesService) ListDisputeHistory(ctx context.Context, id string, opt
 // A note is for you and your colleagues: what you found out, what you answered at the provider, where the
 // evidence is. It is kept with the case, one to 2000 characters, and recorded in the audit log without its
 // text. Payrudder sends it nowhere: the case is answered at the provider, Payrudder submits no evidence.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *DisputesService) AddDisputeNote(ctx context.Context, id string, req *AddDisputeNoteRequest, opts ...RequestOption) (*DisputeEvent, error) {
 	if req == nil {
 		req = &AddDisputeNoteRequest{}
@@ -2720,6 +2748,8 @@ func (s *InvoicesService) GetInvoice(ctx context.Context, id string, opts ...Req
 // it, `409 billing.credit_note.nothing_to_refund` when refund_to_card is asked of a payment no provider can
 // return. Works on the invoices of the key's (or the signed-in person's) own environment only. Needs
 // `invoices:write`. Recorded in the audit log (`credit_note.issued`).
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *InvoicesService) CreateCreditNote(ctx context.Context, id string, req *CreateCreditNoteRequest, opts ...RequestOption) (*CreditNote, error) {
 	if req == nil {
 		req = &CreateCreditNoteRequest{}
@@ -2749,6 +2779,8 @@ func (s *InvoicesService) RevokeInvoiceLinks(ctx context.Context, id string, opt
 // and the token is returned once. The page is not indexed or cached, loads nothing from elsewhere, and is
 // available in English, Turkish, German, French, Spanish and Arabic (`?lang=` or the browser's language). The
 // url is absolute when the deployment has a public address set.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *InvoicesService) CreateInvoiceLink(ctx context.Context, id string, req *CreateInvoiceLinkRequest, opts ...RequestOption) (*CreateInvoiceLinkResponse, error) {
 	var body any
 	if req != nil {
@@ -2764,9 +2796,9 @@ func (s *InvoicesService) CreateInvoiceLink(ctx context.Context, id string, req 
 // GetInvoicePaymentWait: What an invoice's payment is waiting for (a first charge that is held, a customer who
 // has to confirm it) (GET /v1/invoices/{id}/payment-wait).
 //
-// Only `state` is always set. `PAYMENT_HELD`: the first charge was not sent because the payment gate said no
+// Only `state` is always set. `payment_held`: the first charge was not sent because the payment gate said no
 // (see `hold_reason`); `since_time` is when it began to be held and `next_check_time` when Payrudder looks
-// again (it charges the invoice then if nothing holds it any more). `PAYMENT_ACTION_REQUIRED`: the card needs
+// again (it charges the invoice then if nothing holds it any more). `payment_action_required`: the card needs
 // the customer to confirm the payment with their bank (3-D Secure); the customer was mailed a link to the
 // invoice page at `since_time` (the mail log says whether it arrived), Payrudder asks the provider again at
 // `next_check_time`, and if the customer has not confirmed by `window_ends_time` the payment counts as declined
@@ -2792,8 +2824,8 @@ func (s *InvoicesService) GetInvoicePdf(ctx context.Context, id string, opts ...
 // any more (POST /v1/invoices/{id}/release).
 //
 // Payrudder asks the payment gate again, as it does every hour. When the gate lets the invoice through the
-// charge is sent now (answer `PAYMENT_REQUESTED`); when the customer is still blocked for fraud or a
-// chargeback, or the environment is on hold, the invoice stays held (answer `PAYMENT_HELD`, see `hold_reason`
+// charge is sent now (answer `payment_requested`); when the customer is still blocked for fraud or a
+// chargeback, or the environment is on hold, the invoice stays held (answer `payment_held`, see `hold_reason`
 // of the payment-wait read): to charge a blocked customer, lift the block first. `409 billing.invoice.not_held`
 // when the invoice's first charge is not held. Recorded in the audit log.
 func (s *InvoicesService) ReleaseHeldInvoice(ctx context.Context, id string, opts ...RequestOption) (*InvoiceSaga, error) {
@@ -2858,7 +2890,7 @@ func (s *InvoicesService) RejectInvoiceBankTransfer(ctx context.Context, id stri
 
 // VoidHeldInvoice: Void an invoice whose first charge is held (POST /v1/invoices/{id}/void).
 //
-// Nothing was charged, so nothing is refunded; the invoice becomes `void` (answer `VOIDED`) and the
+// Nothing was charged, so nothing is refunded; the invoice becomes `void` (answer `voided`) and the
 // `invoice.voided` webhook event is sent. Only an invoice whose first charge is held can be voided here: `409
 // billing.invoice.not_held` for any other, a paid one included. Recorded in the audit log.
 func (s *InvoicesService) VoidHeldInvoice(ctx context.Context, id string, opts ...RequestOption) (*InvoiceSaga, error) {
@@ -2951,8 +2983,7 @@ func (s *MailSettingsService) GetMailSettings(ctx context.Context, opts ...Reque
 // SetMailSettings: Switch the listed categories on or off; the others keep their setting (PUT
 // /v1/mail-settings).
 //
-// An unknown category is rejected with the error key `plans.mail.unknown_category`. A category listed twice
-// takes its last value.
+// An unknown category is rejected. A category listed twice takes its last value.
 func (s *MailSettingsService) SetMailSettings(ctx context.Context, req *MailSettingsInput, opts ...RequestOption) (*MailSettings, error) {
 	if req == nil {
 		req = &MailSettingsInput{}
@@ -3023,6 +3054,8 @@ func (s *MetersService) ListMeters(ctx context.Context, opts ...RequestOption) (
 }
 
 // CreateMeter: Create a meter, or the next version of an existing code (POST /v1/meters).
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *MetersService) CreateMeter(ctx context.Context, req *CreateMeterRequest, opts ...RequestOption) (*Meter, error) {
 	if req == nil {
 		req = &CreateMeterRequest{}
@@ -3083,17 +3116,20 @@ func (s *OffersService) ListOffersAll(ctx context.Context, params *ListOffersPar
 // A draft, or with `send: true` one that is sent at once: by mail when the customer has an address, and as
 // `url` to pass on. Prices have the VAT inside. The offer is no invoice: each payment of it (all of it, or the
 // deposit and later the rest) gets one when it is due, and their VAT adds up to that of the whole. The same
-// `idempotency_key` (or `Idempotency-Key` header) returns the offer it made.
-func (s *OffersService) CreateOffer(ctx context.Context, req *OfferInput, opts ...RequestOption) (any, error) {
+// `idempotency_key` (or `Idempotency-Key` header) returns the offer it made, with the status 200 and `replayed`
+// true.
+//
+// Pass WithIdempotencyKey to make a retry safe.
+func (s *OffersService) CreateOffer(ctx context.Context, req *OfferInput, opts ...RequestOption) (*OfferCreated, error) {
 	if req == nil {
 		req = &OfferInput{}
 	}
 	var body any = req
-	var out any
+	var out OfferCreated
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/offers", query: nil, body: body}, &out, opts); err != nil {
-		return out, err
+		return nil, err
 	}
-	return out, nil
+	return &out, nil
 }
 
 // GetOffer: One offer, with its lines, invoices and history (GET /v1/offers/{id}).
@@ -3155,6 +3191,8 @@ func (s *OffersService) FinishOffer(ctx context.Context, id string, opts ...Requ
 // CreateOfferLink: Another address of an offer that was sent (POST /v1/offers/{id}/link).
 //
 // To pass on in a chat, for example. The addresses made before go on working.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *OffersService) CreateOfferLink(ctx context.Context, id string, opts ...RequestOption) (*OfferLink, error) {
 	var out OfferLink
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/offers/" + url.PathEscape(id) + "/link", query: nil, body: nil}, &out, opts); err != nil {
@@ -3167,12 +3205,12 @@ func (s *OffersService) CreateOfferLink(ctx context.Context, id string, opts ...
 //
 // The customer is mailed when they have an address. `url` is where they open it; it is empty when the offer was
 // sent before (POST /v1/offers/{id}/link makes another address).
-func (s *OffersService) SendOffer(ctx context.Context, id string, opts ...RequestOption) (any, error) {
-	var out any
+func (s *OffersService) SendOffer(ctx context.Context, id string, opts ...RequestOption) (*OfferSent, error) {
+	var out OfferSent
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/offers/" + url.PathEscape(id) + "/send", query: nil, body: nil}, &out, opts); err != nil {
-		return out, err
+		return nil, err
 	}
-	return out, nil
+	return &out, nil
 }
 
 // PaymentLinksService is the payment links namespace of the API.
@@ -3332,6 +3370,8 @@ func (s *PlansService) ListPlans(ctx context.Context, opts ...RequestOption) (*L
 }
 
 // CreatePlan: Create a plan (POST /v1/plans).
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *PlansService) CreatePlan(ctx context.Context, req *CreatePlanRequest, opts ...RequestOption) (*Plan, error) {
 	if req == nil {
 		req = &CreatePlanRequest{}
@@ -3396,6 +3436,8 @@ func (s *PlansService) SchedulePriceChange(ctx context.Context, code string, req
 }
 
 // PublishPlanVersion: Publish the next immutable plan version (POST /v1/plans/{code}/versions).
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *PlansService) PublishPlanVersion(ctx context.Context, code string, req *PublishPlanVersionRequest, opts ...RequestOption) (*PlanVersion, error) {
 	if req == nil {
 		req = &PublishPlanVersionRequest{}
@@ -3434,9 +3476,9 @@ func (s *PriceChangesService) ListPriceChanges(ctx context.Context, params *List
 
 // GetPriceChange: One price change with its subscriptions and what became of each (GET /v1/price-changes/{id}).
 //
-// The subscriptions by customer, a page at a time (`page_size` 1 to 500, default 500; `next_page_token` is
-// empty on the last page), optionally only those in one state. The state of a scheduled one follows its change
-// - waiting (`scheduled`), `applied` at the renewal, or `withdrawn`.
+// The subscriptions by customer, a page at a time (`next_page_token` is empty on the last page), optionally
+// only those in one state. The state of a scheduled one follows its change - waiting (`scheduled`), `applied`
+// at the renewal, or `withdrawn`.
 func (s *PriceChangesService) GetPriceChange(ctx context.Context, id string, params *GetPriceChangeParams, opts ...RequestOption) (*GetPriceChangeResponse, error) {
 	var out GetPriceChangeResponse
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/price-changes/" + url.PathEscape(id), query: params.values(), body: nil}, &out, opts); err != nil {
@@ -3905,17 +3947,19 @@ func (s *StoreService) ListStoreOrdersAll(ctx context.Context, params *ListStore
 // billing.store.customer_address` without one). It takes its products' stock at once and gives it back when it
 // is not paid in time. The buyer pays at `url`. The same `idempotency_key` (or `Idempotency-Key` header)
 // returns the order it made, with a link that works (empty once the order is cancelled); the first link goes on
-// working.
-func (s *StoreService) CreateStoreOrder(ctx context.Context, req *StoreOrderInput, opts ...RequestOption) (any, error) {
+// working. The answer to a repeat has the status 200 and `replayed` true.
+//
+// Pass WithIdempotencyKey to make a retry safe.
+func (s *StoreService) CreateStoreOrder(ctx context.Context, req *StoreOrderInput, opts ...RequestOption) (*StoreOrderCreated, error) {
 	if req == nil {
 		req = &StoreOrderInput{}
 	}
 	var body any = req
-	var out any
+	var out StoreOrderCreated
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders", query: nil, body: body}, &out, opts); err != nil {
-		return out, err
+		return nil, err
 	}
-	return out, nil
+	return &out, nil
 }
 
 // GetStoreOrder: One order, with its items, buyer, delivery address, returns and history (GET
@@ -3988,10 +4032,10 @@ func (s *StoreService) CreateStoreReturn(ctx context.Context, id string, req *Cr
 //
 // A return asked for before the order was sent is not accepted; cancel the order instead.
 func (s *StoreService) AnswerStoreReturn(ctx context.Context, id string, req *AnswerStoreReturnRequest, opts ...RequestOption) (*StoreOrder, error) {
-	var body any
-	if req != nil {
-		body = req
+	if req == nil {
+		req = &AnswerStoreReturnRequest{}
 	}
+	var body any = req
 	var out StoreOrder
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/orders/" + url.PathEscape(id) + "/return/answer", query: nil, body: body}, &out, opts); err != nil {
 		return nil, err
@@ -4048,41 +4092,43 @@ func (s *StoreService) ListStoreProducts(ctx context.Context, params *ListStoreP
 // The price includes VAT at `vat_rate_bps`. Photos are `product_image` assets (`POST /v1/assets`), READY, at
 // most eight. Without `stock` the stock is not counted; with it a paid order lowers it and a product at 0 is
 // sold out.
-func (s *StoreService) CreateStoreProduct(ctx context.Context, req *StoreProductInput, opts ...RequestOption) (any, error) {
+//
+// Pass WithIdempotencyKey to make a retry safe.
+func (s *StoreService) CreateStoreProduct(ctx context.Context, req *StoreProductInput, opts ...RequestOption) (*StoreProduct, error) {
 	if req == nil {
 		req = &StoreProductInput{}
 	}
 	var body any = req
-	var out any
+	var out StoreProduct
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/store/products", query: nil, body: body}, &out, opts); err != nil {
-		return out, err
+		return nil, err
 	}
-	return out, nil
+	return &out, nil
 }
 
 // GetStoreProduct: One product of the store (GET /v1/store/products/{id}).
-func (s *StoreService) GetStoreProduct(ctx context.Context, id string, opts ...RequestOption) (any, error) {
-	var out any
+func (s *StoreService) GetStoreProduct(ctx context.Context, id string, opts ...RequestOption) (*StoreProduct, error) {
+	var out StoreProduct
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/store/products/" + url.PathEscape(id), query: nil, body: nil}, &out, opts); err != nil {
-		return out, err
+		return nil, err
 	}
-	return out, nil
+	return &out, nil
 }
 
 // UpdateStoreProduct: Replace a product (PUT /v1/store/products/{id}).
 //
 // Every field is replaced. Orders keep the name and price the product had when they were made. Take a product
 // off sale with `active` false.
-func (s *StoreService) UpdateStoreProduct(ctx context.Context, id string, req *StoreProductInput, opts ...RequestOption) (any, error) {
+func (s *StoreService) UpdateStoreProduct(ctx context.Context, id string, req *StoreProductInput, opts ...RequestOption) (*StoreProduct, error) {
 	if req == nil {
 		req = &StoreProductInput{}
 	}
 	var body any = req
-	var out any
+	var out StoreProduct
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPut, path: "/v1/store/products/" + url.PathEscape(id), query: nil, body: body}, &out, opts); err != nil {
-		return out, err
+		return nil, err
 	}
-	return out, nil
+	return &out, nil
 }
 
 // SubscriptionsService is the subscriptions namespace of the API.
@@ -4119,6 +4165,8 @@ func (s *SubscriptionsService) ListSubscriptionsAll(ctx context.Context, params 
 
 // CreateSubscription: Subscribe a customer to a plan version (at most one overlapping subscription per
 // customer) (POST /v1/subscriptions).
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *SubscriptionsService) CreateSubscription(ctx context.Context, req *CreateSubscriptionRequest, opts ...RequestOption) (*Subscription, error) {
 	if req == nil {
 		req = &CreateSubscriptionRequest{}
@@ -4260,8 +4308,10 @@ func (s *SubscriptionsService) PreviewSubscriptionChange(ctx context.Context, id
 // `plans.subscription.already_subscribed` when the customer has subscribed already,
 // `plans.subscription.no_checkout` for a subscription Payrudder renews (its invoices are paid on their own
 // pages).
-func (s *SubscriptionsService) CreateSubscriptionCheckout(ctx context.Context, id string, opts ...RequestOption) (*CreateSubscriptionCheckoutResponse, error) {
-	var out CreateSubscriptionCheckoutResponse
+//
+// Pass WithIdempotencyKey to make a retry safe.
+func (s *SubscriptionsService) CreateSubscriptionCheckout(ctx context.Context, id string, opts ...RequestOption) (*SubscriptionCheckout, error) {
+	var out SubscriptionCheckout
 	if err := s.c.do(ctx, requestSpec{method: http.MethodPost, path: "/v1/subscriptions/" + url.PathEscape(id) + "/checkout", query: nil, body: nil}, &out, opts); err != nil {
 		return nil, err
 	}
@@ -4382,7 +4432,7 @@ func (s *TenantService) ClearInvoiceLogo(ctx context.Context, opts ...RequestOpt
 	return &out, nil
 }
 
-// SetInvoiceLogo: Draw a READY invoice_logo asset on the tenant's invoice PDFs (PUT /v1/tenant/invoice-logo).
+// SetInvoiceLogo: Draw a ready invoice_logo asset on the tenant's invoice PDFs (PUT /v1/tenant/invoice-logo).
 func (s *TenantService) SetInvoiceLogo(ctx context.Context, req *SetInvoiceLogoRequest, opts ...RequestOption) (*SetInvoiceLogoResponse, error) {
 	if req == nil {
 		req = &SetInvoiceLogoRequest{}

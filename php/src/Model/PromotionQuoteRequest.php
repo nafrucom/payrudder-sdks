@@ -22,7 +22,7 @@ final class PromotionQuoteRequest implements RequestBody
      * @param string|null $customerExternalId
      * @param int|null $amountMinor
      * @param string|null $item
-     * @param string|null $credits
+     * @param int|null $credits
      * @param bool|null $priorPurchases
      */
     public function __construct(
@@ -32,7 +32,7 @@ final class PromotionQuoteRequest implements RequestBody
         public readonly ?string $customerExternalId = null,
         public readonly ?int $amountMinor = null,
         public readonly ?string $item = null,
-        public readonly ?string $credits = null,
+        public readonly ?int $credits = null,
         public readonly ?bool $priorPurchases = null,
     ) {}
 
@@ -48,7 +48,7 @@ final class PromotionQuoteRequest implements RequestBody
             'customer_external_id' => $this->customerExternalId,
             'amount_minor' => Cast::int64($this->amountMinor),
             'item' => $this->item,
-            'credits' => $this->credits,
+            'credits' => Cast::int64($this->credits),
             'prior_purchases' => $this->priorPurchases,
         ]);
     }

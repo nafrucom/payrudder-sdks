@@ -16,9 +16,11 @@ final class ListBlocklistResponse implements Model
 {
     /**
      * @param list<BlocklistEntry>|null $entries
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $entries = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListBlocklistResponse implements Model
     {
         return new static(
             entries: Cast::models(BlocklistEntry::class, $data['entries'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListBlocklistResponse implements Model
     {
         return Cast::compact([
             'entries' => Cast::wire($this->entries),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

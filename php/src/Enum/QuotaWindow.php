@@ -8,11 +8,10 @@ namespace Payrudder\Enum;
 
 enum QuotaWindow: string
 {
-    case QuotaWindowUnspecified = 'QUOTA_WINDOW_UNSPECIFIED';
-    case QuotaWindowMonth = 'QUOTA_WINDOW_MONTH';
-    case QuotaWindowHour = 'QUOTA_WINDOW_HOUR';
-    case QuotaWindowDay = 'QUOTA_WINDOW_DAY';
-    case QuotaWindowWeek = 'QUOTA_WINDOW_WEEK';
-    case QuotaWindowYear = 'QUOTA_WINDOW_YEAR';
-    case QuotaWindowLifetime = 'QUOTA_WINDOW_LIFETIME';
+    case Month = 'month';
+    case Hour = 'hour';
+    case Day = 'day';
+    case Week = 'week';
+    case Year = 'year';
+    case Lifetime = 'lifetime';
 }

@@ -26,6 +26,9 @@ final class InvoiceLine implements Model
      * @param string|null $serviceFrom
      * @param string|null $serviceTo
      * @param int|null $taxRateBps
+     * @param bool|null $automatic
+     * @param int|null $campaignOffMinor
+     * @param int|null $grossMinor
      */
     public function __construct(
         public readonly ?int $lineNo = null,
@@ -38,6 +41,9 @@ final class InvoiceLine implements Model
         public readonly ?string $serviceFrom = null,
         public readonly ?string $serviceTo = null,
         public readonly ?int $taxRateBps = null,
+        public readonly ?bool $automatic = null,
+        public readonly ?int $campaignOffMinor = null,
+        public readonly ?int $grossMinor = null,
     ) {}
 
     /**
@@ -56,6 +62,9 @@ final class InvoiceLine implements Model
             serviceFrom: Cast::string($data['service_from'] ?? null),
             serviceTo: Cast::string($data['service_to'] ?? null),
             taxRateBps: Cast::int($data['tax_rate_bps'] ?? null),
+            automatic: Cast::bool($data['automatic'] ?? null),
+            campaignOffMinor: Cast::int($data['campaign_off_minor'] ?? null),
+            grossMinor: Cast::int($data['gross_minor'] ?? null),
         );
     }
 
@@ -75,6 +84,9 @@ final class InvoiceLine implements Model
             'service_from' => $this->serviceFrom,
             'service_to' => $this->serviceTo,
             'tax_rate_bps' => $this->taxRateBps,
+            'automatic' => $this->automatic,
+            'campaign_off_minor' => Cast::int64($this->campaignOffMinor),
+            'gross_minor' => Cast::int64($this->grossMinor),
         ]);
     }
 }

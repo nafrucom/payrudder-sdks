@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\GetDunningReportSummaryState;
 use Payrudder\Internal\Cast;
 
 /**
@@ -15,14 +16,14 @@ use Payrudder\Internal\Cast;
 final class GetDunningReportSummary implements Model
 {
     /**
-     * @param string|null $state
+     * @param GetDunningReportSummaryState|string|null $state
      * @param string|null $provider
      * @param string|null $currency
      * @param int|null $invoices
      * @param int|null $totalMinor
      */
     public function __construct(
-        public readonly ?string $state = null,
+        public readonly GetDunningReportSummaryState|string|null $state = null,
         public readonly ?string $provider = null,
         public readonly ?string $currency = null,
         public readonly ?int $invoices = null,
@@ -35,7 +36,7 @@ final class GetDunningReportSummary implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            state: Cast::string($data['state'] ?? null),
+            state: Cast::enum(GetDunningReportSummaryState::class, $data['state'] ?? null),
             provider: Cast::string($data['provider'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             invoices: Cast::int($data['invoices'] ?? null),
@@ -49,7 +50,7 @@ final class GetDunningReportSummary implements Model
     public function toArray(): array
     {
         return Cast::compact([
-            'state' => $this->state,
+            'state' => Cast::wire($this->state),
             'provider' => $this->provider,
             'currency' => $this->currency,
             'invoices' => Cast::int64($this->invoices),

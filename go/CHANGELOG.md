@@ -6,7 +6,7 @@ The four SDKs and the command line share one version number and are released tog
 ## [Unreleased]
 
 ### Added
-- Registering a webhook endpoint and creating a customer take an idempotency key: for 24 hours a repeat with the same key and body creates nothing.
+- Every create takes an idempotency key: for 24 hours a repeat with the same key and body creates nothing.
 - Webhook events for each step of a store order (`store_order.*`) and of an offer (`offer.*`), with their data types `StoreOrderEventData` and `OfferEventData`.
 - Webhook events `invoice.payment_failed` (with `next_attempt_at`) and `e_invoice.issued`, `e_invoice.failed` and `e_invoice.cancelled` (`EInvoiceEventData`).
 - A `customer` filter on the lists of store orders and of offers.
@@ -15,8 +15,18 @@ The four SDKs and the command line share one version number and are released tog
 - `also_paid` on the bank transfer of an invoice: payments of the same invoice another way.
 - On store products `image_choices` (the photo of a choice) and `option_translations`; on the store's look `translations`; on store orders `discount_minor` and `awaits_transfer`; a `search` on the list of store orders and its status `transfer`.
 - On a subscription read by its id `next_renewal_time` and `price_minor` (what one period costs); `hide_replaced` on the list of subscriptions leaves out the ones a plan change ended.
+- `next_page_token` on every list of payments, disputes, credits and debts; `currency_prices` on a plan version, `automatic`, `periods` and `coupon_translations` of promotions.
 
 ### Changed
+- **Breaking:** assets: `purpose` and `status` are lower-case words without a prefix (`invoice_logo`, `ready`; were `PURPOSE_INVOICE_LOGO`, `ASSET_STATUS_READY`), and so are the states of an upload session. `purpose` is required for each file of an upload session, and `size` is an int64 string.
+- **Breaking:** store, offers, contracts, affiliates and mail settings: a value that is not set is there as `null` (times, `stock`, `price_minor` of a variant, `todo` after the first page); a product has no `stock_was`; the `quantity` of an order line and the `commission_value` of an affiliate program are int64 strings; answering a return needs `accept`; `page_size` of store orders is 1 to 200.
+- **Breaking:** closed words are lower case and without a prefix everywhere: an invoice's `kind` and `saga_state` and its lines' `kind`, a credit note's `disposition` (`credit`, `refund`) and `refund_state`, `interval` (`month`, `year`), a limit's `window` (`hour` to `lifetime`) and `mode` (`hard`, `notify`), a meter's `aggregation`, a subscription's `state` (also in the answer of `access`), `fee_timing`, `timing` and `proration`, a promotion's `applies_to` and `duration`, dunning states, `debts[].kind` and the `status` of a sandbox close. The data of webhook events keeps the words it had.
+- **Breaking:** the list of a customer's limits has them under `entitlements` (was `items`).
+- **Breaking:** 64-bit numbers are strings everywhere: the amounts and receipt ids of a bank transfer, bank entries (`id`, `amount_minor`), `credits_per_unit`, `note_count`. Requests still take a number.
+- **Breaking:** payments, invoices, transfers, debts and disputes: a value that is not set is there, as `null` (times, objects) or `""` (texts); it used to be left out.
+- **Breaking:** changing a subscription that a provider runs answers `subscription`, `quote` (`null`) and `scheduled`, and its preview gives the whole quote with `by_provider`.
+- **Breaking:** the list of invoices takes a `page_size` up to 200 and gives 50 when none is given. A list parameter given more than once is not joined: write `a,b`.
+- **Breaking:** the API checks lengths, formats, closed lists, ids (UUID) and unknown fields before anything else and answers 400 `gateway.request.invalid`, with every wrong field in `details`.
 - **Breaking:** customers: the list of customers takes a `page_size` up to 200 (was 500) and gives 50 when none is given (was 100). `block_time`, `blocked_until`, `tax_id_validated_at` and `decide_time` are always there, `null` when not set. A field the API does not know (`actor`, `external_id` in the body of a block) is refused with 400.
 - **Breaking:** the `state` of a webhook delivery is `pending`, `delivered` or `failed`, the words the `state` filter takes (was `WEBHOOK_DELIVERY_STATE_PENDING` and so on).
 

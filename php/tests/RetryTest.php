@@ -97,7 +97,7 @@ final class RetryTest extends TestCase
         $this->transport = new F();
         $this->transport->push(F::error(500, 'INTERNAL', 'common.internal'), F::json(201, ['code' => 'x']));
         try {
-            $this->client()->meters->createMeter(['code' => 'x', 'aggregation' => 'AGGREGATION_SUM', 'unit_label' => 'u']);
+            $this->client()->meters->createMeter(['code' => 'x', 'aggregation' => 'sum', 'unit_label' => 'u']);
             self::fail('expected an exception');
         } catch (ServerException) {
             self::assertCount(1, $this->transport->requests);
@@ -107,7 +107,7 @@ final class RetryTest extends TestCase
     public function testServerErrorIsRetriedForPostWithIdempotencyKeyAndKeyIsStable(): void
     {
         $this->transport->push(F::error(500, 'INTERNAL', 'common.internal'), F::json(201, ['code' => 'x']));
-        $this->client()->meters->createMeter(['code' => 'x', 'aggregation' => 'AGGREGATION_SUM', 'unit_label' => 'u'], new RequestOptions(idempotencyKey: 'key-1'));
+        $this->client()->meters->createMeter(['code' => 'x', 'aggregation' => 'sum', 'unit_label' => 'u'], new RequestOptions(idempotencyKey: 'key-1'));
 
         self::assertCount(2, $this->transport->requests);
         self::assertSame('key-1', $this->transport->requests[0]->headers['Idempotency-Key']);

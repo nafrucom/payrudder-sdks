@@ -16,9 +16,11 @@ final class ListMetersResponse implements Model
 {
     /**
      * @param list<Meter>|null $meters
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $meters = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListMetersResponse implements Model
     {
         return new static(
             meters: Cast::models(Meter::class, $data['meters'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListMetersResponse implements Model
     {
         return Cast::compact([
             'meters' => Cast::wire($this->meters),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

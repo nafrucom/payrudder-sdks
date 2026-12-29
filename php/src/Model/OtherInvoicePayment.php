@@ -51,7 +51,7 @@ final class OtherInvoicePayment implements Model
         return Cast::compact([
             'provider' => $this->provider,
             'provider_ref' => $this->providerRef,
-            'amount_minor' => $this->amountMinor,
+            'amount_minor' => Cast::int64($this->amountMinor),
             'currency' => $this->currency,
             'paid_at' => $this->paidAt,
         ]);

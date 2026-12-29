@@ -18,11 +18,13 @@ final class CollectionTotalsResponse implements Model
      * @param list<CollectionTotals>|null $totals
      * @param string|null $from
      * @param string|null $to
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $totals = null,
         public readonly ?string $from = null,
         public readonly ?string $to = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final class CollectionTotalsResponse implements Model
             totals: Cast::models(CollectionTotals::class, $data['totals'] ?? null),
             from: Cast::string($data['from'] ?? null),
             to: Cast::string($data['to'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -46,6 +49,7 @@ final class CollectionTotalsResponse implements Model
             'totals' => Cast::wire($this->totals),
             'from' => $this->from,
             'to' => $this->to,
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

@@ -16,9 +16,11 @@ final class ListAddonsResponse implements Model
 {
     /**
      * @param list<Addon>|null $addons
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $addons = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListAddonsResponse implements Model
     {
         return new static(
             addons: Cast::models(Addon::class, $data['addons'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListAddonsResponse implements Model
     {
         return Cast::compact([
             'addons' => Cast::wire($this->addons),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

@@ -15,7 +15,7 @@ use Payrudder\Internal\Cast;
 final class RoutingRules implements Model
 {
     /**
-     * @param list<RoutingRulesRulesItem>|null $rules
+     * @param list<RoutingRule>|null $rules
      */
     public function __construct(
         public readonly ?array $rules = null,
@@ -27,7 +27,7 @@ final class RoutingRules implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            rules: Cast::models(RoutingRulesRulesItem::class, $data['rules'] ?? null),
+            rules: Cast::models(RoutingRule::class, $data['rules'] ?? null),
         );
     }
 

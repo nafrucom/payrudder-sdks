@@ -8,6 +8,7 @@ namespace Payrudder\Enum;
 
 enum DebtImportRowProblem: string
 {
+    case V = '';
     case NoCustomer = 'no_customer';
     case BadAmount = 'bad_amount';
     case BadCurrency = 'bad_currency';

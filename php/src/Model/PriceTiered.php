@@ -15,7 +15,7 @@ use Payrudder\Internal\Cast;
 final class PriceTiered implements Model
 {
     /**
-     * @param list<PriceTieredTiersItem>|null $tiers
+     * @param list<PriceTieredTiers>|null $tiers
      */
     public function __construct(
         public readonly ?array $tiers = null,
@@ -27,7 +27,7 @@ final class PriceTiered implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            tiers: Cast::models(PriceTieredTiersItem::class, $data['tiers'] ?? null),
+            tiers: Cast::models(PriceTieredTiers::class, $data['tiers'] ?? null),
         );
     }
 

@@ -8,6 +8,7 @@ namespace Payrudder\Enum;
 
 enum SetContractSettingsRequestWithdrawalRefund: string
 {
+    case V = '';
     case Full = 'full';
     case None = 'none';
 }

@@ -8,7 +8,8 @@ namespace Payrudder\Enum;
 
 enum CampaignInputDuration: string
 {
-    case CouponDurationOnce = 'COUPON_DURATION_ONCE';
-    case CouponDurationRepeating = 'COUPON_DURATION_REPEATING';
-    case CouponDurationForever = 'COUPON_DURATION_FOREVER';
+    case V = '';
+    case Once = 'once';
+    case Repeating = 'repeating';
+    case Forever = 'forever';
 }

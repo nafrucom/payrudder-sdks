@@ -16,9 +16,11 @@ final class GetAffiliateBalancesResponse implements Model
 {
     /**
      * @param list<AffiliateBalance>|null $balances
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $balances = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class GetAffiliateBalancesResponse implements Model
     {
         return new static(
             balances: Cast::models(AffiliateBalance::class, $data['balances'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class GetAffiliateBalancesResponse implements Model
     {
         return Cast::compact([
             'balances' => Cast::wire($this->balances),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

@@ -83,7 +83,7 @@ final class PayrudderCache
             $this->customerGenKey($customer),
             static fn(string $g): string => "ents:{$customer}:{$g}",
             $this->entitlementTtlMs,
-            fn(): array => self::wireList($this->client->customers->listEntitlements($customer)->items),
+            fn(): array => self::wireList($this->client->customers->listEntitlements($customer)->entitlements),
         );
 
         return array_values(array_map(static fn(mixed $s): EntitlementStatus => EntitlementStatus::fromArray(self::map($s)), $wire));

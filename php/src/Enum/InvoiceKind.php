@@ -8,10 +8,10 @@ namespace Payrudder\Enum;
 
 enum InvoiceKind: string
 {
-    case Regular = 'REGULAR';
-    case Correction = 'CORRECTION';
-    case Fee = 'FEE';
-    case Link = 'LINK';
-    case Claim = 'CLAIM';
-    case OnAccount = 'ON_ACCOUNT';
+    case Regular = 'regular';
+    case Correction = 'correction';
+    case Fee = 'fee';
+    case Link = 'link';
+    case Claim = 'claim';
+    case OnAccount = 'on_account';
 }

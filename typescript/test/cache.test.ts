@@ -12,7 +12,7 @@ function fakeClient(environment: "test" | "live" = "test") {
     environment,
     customers: {
       getEntitlement: (c: string, m: string) => (calls.push(`ent ${c} ${m}`), Promise.resolve(status({ customer_external_id: c, meter_code: m, used }))),
-      listEntitlements: (c: string) => (calls.push(`ents ${c}`), Promise.resolve({ items: [status({ customer_external_id: c, used })] })),
+      listEntitlements: (c: string) => (calls.push(`ents ${c}`), Promise.resolve({ entitlements: [status({ customer_external_id: c, used })] })),
     },
     plans: {
       listPlans: () => (calls.push("plans"), Promise.resolve({ plans: [{ id: "p1", code: "pro", name: "Pro", latest_version: 2, create_time: null }, { id: "p2", code: "draft", name: "Draft", latest_version: 0, create_time: null }] })),

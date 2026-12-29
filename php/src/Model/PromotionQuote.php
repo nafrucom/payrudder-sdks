@@ -24,6 +24,9 @@ final class PromotionQuote implements Model
      * @param int|null $totalMinor
      * @param string|null $currency
      * @param string|null $redemptionId
+     * @param array<string,mixed>|null $couponTranslations
+     * @param bool|null $automatic
+     * @param int|null $periods
      */
     public function __construct(
         public readonly ?bool $applied = null,
@@ -35,6 +38,9 @@ final class PromotionQuote implements Model
         public readonly ?int $totalMinor = null,
         public readonly ?string $currency = null,
         public readonly ?string $redemptionId = null,
+        public readonly ?array $couponTranslations = null,
+        public readonly ?bool $automatic = null,
+        public readonly ?int $periods = null,
     ) {}
 
     /**
@@ -52,6 +58,9 @@ final class PromotionQuote implements Model
             totalMinor: Cast::int($data['total_minor'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             redemptionId: Cast::string($data['redemption_id'] ?? null),
+            couponTranslations: Cast::map($data['coupon_translations'] ?? null),
+            automatic: Cast::bool($data['automatic'] ?? null),
+            periods: Cast::int($data['periods'] ?? null),
         );
     }
 
@@ -70,6 +79,9 @@ final class PromotionQuote implements Model
             'total_minor' => Cast::int64($this->totalMinor),
             'currency' => $this->currency,
             'redemption_id' => $this->redemptionId,
+            'coupon_translations' => Cast::wireMap($this->couponTranslations),
+            'automatic' => $this->automatic,
+            'periods' => $this->periods,
         ]);
     }
 }

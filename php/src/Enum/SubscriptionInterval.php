@@ -8,6 +8,6 @@ namespace Payrudder\Enum;
 
 enum SubscriptionInterval: string
 {
-    case SubscriptionIntervalMonth = 'SUBSCRIPTION_INTERVAL_MONTH';
-    case SubscriptionIntervalYear = 'SUBSCRIPTION_INTERVAL_YEAR';
+    case Month = 'month';
+    case Year = 'year';
 }

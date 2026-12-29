@@ -16,9 +16,11 @@ final class ListCouponsResponse implements Model
 {
     /**
      * @param list<Coupon>|null $coupons
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $coupons = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListCouponsResponse implements Model
     {
         return new static(
             coupons: Cast::models(Coupon::class, $data['coupons'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListCouponsResponse implements Model
     {
         return Cast::compact([
             'coupons' => Cast::wire($this->coupons),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

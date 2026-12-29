@@ -7,8 +7,8 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
-use Payrudder\Enum\CouponAppliesToItem;
 use Payrudder\Enum\CouponDuration;
+use Payrudder\Enum\CouponTarget;
 use Payrudder\Internal\Cast;
 
 /**
@@ -24,7 +24,7 @@ final class Coupon implements Model
      * @param int|null $amountMinor
      * @param string|null $currency
      * @param int|null $bonusPercentBps
-     * @param list<CouponAppliesToItem|string>|null $appliesTo
+     * @param list<CouponTarget|string>|null $appliesTo
      * @param CouponDuration|string|null $duration
      * @param int|null $durationPeriods
      * @param int|null $maxRedemptions
@@ -70,7 +70,7 @@ final class Coupon implements Model
             amountMinor: Cast::int($data['amount_minor'] ?? null),
             currency: Cast::string($data['currency'] ?? null),
             bonusPercentBps: Cast::int($data['bonus_percent_bps'] ?? null),
-            appliesTo: Cast::enums(CouponAppliesToItem::class, $data['applies_to'] ?? null),
+            appliesTo: Cast::enums(CouponTarget::class, $data['applies_to'] ?? null),
             duration: Cast::enum(CouponDuration::class, $data['duration'] ?? null),
             durationPeriods: Cast::int($data['duration_periods'] ?? null),
             maxRedemptions: Cast::int($data['max_redemptions'] ?? null),

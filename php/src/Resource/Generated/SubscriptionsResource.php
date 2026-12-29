@@ -17,12 +17,12 @@ use Payrudder\Model\ChangePlanResponse;
 use Payrudder\Model\ChangeQuote;
 use Payrudder\Model\ChangeRequest;
 use Payrudder\Model\ChangeSubscriptionResponse;
-use Payrudder\Model\CreateSubscriptionCheckoutResponse;
 use Payrudder\Model\CreateSubscriptionRequest;
 use Payrudder\Model\ListSubscriptionsResponse;
 use Payrudder\Model\SetSubscriptionAddonRequest;
 use Payrudder\Model\SetSubscriptionAddonResponse;
 use Payrudder\Model\Subscription;
+use Payrudder\Model\SubscriptionCheckout;
 use Payrudder\RequestOptions;
 
 /**
@@ -34,8 +34,6 @@ final class SubscriptionsResource extends AbstractResource
      * Subscriptions, newest first (or searched, narrowed and sorted) (GET /v1/subscriptions).
      *
      * @param string|null $customer
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param string|null $search
      * @param string|null $sort
      * @param string|null $state
@@ -44,21 +42,21 @@ final class SubscriptionsResource extends AbstractResource
      * @param string|null $startedFrom
      * @param string|null $startedTo
      * @param bool|null $hideReplaced
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listSubscriptions(?string $customer = null, ?int $pageSize = null, ?string $pageToken = null, ?string $search = null, ?string $sort = null, ?string $state = null, ?string $currency = null, ?string $interval = null, ?string $startedFrom = null, ?string $startedTo = null, ?bool $hideReplaced = null, ?RequestOptions $options = null): ListSubscriptionsResponse
+    public function listSubscriptions(?string $customer = null, ?string $search = null, ?string $sort = null, ?string $state = null, ?string $currency = null, ?string $interval = null, ?string $startedFrom = null, ?string $startedTo = null, ?bool $hideReplaced = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): ListSubscriptionsResponse
     {
-        return ListSubscriptionsResponse::fromArray($this->call('GET', '/v1/subscriptions', ['customer' => $customer, 'page_size' => $pageSize, 'page_token' => $pageToken, 'search' => $search, 'sort' => $sort, 'state' => $state, 'currency' => $currency, 'interval' => $interval, 'started_from' => $startedFrom, 'started_to' => $startedTo, 'hide_replaced' => $hideReplaced], null, $options));
+        return ListSubscriptionsResponse::fromArray($this->call('GET', '/v1/subscriptions', ['customer' => $customer, 'search' => $search, 'sort' => $sort, 'state' => $state, 'currency' => $currency, 'interval' => $interval, 'started_from' => $startedFrom, 'started_to' => $startedTo, 'hide_replaced' => $hideReplaced, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
     }
 
     /**
      * Walks every page of listSubscriptions, yielding one response per page. A page token passed in starts the walk there.
      *
      * @param string|null $customer
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param string|null $search
      * @param string|null $sort
      * @param string|null $state
@@ -67,14 +65,16 @@ final class SubscriptionsResource extends AbstractResource
      * @param string|null $startedFrom
      * @param string|null $startedTo
      * @param bool|null $hideReplaced
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @return Generator<int, ListSubscriptionsResponse>
      */
-    public function listSubscriptionsPages(?string $customer = null, ?int $pageSize = null, ?string $pageToken = null, ?string $search = null, ?string $sort = null, ?string $state = null, ?string $currency = null, ?string $interval = null, ?string $startedFrom = null, ?string $startedTo = null, ?bool $hideReplaced = null, ?RequestOptions $options = null): Generator
+    public function listSubscriptionsPages(?string $customer = null, ?string $search = null, ?string $sort = null, ?string $state = null, ?string $currency = null, ?string $interval = null, ?string $startedFrom = null, ?string $startedTo = null, ?bool $hideReplaced = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
         do {
-            $page = $this->listSubscriptions(customer: $customer, pageSize: $pageSize, pageToken: $pageToken, search: $search, sort: $sort, state: $state, currency: $currency, interval: $interval, startedFrom: $startedFrom, startedTo: $startedTo, hideReplaced: $hideReplaced, options: $options);
+            $page = $this->listSubscriptions(customer: $customer, search: $search, sort: $sort, state: $state, currency: $currency, interval: $interval, startedFrom: $startedFrom, startedTo: $startedTo, hideReplaced: $hideReplaced, pageSize: $pageSize, pageToken: $pageToken, options: $options);
             yield $page;
             $pageToken = $page->nextPageToken;
         } while ($pageToken !== null && $pageToken !== '');
@@ -84,8 +84,6 @@ final class SubscriptionsResource extends AbstractResource
      * Walks every page of listSubscriptions and yields the items one by one.
      *
      * @param string|null $customer
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param string|null $search
      * @param string|null $sort
      * @param string|null $state
@@ -94,13 +92,15 @@ final class SubscriptionsResource extends AbstractResource
      * @param string|null $startedFrom
      * @param string|null $startedTo
      * @param bool|null $hideReplaced
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @return Generator<int, Subscription>
      */
-    public function listSubscriptionsIterator(?string $customer = null, ?int $pageSize = null, ?string $pageToken = null, ?string $search = null, ?string $sort = null, ?string $state = null, ?string $currency = null, ?string $interval = null, ?string $startedFrom = null, ?string $startedTo = null, ?bool $hideReplaced = null, ?RequestOptions $options = null): Generator
+    public function listSubscriptionsIterator(?string $customer = null, ?string $search = null, ?string $sort = null, ?string $state = null, ?string $currency = null, ?string $interval = null, ?string $startedFrom = null, ?string $startedTo = null, ?bool $hideReplaced = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
-        foreach ($this->listSubscriptionsPages(customer: $customer, pageSize: $pageSize, pageToken: $pageToken, search: $search, sort: $sort, state: $state, currency: $currency, interval: $interval, startedFrom: $startedFrom, startedTo: $startedTo, hideReplaced: $hideReplaced, options: $options) as $page) {
+        foreach ($this->listSubscriptionsPages(customer: $customer, search: $search, sort: $sort, state: $state, currency: $currency, interval: $interval, startedFrom: $startedFrom, startedTo: $startedTo, hideReplaced: $hideReplaced, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
             foreach ($page->subscriptions ?? [] as $item) {
                 yield $item;
             }
@@ -238,9 +238,9 @@ final class SubscriptionsResource extends AbstractResource
      *
      * @throws PayrudderException
      */
-    public function createSubscriptionCheckout(string $id, ?RequestOptions $options = null): CreateSubscriptionCheckoutResponse
+    public function createSubscriptionCheckout(string $id, ?RequestOptions $options = null): SubscriptionCheckout
     {
-        return CreateSubscriptionCheckoutResponse::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/checkout', [], null, $options));
+        return SubscriptionCheckout::fromArray($this->call('POST', '/v1/subscriptions/' . rawurlencode($id) . '/checkout', [], null, $options));
     }
 
     /**

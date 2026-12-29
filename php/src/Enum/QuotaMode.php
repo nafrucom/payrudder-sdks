@@ -8,8 +8,6 @@ namespace Payrudder\Enum;
 
 enum QuotaMode: string
 {
-    case QuotaModeUnspecified = 'QUOTA_MODE_UNSPECIFIED';
-    case QuotaModeHard = 'QUOTA_MODE_HARD';
-    case QuotaModeSoft = 'QUOTA_MODE_SOFT';
-    case QuotaModeNotify = 'QUOTA_MODE_NOTIFY';
+    case Hard = 'hard';
+    case Notify = 'notify';
 }

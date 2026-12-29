@@ -35,7 +35,7 @@ final class ConfirmInvoiceTransferRequest implements RequestBody
     public function toArray(): array
     {
         return Cast::compact([
-            'amount_minor' => $this->amountMinor,
+            'amount_minor' => Cast::int64($this->amountMinor),
             'currency' => $this->currency,
             'bank_reference' => $this->bankReference,
             'received_at' => $this->receivedAt,

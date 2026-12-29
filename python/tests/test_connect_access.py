@@ -12,7 +12,7 @@ ACCESS = {
     "customer_external_id": "u1",
     "allowed": True,
     "reason": "ok",
-    "subscription": {"id": "s1", "state": "SUBSCRIPTION_STATE_ACTIVE", "plan_code": "pro", "trial_ends_at": None, "cancel_at_period_end": False},
+    "subscription": {"id": "s1", "state": "active", "plan_code": "pro", "trial_ends_at": None, "cancel_at_period_end": False},
     "meters": [{"customer_external_id": "u1", "meter_code": "api", "used": "9", "limit": "10", "unlimited": False,
                 "allowed": True, "mode": "hard", "over_limit": False, "suspended": False}],
     "notices": [{"code": "limit_near", "severity": "warning", "meter_code": "api", "at": None}],

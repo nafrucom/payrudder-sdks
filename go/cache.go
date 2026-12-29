@@ -189,7 +189,7 @@ func (c *Cache) Entitlements(ctx context.Context, customer string) ([]Entitlemen
 			if err != nil {
 				return nil, err
 			}
-			return res.Items, nil
+			return res.Entitlements, nil
 		})
 }
 

@@ -34,7 +34,7 @@ func (s *accessServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		s.accesses++
 		s.mu.Unlock()
-		_, _ = io.WriteString(w, `{"customer_external_id":"u1","allowed":true,"reason":"ok","subscription":{"id":"s1","state":"SUBSCRIPTION_STATE_ACTIVE","plan_code":"pro","trial_ends_at":null,"cancel_at_period_end":false},`+
+		_, _ = io.WriteString(w, `{"customer_external_id":"u1","allowed":true,"reason":"ok","subscription":{"id":"s1","state":"active","plan_code":"pro","trial_ends_at":null,"cancel_at_period_end":false},`+
 			`"meters":[{"customer_external_id":"u1","meter_code":"api","used":"9","limit":"10","unlimited":false,"allowed":true,"mode":"hard","over_limit":false,"suspended":false}],"notices":[{"code":"limit_near","severity":"warning","meter_code":"api","at":null}]}`)
 	}
 }

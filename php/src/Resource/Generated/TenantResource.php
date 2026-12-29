@@ -20,7 +20,7 @@ use Payrudder\RequestOptions;
 final class TenantResource extends AbstractResource
 {
     /**
-     * Draw a READY invoice_logo asset on the tenant's invoice PDFs (PUT /v1/tenant/invoice-logo).
+     * Draw a ready invoice_logo asset on the tenant's invoice PDFs (PUT /v1/tenant/invoice-logo).
      *
      * @param SetInvoiceLogoRequest|array<string,mixed> $body
      * @param RequestOptions|null $options

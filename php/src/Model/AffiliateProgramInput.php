@@ -19,7 +19,7 @@ final class AffiliateProgramInput implements RequestBody
 {
     /**
      * @param AffiliateProgramInputCommissionKind|string $commissionKind
-     * @param string $commissionValue
+     * @param int $commissionValue
      * @param AffiliateProgramInputStatus|string|null $status
      * @param string|null $currency
      * @param AffiliateProgramInputCommissionTerm|string|null $commissionTerm
@@ -36,7 +36,7 @@ final class AffiliateProgramInput implements RequestBody
      */
     public function __construct(
         public readonly AffiliateProgramInputCommissionKind|string $commissionKind,
-        public readonly string $commissionValue,
+        public readonly int $commissionValue,
         public readonly AffiliateProgramInputStatus|string|null $status = null,
         public readonly ?string $currency = null,
         public readonly AffiliateProgramInputCommissionTerm|string|null $commissionTerm = null,
@@ -59,7 +59,7 @@ final class AffiliateProgramInput implements RequestBody
     {
         return Cast::compact([
             'commission_kind' => Cast::wire($this->commissionKind),
-            'commission_value' => $this->commissionValue,
+            'commission_value' => Cast::int64($this->commissionValue),
             'status' => Cast::wire($this->status),
             'currency' => $this->currency,
             'commission_term' => Cast::wire($this->commissionTerm),

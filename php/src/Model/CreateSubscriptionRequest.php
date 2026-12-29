@@ -7,8 +7,8 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\RequestBody;
-use Payrudder\Enum\CreateSubscriptionRequestFeeTiming;
-use Payrudder\Enum\CreateSubscriptionRequestInterval;
+use Payrudder\Enum\FeeTiming;
+use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Internal\Cast;
 
 /**
@@ -22,13 +22,13 @@ final class CreateSubscriptionRequest implements RequestBody
      * @param int|null $planVersion
      * @param string|null $startTime
      * @param int|null $trialDays
-     * @param CreateSubscriptionRequestInterval|string|null $interval
+     * @param SubscriptionInterval|string|null $interval
      * @param string|null $currency
      * @param string|null $provider
      * @param string|null $couponCode
      * @param int|null $quantity
-     * @param CreateSubscriptionRequestFeeTiming|string|null $feeTiming
-     * @param list<CreateSubscriptionRequestAddonsItem>|null $addons
+     * @param FeeTiming|string|null $feeTiming
+     * @param list<NewSubscriptionAddon>|null $addons
      */
     public function __construct(
         public readonly string $customerExternalId,
@@ -36,12 +36,12 @@ final class CreateSubscriptionRequest implements RequestBody
         public readonly ?int $planVersion = null,
         public readonly ?string $startTime = null,
         public readonly ?int $trialDays = null,
-        public readonly CreateSubscriptionRequestInterval|string|null $interval = null,
+        public readonly SubscriptionInterval|string|null $interval = null,
         public readonly ?string $currency = null,
         public readonly ?string $provider = null,
         public readonly ?string $couponCode = null,
         public readonly ?int $quantity = null,
-        public readonly CreateSubscriptionRequestFeeTiming|string|null $feeTiming = null,
+        public readonly FeeTiming|string|null $feeTiming = null,
         public readonly ?array $addons = null,
     ) {}
 

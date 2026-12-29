@@ -17,10 +17,12 @@ final class ListPlansResponse implements Model
     /**
      * @param list<Plan>|null $plans
      * @param list<PlanCategory>|null $categories
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $plans = null,
         public readonly ?array $categories = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -31,6 +33,7 @@ final class ListPlansResponse implements Model
         return new static(
             plans: Cast::models(Plan::class, $data['plans'] ?? null),
             categories: Cast::models(PlanCategory::class, $data['categories'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -42,6 +45,7 @@ final class ListPlansResponse implements Model
         return Cast::compact([
             'plans' => Cast::wire($this->plans),
             'categories' => Cast::wire($this->categories),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

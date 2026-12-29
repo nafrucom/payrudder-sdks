@@ -15,7 +15,7 @@ use Payrudder\Internal\Cast;
 final class RoutingRulesInput implements RequestBody
 {
     /**
-     * @param list<RoutingRulesInputRulesItem>|null $rules
+     * @param list<RoutingRule>|null $rules
      */
     public function __construct(
         public readonly ?array $rules = null,

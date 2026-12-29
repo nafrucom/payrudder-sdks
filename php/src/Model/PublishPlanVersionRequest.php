@@ -19,6 +19,7 @@ final class PublishPlanVersionRequest implements RequestBody
      * @param int|null $baseFeeMinor
      * @param list<CurrencyFeeInput>|null $fees
      * @param list<PriceInput>|null $prices
+     * @param list<CurrencyPricesInput>|null $currencyPrices
      * @param list<EntitlementInput>|null $entitlements
      * @param int|null $trialDays
      * @param bool|null $prorateAfterTrial
@@ -32,6 +33,7 @@ final class PublishPlanVersionRequest implements RequestBody
         public readonly ?int $baseFeeMinor = null,
         public readonly ?array $fees = null,
         public readonly ?array $prices = null,
+        public readonly ?array $currencyPrices = null,
         public readonly ?array $entitlements = null,
         public readonly ?int $trialDays = null,
         public readonly ?bool $prorateAfterTrial = null,
@@ -51,6 +53,7 @@ final class PublishPlanVersionRequest implements RequestBody
             'base_fee_minor' => Cast::int64($this->baseFeeMinor),
             'fees' => Cast::wire($this->fees),
             'prices' => Cast::wire($this->prices),
+            'currency_prices' => Cast::wire($this->currencyPrices),
             'entitlements' => Cast::wire($this->entitlements),
             'trial_days' => $this->trialDays,
             'prorate_after_trial' => $this->prorateAfterTrial,

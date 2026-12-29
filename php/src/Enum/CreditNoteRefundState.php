@@ -8,7 +8,8 @@ namespace Payrudder\Enum;
 
 enum CreditNoteRefundState: string
 {
-    case RefundStateRequested = 'REFUND_STATE_REQUESTED';
-    case RefundStateRefunded = 'REFUND_STATE_REFUNDED';
-    case RefundStateFailed = 'REFUND_STATE_FAILED';
+    case V = '';
+    case Requested = 'requested';
+    case Refunded = 'refunded';
+    case Failed = 'failed';
 }

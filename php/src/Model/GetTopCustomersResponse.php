@@ -18,11 +18,13 @@ final class GetTopCustomersResponse implements Model
      * @param string|null $precision
      * @param int|null $quantityScale
      * @param list<GetTopCustomersCustomer>|null $customers
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?string $precision = null,
         public readonly ?int $quantityScale = null,
         public readonly ?array $customers = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final class GetTopCustomersResponse implements Model
             precision: Cast::string($data['precision'] ?? null),
             quantityScale: Cast::int($data['quantity_scale'] ?? null),
             customers: Cast::models(GetTopCustomersCustomer::class, $data['customers'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -46,6 +49,7 @@ final class GetTopCustomersResponse implements Model
             'precision' => $this->precision,
             'quantity_scale' => $this->quantityScale,
             'customers' => Cast::wire($this->customers),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

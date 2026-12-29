@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
-use Payrudder\Enum\CustomerAccessSubscriptionState;
+use Payrudder\Enum\SubscriptionState;
 use Payrudder\Internal\Cast;
 
 /**
@@ -17,14 +17,14 @@ final class CustomerAccessSubscription implements Model
 {
     /**
      * @param string|null $id
-     * @param CustomerAccessSubscriptionState|string|null $state
+     * @param SubscriptionState|string|null $state
      * @param string|null $planCode
      * @param string|null $trialEndsAt
      * @param bool|null $cancelAtPeriodEnd
      */
     public function __construct(
         public readonly ?string $id = null,
-        public readonly CustomerAccessSubscriptionState|string|null $state = null,
+        public readonly SubscriptionState|string|null $state = null,
         public readonly ?string $planCode = null,
         public readonly ?string $trialEndsAt = null,
         public readonly ?bool $cancelAtPeriodEnd = null,
@@ -37,7 +37,7 @@ final class CustomerAccessSubscription implements Model
     {
         return new static(
             id: Cast::string($data['id'] ?? null),
-            state: Cast::enum(CustomerAccessSubscriptionState::class, $data['state'] ?? null),
+            state: Cast::enum(SubscriptionState::class, $data['state'] ?? null),
             planCode: Cast::string($data['plan_code'] ?? null),
             trialEndsAt: Cast::string($data['trial_ends_at'] ?? null),
             cancelAtPeriodEnd: Cast::bool($data['cancel_at_period_end'] ?? null),

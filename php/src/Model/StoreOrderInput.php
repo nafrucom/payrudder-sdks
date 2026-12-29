@@ -17,7 +17,7 @@ final class StoreOrderInput implements RequestBody
 {
     /**
      * @param string $customerExternalId
-     * @param list<StoreOrderInputLinesItem> $lines
+     * @param list<StoreOrderInputLines> $lines
      * @param string|null $shippingLabel
      * @param StoreOrderInputLanguage|string|null $language
      * @param int|null $expiresInDays

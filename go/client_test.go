@@ -513,8 +513,8 @@ func TestRawBodyDownload(t *testing.T) {
 
 func TestCancelSubscriptionAlwaysAnswersSubscriptionAndCredit(t *testing.T) {
 	bodies := []string{
-		`{"subscription":{"id":"s1","state":"SUBSCRIPTION_STATE_CANCELLED"},"credited_minor":"0"}`,
-		`{"subscription":{"id":"s1","state":"SUBSCRIPTION_STATE_CANCELLED"},"credited_minor":"1250"}`,
+		`{"subscription":{"id":"s1","state":"cancelled"},"credited_minor":"0"}`,
+		`{"subscription":{"id":"s1","state":"cancelled"},"credited_minor":"1250"}`,
 	}
 	var i int
 	c, _ := newTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

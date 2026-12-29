@@ -86,9 +86,11 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     'AffiliateFunnel': {
         'clicks': ('int',),
-        'commissions': ('list', ('model', 'AffiliateFunnelCommissionsItem')),
+        'referrals': ('int',),
+        'paying_customers': ('int',),
+        'commissions': ('list', ('model', 'AffiliateFunnelCommissions')),
     },
-    'AffiliateFunnelCommissionsItem': {
+    'AffiliateFunnelCommissions': {
         'earned_minor': ('int',),
         'reversed_minor': ('int',),
     },
@@ -104,6 +106,7 @@ MODELS: dict[str, dict[str, Any]] = {
         'min_payout_minor': ('int',),
     },
     'AffiliateProgramInput': {
+        'commission_value': ('int',),
         'min_payout_minor': ('int',),
     },
     'Asset': {
@@ -203,6 +206,12 @@ MODELS: dict[str, dict[str, Any]] = {
     'CreateStoreReturnRequest': {
         'lines': ('list', ('model', 'StoreReturnLine')),
     },
+    'CreateUploadSessionFile': {
+        'size': ('int',),
+    },
+    'CreateUploadSessionRequest': {
+        'files': ('list', ('model', 'CreateUploadSessionFile')),
+    },
     'CreatedPaymentLink': {
         'credits': ('int',),
         'amount_minor': ('int',),
@@ -285,6 +294,12 @@ MODELS: dict[str, dict[str, Any]] = {
     'CurrencyFeeInput': {
         'base_fee_minor': ('int',),
     },
+    'CurrencyPrices': {
+        'prices': ('list', ('model', 'Price')),
+    },
+    'CurrencyPricesInput': {
+        'prices': ('list', ('model', 'PriceInput')),
+    },
     'CustomerAccess': {
         'meters': ('list', ('model', 'EntitlementStatus')),
     },
@@ -322,9 +337,13 @@ MODELS: dict[str, dict[str, Any]] = {
         'debts': ('int',),
     },
     'Dispute': {
+        'id': ('int',),
         'amount_minor': ('int',),
         'fee_minor': ('int',),
         'note_count': ('int',),
+    },
+    'DisputeEvent': {
+        'id': ('int',),
     },
     'EInvoiceList': {
         'total': ('int',),
@@ -385,6 +404,7 @@ MODELS: dict[str, dict[str, Any]] = {
         'mrr_minor': ('int',),
         'new_subscriptions': ('int',),
         'new_mrr_minor': ('int',),
+        'churned': ('int',),
         'churned_mrr_minor': ('int',),
     },
     'GetTopCustomersCustomer': {
@@ -403,6 +423,8 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     'InvoiceLine': {
         'amount_minor': ('int',),
+        'campaign_off_minor': ('int',),
+        'gross_minor': ('int',),
     },
     'InvoicePayment': {
         'amount_minor': ('int',),
@@ -463,11 +485,14 @@ MODELS: dict[str, dict[str, Any]] = {
     'ListDebtorsResponse': {
         'debtors': ('list', ('model', 'Debtor')),
     },
+    'ListDisputeEventsResponse': {
+        'events': ('list', ('model', 'DisputeEvent')),
+    },
     'ListDisputesResponse': {
         'disputes': ('list', ('model', 'Dispute')),
     },
     'ListEntitlementsResponse': {
-        'items': ('list', ('model', 'EntitlementStatus')),
+        'entitlements': ('list', ('model', 'EntitlementStatus')),
     },
     'ListInvoicesResponse': {
         'invoices': ('list', ('model', 'Invoice')),
@@ -552,6 +577,7 @@ MODELS: dict[str, dict[str, Any]] = {
         'amount_minor': ('int',),
     },
     'Payment': {
+        'id': ('int',),
         'amount_minor': ('int',),
     },
     'PaymentLink': {
@@ -565,6 +591,7 @@ MODELS: dict[str, dict[str, Any]] = {
         'included_credits': ('int',),
         'credit_rollover_cap': ('int',),
         'fees': ('list', ('model', 'CurrencyFee')),
+        'currency_prices': ('list', ('model', 'CurrencyPrices')),
     },
     'Price': {
         'tiered': ('model', 'PriceTiered'),
@@ -581,18 +608,18 @@ MODELS: dict[str, dict[str, Any]] = {
         'package_price_minor': ('int',),
     },
     'PriceInputTiered': {
-        'tiers': ('list', ('model', 'PriceInputTieredTiersItem')),
+        'tiers': ('list', ('model', 'PriceInputTieredTiers')),
     },
-    'PriceInputTieredTiersItem': {
+    'PriceInputTieredTiers': {
         'flat_fee_minor': ('int',),
     },
     'PricePackage': {
         'package_price_minor': ('int',),
     },
     'PriceTiered': {
-        'tiers': ('list', ('model', 'PriceTieredTiersItem')),
+        'tiers': ('list', ('model', 'PriceTieredTiers')),
     },
-    'PriceTieredTiersItem': {
+    'PriceTieredTiers': {
         'flat_fee_minor': ('int',),
     },
     'PromotionCode': {
@@ -608,11 +635,13 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     'PromotionQuoteRequest': {
         'amount_minor': ('int',),
+        'credits': ('int',),
     },
     'PublishPlanVersionRequest': {
         'base_fee_minor': ('int',),
         'fees': ('list', ('model', 'CurrencyFeeInput')),
         'prices': ('list', ('model', 'PriceInput')),
+        'currency_prices': ('list', ('model', 'CurrencyPricesInput')),
         'included_credits': ('int',),
         'credit_rollover_cap': ('int',),
     },
@@ -622,7 +651,7 @@ MODELS: dict[str, dict[str, Any]] = {
     'RecordAccountPaymentRequest': {
         'amount_minor': ('int',),
     },
-    'RemindDebtorsResponse': {
+    'RemindersQueued': {
         'queued': ('int',),
     },
     'RequestContractWithdrawalRefundRequest': {
@@ -663,6 +692,12 @@ MODELS: dict[str, dict[str, Any]] = {
     'StoreOrderEvent': {
         'amount_minor': ('int',),
     },
+    'StoreOrderInput': {
+        'lines': ('list', ('model', 'StoreOrderInputLines')),
+    },
+    'StoreOrderInputLines': {
+        'quantity': ('int',),
+    },
     'StoreOrderItem': {
         'quantity': ('int',),
         'unit_amount_minor': ('int',),
@@ -673,7 +708,6 @@ MODELS: dict[str, dict[str, Any]] = {
     'StoreProduct': {
         'price_minor': ('int',),
         'stock': ('int',),
-        'stock_was': ('int',),
         'variants': ('list', ('model', 'StoreVariant')),
     },
     'StoreProductInput': {
@@ -709,6 +743,7 @@ MODELS: dict[str, dict[str, Any]] = {
         'unit_price_minor': ('int',),
     },
     'TransferReceipt': {
+        'id': ('int',),
         'amount_minor': ('int',),
     },
     'TransferReceiptResult': {
@@ -716,12 +751,17 @@ MODELS: dict[str, dict[str, Any]] = {
         'transfer': ('model', 'InvoiceTransfer'),
     },
     'UpcomingInvoice': {
-        'lines': ('list', ('model', 'InvoiceLine')),
+        'lines': ('list', ('model', 'UpcomingInvoiceLine')),
         'subtotal_minor': ('int',),
         'tax_minor': ('int',),
         'credit_minor': ('int',),
         'total_minor': ('int',),
         'credit_surplus_minor': ('int',),
+    },
+    'UpcomingInvoiceLine': {
+        'amount_minor': ('int',),
+        'campaign_off_minor': ('int',),
+        'gross_minor': ('int',),
     },
     'UploadAssetsResponse': {
         'results': ('list', ('model', 'UploadAssetsResult')),
@@ -732,9 +772,9 @@ MODELS: dict[str, dict[str, Any]] = {
     'UploadFile': {
         'size': ('int',),
         'part_size': ('int',),
-        'uploaded_parts': ('list', ('model', 'UploadFileUploadedPartsItem')),
+        'uploaded_parts': ('list', ('model', 'UploadFileUploadedParts')),
     },
-    'UploadFileUploadedPartsItem': {
+    'UploadFileUploadedParts': {
         'size': ('int',),
     },
     'UploadSession': {

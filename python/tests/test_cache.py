@@ -30,7 +30,7 @@ class FakeClient:
 
     def _ents(self, c: str) -> dict[str, Any]:
         self.calls.append(f"ents {c}")
-        return {"items": [self._status(c, "api")]}
+        return {"entitlements": [self._status(c, "api")]}
 
     def _plans(self) -> dict[str, Any]:
         self.calls.append("plans")

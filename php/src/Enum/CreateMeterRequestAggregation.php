@@ -8,9 +8,9 @@ namespace Payrudder\Enum;
 
 enum CreateMeterRequestAggregation: string
 {
-    case AggregationSum = 'AGGREGATION_SUM';
-    case AggregationCount = 'AGGREGATION_COUNT';
-    case AggregationMax = 'AGGREGATION_MAX';
-    case AggregationUnique = 'AGGREGATION_UNIQUE';
-    case AggregationLast = 'AGGREGATION_LAST';
+    case Sum = 'sum';
+    case Count = 'count';
+    case Max = 'max';
+    case Unique = 'unique';
+    case Last = 'last';
 }

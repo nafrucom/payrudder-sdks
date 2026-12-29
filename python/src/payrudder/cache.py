@@ -149,7 +149,7 @@ class PayrudderCache:
             self._customer_gen_key(customer),
             lambda g: f"ents:{customer}:{g}",
             self._ent_ttl,
-            lambda: self._client.customers.list_entitlements(customer)["items"],
+            lambda: self._client.customers.list_entitlements(customer)["entitlements"],
         )
 
     def access(self, customer: str, meters: Sequence[str] = (), member: str | None = None) -> m.CustomerAccess:

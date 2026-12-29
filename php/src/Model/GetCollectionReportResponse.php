@@ -16,9 +16,11 @@ final class GetCollectionReportResponse implements Model
 {
     /**
      * @param list<CollectionReportRow>|null $rows
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $rows = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class GetCollectionReportResponse implements Model
     {
         return new static(
             rows: Cast::models(CollectionReportRow::class, $data['rows'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class GetCollectionReportResponse implements Model
     {
         return Cast::compact([
             'rows' => Cast::wire($this->rows),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

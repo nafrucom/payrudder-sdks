@@ -7,9 +7,9 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\RequestBody;
-use Payrudder\Enum\ChangeRequestInterval;
-use Payrudder\Enum\ChangeRequestProration;
-use Payrudder\Enum\ChangeRequestTiming;
+use Payrudder\Enum\ChangeProration;
+use Payrudder\Enum\ChangeTiming;
+use Payrudder\Enum\SubscriptionInterval;
 use Payrudder\Internal\Cast;
 
 /**
@@ -20,18 +20,18 @@ final class ChangeRequest implements RequestBody
     /**
      * @param string|null $planCode
      * @param int|null $planVersion
-     * @param ChangeRequestInterval|string|null $interval
-     * @param ChangeRequestTiming|string|null $timing
-     * @param ChangeRequestProration|string|null $proration
+     * @param SubscriptionInterval|string|null $interval
+     * @param ChangeTiming|string|null $timing
+     * @param ChangeProration|string|null $proration
      * @param string|null $changeTime
      * @param int|null $quantity
      */
     public function __construct(
         public readonly ?string $planCode = null,
         public readonly ?int $planVersion = null,
-        public readonly ChangeRequestInterval|string|null $interval = null,
-        public readonly ChangeRequestTiming|string|null $timing = null,
-        public readonly ChangeRequestProration|string|null $proration = null,
+        public readonly SubscriptionInterval|string|null $interval = null,
+        public readonly ChangeTiming|string|null $timing = null,
+        public readonly ChangeProration|string|null $proration = null,
         public readonly ?string $changeTime = null,
         public readonly ?int $quantity = null,
     ) {}

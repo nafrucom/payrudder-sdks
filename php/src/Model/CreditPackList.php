@@ -16,9 +16,11 @@ final class CreditPackList implements Model
 {
     /**
      * @param list<CreditPack>|null $packs
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $packs = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class CreditPackList implements Model
     {
         return new static(
             packs: Cast::models(CreditPack::class, $data['packs'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class CreditPackList implements Model
     {
         return Cast::compact([
             'packs' => Cast::wire($this->packs),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

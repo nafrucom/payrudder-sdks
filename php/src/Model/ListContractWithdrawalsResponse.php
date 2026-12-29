@@ -16,9 +16,11 @@ final class ListContractWithdrawalsResponse implements Model
 {
     /**
      * @param list<ContractWithdrawal>|null $withdrawals
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $withdrawals = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListContractWithdrawalsResponse implements Model
     {
         return new static(
             withdrawals: Cast::models(ContractWithdrawal::class, $data['withdrawals'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListContractWithdrawalsResponse implements Model
     {
         return Cast::compact([
             'withdrawals' => Cast::wire($this->withdrawals),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

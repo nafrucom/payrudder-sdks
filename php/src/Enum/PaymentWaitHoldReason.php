@@ -8,6 +8,7 @@ namespace Payrudder\Enum;
 
 enum PaymentWaitHoldReason: string
 {
+    case V = '';
     case CustomerBlocked = 'customer_blocked';
     case TenantOnHold = 'tenant_on_hold';
     case None = 'none';

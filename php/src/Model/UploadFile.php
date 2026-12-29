@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Payrudder\Model;
 
 use Payrudder\Contract\Model;
+use Payrudder\Enum\UploadFileStatus;
 use Payrudder\Internal\Cast;
 
 /**
@@ -17,18 +18,18 @@ final class UploadFile implements Model
     /**
      * @param string|null $assetId
      * @param string|null $filename
-     * @param string|null $status
+     * @param UploadFileStatus|string|null $status
      * @param string|null $rejectReason
      * @param int|null $size
      * @param int|null $partSize
      * @param int|null $partCount
      * @param list<PresignedPart>|null $presignedParts
-     * @param list<UploadFileUploadedPartsItem>|null $uploadedParts
+     * @param list<UploadFileUploadedParts>|null $uploadedParts
      */
     public function __construct(
         public readonly ?string $assetId = null,
         public readonly ?string $filename = null,
-        public readonly ?string $status = null,
+        public readonly UploadFileStatus|string|null $status = null,
         public readonly ?string $rejectReason = null,
         public readonly ?int $size = null,
         public readonly ?int $partSize = null,
@@ -45,13 +46,13 @@ final class UploadFile implements Model
         return new static(
             assetId: Cast::string($data['asset_id'] ?? null),
             filename: Cast::string($data['filename'] ?? null),
-            status: Cast::string($data['status'] ?? null),
+            status: Cast::enum(UploadFileStatus::class, $data['status'] ?? null),
             rejectReason: Cast::string($data['reject_reason'] ?? null),
             size: Cast::int($data['size'] ?? null),
             partSize: Cast::int($data['part_size'] ?? null),
             partCount: Cast::int($data['part_count'] ?? null),
             presignedParts: Cast::models(PresignedPart::class, $data['presigned_parts'] ?? null),
-            uploadedParts: Cast::models(UploadFileUploadedPartsItem::class, $data['uploaded_parts'] ?? null),
+            uploadedParts: Cast::models(UploadFileUploadedParts::class, $data['uploaded_parts'] ?? null),
         );
     }
 
@@ -63,7 +64,7 @@ final class UploadFile implements Model
         return Cast::compact([
             'asset_id' => $this->assetId,
             'filename' => $this->filename,
-            'status' => $this->status,
+            'status' => Cast::wire($this->status),
             'reject_reason' => $this->rejectReason,
             'size' => Cast::int64($this->size),
             'part_size' => Cast::int64($this->partSize),

@@ -16,7 +16,7 @@ use Payrudder\Internal\Cast;
 final class TaxRatesInput implements RequestBody
 {
     /**
-     * @param list<TaxRatesInputRatesItem>|null $rates
+     * @param list<TaxRateInput>|null $rates
      * @param TaxRatesInputTaxBehavior|string|null $taxBehavior
      */
     public function __construct(

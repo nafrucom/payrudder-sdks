@@ -16,9 +16,11 @@ final class ListContractVersionsResponse implements Model
 {
     /**
      * @param list<ContractVersion>|null $versions
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $versions = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListContractVersionsResponse implements Model
     {
         return new static(
             versions: Cast::models(ContractVersion::class, $data['versions'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListContractVersionsResponse implements Model
     {
         return Cast::compact([
             'versions' => Cast::wire($this->versions),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

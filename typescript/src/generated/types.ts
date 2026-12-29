@@ -3,134 +3,144 @@ import type { Int64, Int64Input } from "../int64";
 
 export type { Int64, Int64Input };
 
-/**
- * suspended (critical): you suspended the service. payment_required (critical): the first payment is not made, or an invoice became uncollectible.
- * payment_overdue (warning): a renewal is being retried. trial_ending (info): the trial ends within 7 days, `at` says when. subscription_ending (info): it is
- * cancelled at the end of the paid period, `at` says when when known. limit_reached (critical): a hard limit of `meter_code` is reached and no credits pay
- * for more (offer credits, when the meter has credits_per_unit, or a bigger plan). limit_on_credits (warning): a hard limit is used and the customer's
- * credits pay for the usage over it. limit_exceeded (warning): a notify limit is passed. limit_near (warning): 80 % of the limit is used.
- *
- */
+/** suspended (critical): you suspended the service. payment_required (critical): the first payment is not made, or an invoice became uncollectible. payment_overdue (warning): a renewal is being retried. trial_ending (info): the trial ends within 7 days, 'at' says when. subscription_ending (info): it is cancelled at the end of the paid period, 'at' says when when known. limit_reached (critical): a hard limit of 'meter_code' is reached and no credits pay for more (offer credits, when the meter has credits_per_unit, or a bigger plan). limit_on_credits (warning): a hard limit is used and the customer's credits pay for the usage over it. limit_exceeded (warning): a notify limit is passed. limit_near (warning): 80 % of the limit is used. */
 export interface AccessNotice {
   code: "suspended" | "payment_required" | "payment_overdue" | "trial_ending" | "subscription_ending" | "limit_reached" | "limit_on_credits" | "limit_exceeded" | "limit_near";
   severity: "info" | "warning" | "critical";
   /** The meter, for a limit notice; empty otherwise */
   meter_code: string;
+  /** When: the end of the trial or of the paid period, or when access stops; null when there is no time to say */
   at: string | null;
 }
 
 /** What is open, by how many days ago it was due */
 export interface AccountAgeing {
-  not_due_minor?: Int64;
-  days_1_30_minor?: Int64;
-  days_31_60_minor?: Int64;
-  days_61_90_minor?: Int64;
-  days_over_90_minor?: Int64;
+  not_due_minor: Int64;
+  days_1_30_minor: Int64;
+  days_31_60_minor: Int64;
+  days_61_90_minor: Int64;
+  days_over_90_minor: Int64;
 }
 
 export interface AccountBalance {
-  currency?: string;
-  currency_exponent?: number;
+  currency: string;
+  currency_exponent: number;
   /** Above 0: the customer owes it. Below 0: they have it to their credit */
-  balance_minor?: Int64;
+  balance_minor: Int64;
   /** The sum of the open debts */
-  open_minor?: Int64;
-  overdue_minor?: Int64;
+  open_minor: Int64;
+  overdue_minor: Int64;
   /** Credit no debt has used yet */
-  credit_minor?: Int64;
-  ageing?: AccountAgeing;
+  credit_minor: Int64;
+  ageing: AccountAgeing;
 }
 
 export interface AccountEntry {
-  id?: string;
-  kind?: "opening" | "correction";
-  amount_minor?: Int64;
-  currency?: string;
-  reason?: string;
-  entry_time?: string;
-  created_by?: string;
-  create_time?: string;
+  id: string;
+  kind: "opening" | "correction";
+  amount_minor: Int64;
+  currency: string;
+  reason: string;
+  entry_time: string;
+  created_by: string;
+  create_time: string;
   /** The debt an amount above 0 made */
-  invoice_id?: string;
+  invoice_id: string;
 }
 
 export interface AccountLine {
-  at?: string;
+  at: string;
   /** claim: a debt brought in from elsewhere. credit: credit the customer was given (a re-rating, a plan change) */
-  kind?: "invoice" | "claim" | "opening" | "correction" | "payment" | "credit_note" | "refund" | "cancelled" | "credit";
-  id?: string;
-  /** The invoice or debt it is about; absent when it is about the account as a whole */
-  invoice_id?: string;
-  number?: string;
-  description?: string;
+  kind: "invoice" | "claim" | "opening" | "correction" | "payment" | "credit_note" | "refund" | "cancelled" | "credit";
+  id: string;
+  /** The invoice or debt it is about; empty when it is about the account as a whole */
+  invoice_id: string;
+  number: string;
+  description: string;
   /** Above 0: the customer owes this much more. Below 0: this much less */
-  amount_minor?: Int64;
+  amount_minor: Int64;
   /** The balance after the line */
-  balance_minor?: Int64;
-  due_on?: string;
+  balance_minor: Int64;
+  /** Empty without one */
+  due_on: string;
   /** Of a payment: online, bank_transfer, cash or other */
-  method?: string;
+  method: string;
 }
 
 export interface AccountLineList {
-  currency?: string;
-  lines?: Array<AccountLine>;
-  next_page_token?: string;
+  currency: string;
+  lines: Array<AccountLine>;
+  next_page_token: string;
 }
 
 export interface AccountPayment {
-  id?: string;
+  id: string;
   /** The number of its receipt */
-  number?: string;
-  customer_external_id?: string;
-  method?: "cash" | "bank_transfer" | "other" | "online";
-  amount_minor?: Int64;
-  currency?: string;
-  received_time?: string;
-  reference?: string;
-  note?: string;
-  recorded_by?: string;
-  create_time?: string;
+  number: string;
+  customer_external_id: string;
+  method: "cash" | "bank_transfer" | "other" | "online";
+  amount_minor: Int64;
+  currency: string;
+  received_time: string;
+  reference: string;
+  note: string;
+  recorded_by: string;
+  create_time: string;
   /** The debts it paid */
-  paid?: Array<PaidDebt>;
+  paid: Array<PaidDebt>;
   /** What is left of it as the customer's credit */
-  credit_minor?: Int64;
+  credit_minor: Int64;
 }
 
 export interface AccountPaymentLink {
-  url?: string;
-  expires_at?: string;
-  amount_minor?: Int64;
-  currency?: string;
+  url: string;
+  expires_at: string;
+  amount_minor: Int64;
+  currency: string;
 }
 
 export interface AccountStatement {
-  customer_external_id?: string;
-  customer_name?: string;
-  seller_name?: string;
-  currency?: string;
-  currency_exponent?: number;
-  from?: string;
-  to?: string;
-  opening_minor?: Int64;
-  closing_minor?: Int64;
+  customer_external_id: string;
+  customer_name: string;
+  seller_name: string;
+  currency: string;
+  currency_exponent: number;
+  from: string;
+  to: string;
+  opening_minor: Int64;
+  closing_minor: Int64;
   /** What was added to the balance */
-  debit_minor?: Int64;
+  debit_minor: Int64;
   /** What was taken off it */
-  credit_minor?: Int64;
-  lines?: Array<AccountLine>;
-  time_zone?: string;
+  credit_minor: Int64;
+  lines: Array<AccountLine>;
+  time_zone: string;
 }
 
 export interface AccountStatementFile {
-  filename?: string;
-  content_type?: string;
+  filename: string;
+  content_type: string;
   /** The file in base64 */
-  content?: string;
+  content: string;
 }
 
 export interface AddAccountEntryRequest {
-  /** Made by the caller: the same id again returns the entry that was recorded (`409 billing.collections.entry_reused` with other values) */
+  /** Made by the caller: the same id again returns the entry that was recorded ('409 billing.collections.entry_reused' with other values) */
+  id: string;
+  kind: "opening" | "correction";
+  /** Above 0: the customer owes it. Below 0: it is in their favour */
+  amount_minor: Int64;
+  /** The environment's own when absent */
+  currency?: string;
+  reason: string;
+  /** The day the entry is dated; today when absent */
+  entry_date?: string;
+  /** Of an amount above 0: the last day to pay */
+  due_on?: string;
+}
+
+export interface AddAccountEntryRequestParams {
+  /** Made by the caller: the same id again returns the entry that was recorded ('409 billing.collections.entry_reused' with other values) */
   id: string;
   kind: "opening" | "correction";
   /** Above 0: the customer owes it. Below 0: it is in their favour */
@@ -224,29 +234,29 @@ export interface AddonLine {
   code: string;
   name: string;
   /** The name in other languages by language */
-  translations?: Record<string, Translation>;
+  translations: Record<string, Translation>;
   quantity: number;
   amount_minor: Int64;
   /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
-  tax_behavior?: "" | "inclusive" | "exclusive";
+  tax_behavior: "" | "inclusive" | "exclusive";
 }
 
 export interface AddonPrice {
-  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  interval: SubscriptionInterval;
   currency: string;
   amount_minor: Int64;
 }
 
 export interface AddonPriceParams {
-  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  interval: SubscriptionInterval;
   currency: string;
   amount_minor: Int64Input;
 }
 
 /** What buying, changing or removing an add-on does */
 export interface AddonQuote {
-  timing: "CHANGE_TIMING_IMMEDIATELY" | "CHANGE_TIMING_PERIOD_END";
-  effective_time?: string | null;
+  timing: ChangeTiming;
+  effective_time: string | null;
   /** Charged now for the days left of the period */
   amount_minor: Int64;
   /** The tax of amount_minor: inside it when the price is inclusive, else added */
@@ -256,11 +266,11 @@ export interface AddonQuote {
   /** What the add-on costs each period from the next one on, in the terms of its price */
   renewal_minor: Int64;
   currency: string;
-  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  interval: SubscriptionInterval;
   /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
-  tax_behavior?: "" | "inclusive" | "exclusive";
-  tax_name?: string;
-  tax_rate_bps?: number;
+  tax_behavior: "" | "inclusive" | "exclusive";
+  tax_name: string;
+  tax_rate_bps: number;
 }
 
 /** A postal address as printed on an invoice. Every part is optional. */
@@ -330,7 +340,7 @@ export interface AffiliateCommission {
   net_minor: Int64;
   /** The commission; negative on a reversal row */
   amount_minor: Int64;
-  /** How much of the commission has been taken back, format: int64 */
+  /** How much of the commission has been taken back */
   reversed_minor: Int64;
   status: "pending" | "approved" | "paid" | "reversed";
   parent_id: string;
@@ -345,15 +355,17 @@ export interface AffiliateFunnel {
   from_date: string;
   to_date: string;
   clicks: Int64;
-  /** Customers attributed in the period, format: int64 */
+  /** Customers attributed in the period */
   referrals: Int64;
-  /** Customers with a commission earned in the period, format: int64 */
+  /** Customers with a commission earned in the period */
   paying_customers: Int64;
-  commissions: Array<{
-    currency: string;
-    earned_minor: Int64;
-    reversed_minor: Int64;
-  }>;
+  commissions: Array<AffiliateFunnelCommissions>;
+}
+
+export interface AffiliateFunnelCommissions {
+  currency: string;
+  earned_minor: Int64;
+  reversed_minor: Int64;
 }
 
 export interface AffiliateJournalEntry {
@@ -421,7 +433,7 @@ export interface AffiliateProgramInput {
   status?: "draft" | "active" | "paused";
   commission_kind: "percent_bps" | "fixed";
   /** Basis points of the net, pre-tax amount paid (1000 is 10 %), or minor units of currency for fixed */
-  commission_value: string;
+  commission_value: Int64;
   /** Only for fixed; a percentage follows the currency of each invoice */
   currency?: string;
   commission_term?: "first_invoices" | "months" | "lifetime";
@@ -448,7 +460,7 @@ export interface AffiliateProgramInputParams {
   status?: "draft" | "active" | "paused";
   commission_kind: "percent_bps" | "fixed";
   /** Basis points of the net, pre-tax amount paid (1000 is 10 %), or minor units of currency for fixed */
-  commission_value: string;
+  commission_value: Int64Input;
   /** Only for fixed; a percentage follows the currency of each invoice */
   currency?: string;
   commission_term?: "first_invoices" | "months" | "lifetime";
@@ -491,12 +503,12 @@ export interface ApplyCouponRequest {
 export interface Asset {
   id: string;
   session_id: string;
-  purpose: "PURPOSE_INVOICE_LOGO" | "PURPOSE_INVOICE_ATTACHMENT" | "PURPOSE_GENERAL" | "PURPOSE_PRODUCT_IMAGE";
+  purpose: "invoice_logo" | "invoice_attachment" | "general" | "product_image";
   filename: string;
   content_type: string;
   size_bytes: Int64;
   sha256: string;
-  status: "ASSET_STATUS_PENDING" | "ASSET_STATUS_UPLOADING" | "ASSET_STATUS_SCANNING" | "ASSET_STATUS_READY" | "ASSET_STATUS_REJECTED" | "ASSET_STATUS_ABORTED" | "ASSET_STATUS_CORRUPT" | "ASSET_STATUS_DELETED";
+  status: "pending" | "uploading" | "scanning" | "ready" | "rejected" | "aborted" | "corrupt" | "deleted";
   reject_reason: string;
   create_time: string | null;
   complete_time: string | null;
@@ -544,10 +556,7 @@ export interface AuditEvent {
   create_time: string | null;
 }
 
-/**
- * Which column of a bank's CSV is what, counted from 0. `date_column`, `amount_column`, `text_column`, `date_format`, `decimal` and one of `currency` and `currency_column` are needed. When the bank has a column for each direction, `amount_column` is the one of incoming money. Outgoing money is never imported.
- *
- */
+/** Which column of a bank's CSV is what, counted from 0. 'date_column', 'amount_column', 'text_column', 'date_format', 'decimal' and one of 'currency' and 'currency_column' are needed. When the bank has a column for each direction, 'amount_column' is the one of incoming money. Outgoing money is never imported. */
 export interface BankCsvColumns {
   date_column?: number;
   /** Without a sign it came in, with a minus it went out */
@@ -577,7 +586,7 @@ export interface BankCsvTable {
   /** The first five */
   rows: Array<BankCsvRow>;
   columns: BankCsvColumns;
-  /** Whether columns are the ones you chose for files with these headings; else they are a guess, and never have an `id_column` */
+  /** Whether columns are the ones you chose for files with these headings; else they are a guess, and never have an 'id_column' */
   known: boolean;
 }
 
@@ -594,17 +603,17 @@ export interface BankEntry {
   /** What the sender wrote */
   reference: string;
   /** The sender's name, when the statement has it */
-  counterparty?: string;
+  counterparty: string;
   status: "matched" | "unmatched" | "ignored";
   /** Why it is unmatched: no_reference, unknown_code, ambiguous, currency_mismatch, other_account, expired, partial, overpaid, no_unique_id, possible_duplicate, reversed or the key of the refused receipt */
-  reason?: string;
+  reason: string;
   /** The invoice it paid, or the one it pointed at when the receipt was refused */
-  invoice_id?: string;
+  invoice_id: string;
   /** The customer whose account it was recorded on */
-  customer_external_id?: string;
-  actor?: string;
+  customer_external_id: string;
+  actor: string;
   /** When the bank took the credit back */
-  reversed_at?: string;
+  reversed_at: string | null;
   updated_at: string;
 }
 
@@ -626,7 +635,7 @@ export interface BankTransferInstructions {
   account_holder: string;
   /** Normalised: capitals, no spaces */
   iban: string;
-  bic?: string;
+  bic: string;
   /** What the customer writes on the transfer */
   reference: string;
 }
@@ -634,7 +643,7 @@ export interface BankTransferInstructions {
 export interface BillingRun {
   tenant_id: string;
   period_id: string;
-  status: "RUN_STATUS_SCHEDULED" | "RUN_STATUS_WAITING_WATERMARK" | "RUN_STATUS_RATING" | "RUN_STATUS_INVOICING" | "RUN_STATUS_COMPLETED" | "RUN_STATUS_FAILED";
+  status: "scheduled" | "waiting_watermark" | "rating" | "invoicing" | "completed" | "failed";
   cutoff_time: string | null;
   invoice_count: number;
   last_error: string;
@@ -683,7 +692,8 @@ export interface Campaign {
   amount_minor: Int64;
   currency: string;
   bonus_percent_bps: number;
-  duration: "COUPON_DURATION_UNSPECIFIED" | "COUPON_DURATION_ONCE" | "COUPON_DURATION_REPEATING" | "COUPON_DURATION_FOREVER";
+  /** Empty for a campaign on packs */
+  duration: "" | "once" | "repeating" | "forever";
   duration_periods: number;
   /** 0 = unlimited */
   max_redemptions: number;
@@ -698,13 +708,13 @@ export interface CampaignInput {
   name: string;
   /** 1000 is 10 %. Use one of percent_bps, amount_minor and bonus_percent_bps */
   percent_bps?: number;
-  /** Minor units of currency; needs currency. int64 as a string (a number is accepted) */
+  /** Minor units of currency; needs currency */
   amount_minor?: Int64;
   currency?: string;
   /** Extra credits on a credit pack purchase: 1000 is 10 % more. Packs only */
   bonus_percent_bps?: number;
   /** How many fees of a new subscription get it; plans only, default once */
-  duration?: "COUPON_DURATION_ONCE" | "COUPON_DURATION_REPEATING" | "COUPON_DURATION_FOREVER";
+  duration?: "" | "once" | "repeating" | "forever";
   /** For a repeating campaign, how many fees */
   duration_periods?: number;
   target: "plans" | "packs";
@@ -728,13 +738,13 @@ export interface CampaignInputParams {
   name: string;
   /** 1000 is 10 %. Use one of percent_bps, amount_minor and bonus_percent_bps */
   percent_bps?: number;
-  /** Minor units of currency; needs currency. int64 as a string (a number is accepted) */
+  /** Minor units of currency; needs currency */
   amount_minor?: Int64Input;
   currency?: string;
   /** Extra credits on a credit pack purchase: 1000 is 10 % more. Packs only */
   bonus_percent_bps?: number;
   /** How many fees of a new subscription get it; plans only, default once */
-  duration?: "COUPON_DURATION_ONCE" | "COUPON_DURATION_REPEATING" | "COUPON_DURATION_FOREVER";
+  duration?: "" | "once" | "repeating" | "forever";
   /** For a repeating campaign, how many fees */
   duration_periods?: number;
   target: "plans" | "packs";
@@ -758,12 +768,24 @@ export interface CancelOfferRequest {
   /** Told to the customer */
   reason?: string;
   /** How much of what was paid goes back; 0 is nothing */
+  refund_minor?: Int64;
+  /** You paid the customer back outside Payrudder */
+  refunded_by_hand?: boolean;
+}
+
+export interface CancelOfferRequestParams {
+  /** Told to the customer */
+  reason?: string;
+  /** How much of what was paid goes back; 0 is nothing */
   refund_minor?: Int64Input;
+  /** You paid the customer back outside Payrudder */
   refunded_by_hand?: boolean;
 }
 
 export interface CancelStoreOrderRequest {
+  /** Kept in the history */
   reason?: string;
+  /** You paid the buyer back outside Payrudder */
   refunded_by_hand?: boolean;
 }
 
@@ -794,15 +816,18 @@ export interface ChangePlanResponse {
   new_plan_fee_minor: Int64;
 }
 
+/** What a change does with the money of the running period */
+export type ChangeProration = "prorate" | "full" | "none";
+
 export interface ChangeQuote {
-  timing: "CHANGE_TIMING_IMMEDIATELY" | "CHANGE_TIMING_PERIOD_END";
-  proration: "CHANGE_PRORATION_PRORATE" | "CHANGE_PRORATION_FULL" | "CHANGE_PRORATION_NONE";
+  timing: ChangeTiming;
+  proration: ChangeProration;
   effective_time: string | null;
   period_start: string | null;
   period_end: string | null;
   /** The unused, prepaid part of the old fee */
   credit_minor: Int64;
-  /** What the new plan costs from the change, format: int64 */
+  /** What the new plan costs from the change */
   charge_minor: Int64;
   /** charge - credit: positive is invoiced, negative becomes a credit balance */
   net_minor: Int64;
@@ -812,23 +837,25 @@ export interface ChangeQuote {
   next_renewal_minor: Int64;
   plan_code: string;
   plan_version: number;
-  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  interval: SubscriptionInterval;
   /** The seats after the change */
   quantity: number;
   /** Whether the new price has the tax in it; credit, charge and net are in its terms */
-  tax_behavior?: "" | "inclusive" | "exclusive";
+  tax_behavior: "" | "inclusive" | "exclusive";
   /** The tax of the customer's country; empty when none applies */
-  tax_name?: string;
+  tax_name: string;
   /** 2000 is 20 % */
-  tax_rate_bps?: number;
+  tax_rate_bps: number;
   /** The tax of net_minor: inside it when the price is inclusive, else added */
-  tax_minor?: Int64;
+  tax_minor: Int64;
   /** What is invoiced (> 0) or credited (< 0) now, with tax and the add-ons */
-  total_minor?: Int64;
+  total_minor: Int64;
   /** What the change moves for add-ons: unused time of the ones that end, and in a new billing cycle the first period of the ones that go on. In tax_minor and total_minor, not in net_minor */
-  addons?: Array<AddonLine>;
+  addons: Array<AddonLine>;
   /** The add-ons that end with the change: they are not sold with the new plan, or have no price for its interval */
-  ending_addons?: Array<SubscriptionAddon>;
+  ending_addons: Array<SubscriptionAddon>;
+  /** The payment provider that renews the subscription worked it out: it says timing, interval, currency, credit_minor, charge_minor, net_minor (which total_minor repeats), next_renewal_minor and next_renewal_time, and the other fields are empty */
+  by_provider: boolean;
 }
 
 export interface ChangeRequest {
@@ -836,12 +863,9 @@ export interface ChangeRequest {
   plan_code?: string;
   /** 0 = latest */
   plan_version?: number;
-  /** Default keeps the interval */
-  interval?: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
-  /** Default depends on the direction of the change */
-  timing?: "CHANGE_TIMING_IMMEDIATELY" | "CHANGE_TIMING_PERIOD_END";
-  /** Default prorate. Prorate keeps the cycle within an interval; full starts a new cycle now; none moves no money now */
-  proration?: "CHANGE_PRORATION_PRORATE" | "CHANGE_PRORATION_FULL" | "CHANGE_PRORATION_NONE";
+  interval?: SubscriptionInterval;
+  timing?: ChangeTiming;
+  proration?: ChangeProration;
   /** Default now; not in the future */
   change_time?: string;
   /** The new number of seats; 0 or absent keeps it. A change of seats alone is immediate and prorated in either direction unless timing says otherwise: the unused time of the old seats is credited and the new seats are charged for the rest of the period */
@@ -850,10 +874,14 @@ export interface ChangeRequest {
 
 export interface ChangeSubscriptionResponse {
   subscription: Subscription | null;
+  /** Null for a subscription a payment provider renews */
   quote: ChangeQuote | null;
   /** True when the change waits for the end of the period */
   scheduled: boolean;
 }
+
+/** When a change takes effect */
+export type ChangeTiming = "immediately" | "period_end";
 
 export interface ClearInvoiceLogoResponse {
   invoice_logo_asset_id: string;
@@ -861,16 +889,16 @@ export interface ClearInvoiceLogoResponse {
 
 export interface CollectionReportRow {
   /** YYYY-MM */
-  period?: string;
-  currency?: string;
+  period: string;
+  currency: string;
   /** The payments of the month, whatever they paid; what was given back is not taken off */
-  collected_minor?: Int64;
-  payments?: Int64;
+  collected_minor: Int64;
+  payments: Int64;
   /** The debts and invoices due in the month; one without a due date was due on the day it was issued */
-  due_minor?: Int64;
+  due_minor: Int64;
   /** What of due_minor is still owed today */
-  open_minor?: Int64;
-  overdue_minor?: Int64;
+  open_minor: Int64;
+  overdue_minor: Int64;
 }
 
 export interface CollectionSettings {
@@ -882,23 +910,25 @@ export interface CollectionSettings {
 }
 
 export interface CollectionTotals {
-  currency?: string;
-  currency_exponent?: number;
-  open_minor?: Int64;
-  overdue_minor?: Int64;
-  ageing?: AccountAgeing;
+  currency: string;
+  currency_exponent: number;
+  open_minor: Int64;
+  overdue_minor: Int64;
+  ageing: AccountAgeing;
   /** Customers who owe something */
-  debtors?: Int64;
-  overdue_debtors?: Int64;
+  debtors: Int64;
+  overdue_debtors: Int64;
   /** The payments of the period, whatever they paid; what was given back is not taken off */
-  collected_minor?: Int64;
-  payments?: Int64;
+  collected_minor: Int64;
+  payments: Int64;
 }
 
 export interface CollectionTotalsResponse {
-  totals?: Array<CollectionTotals>;
-  from?: string;
-  to?: string;
+  totals: Array<CollectionTotals>;
+  from: string;
+  to: string;
+  /** Always empty: there is one row per currency */
+  next_page_token: string;
 }
 
 export interface CompleteUploadFilePart {
@@ -911,7 +941,7 @@ export interface CompleteUploadFileRequest {
 }
 
 export interface ConfirmInvoiceTransferRequest {
-  /** A JSON number like every amount of this operator route (a string of digits is accepted too) */
+  /** What arrived, in minor units of the currency */
   amount_minor: Int64;
   currency: string;
   /** When the bank booked it. Default now; not in the future. */
@@ -922,7 +952,7 @@ export interface ConfirmInvoiceTransferRequest {
 }
 
 export interface ConfirmInvoiceTransferRequestParams {
-  /** A JSON number like every amount of this operator route (a string of digits is accepted too) */
+  /** What arrived, in minor units of the currency */
   amount_minor: Int64Input;
   currency: string;
   /** When the bank booked it. Default now; not in the future. */
@@ -941,9 +971,9 @@ export interface ConnectCustomerMember {
 }
 
 export interface ConnectCustomerRequest {
-  /** The person's name, or the organisation's name when `member` is given */
+  /** The person's name, or the organisation's name when 'member' is given */
   name: string;
-  /** Required for a person. An organisation may leave it out: a new one takes its first member's e-mail. */
+  /** A plain e-mail address. Required for a person. An organisation may leave it out: a new one takes its first member's e-mail. */
   email?: string;
   /** The language of the customer's mails and pages */
   locale?: "en" | "tr" | "de" | "fr" | "es" | "ar";
@@ -951,7 +981,7 @@ export interface ConnectCustomerRequest {
   plan_code?: string;
   member?: ConnectCustomerMember;
   expires_in_days?: number;
-  /** The only plans the customer may start or move to (customer `allowed_plans`): given, it replaces the list and [] lifts it; left out, the list stays. Each code must name a plan. */
+  /** The only plans the customer may start or move to (customer 'allowed_plans'): given, it replaces the list and [] lifts it; left out, the list stays. Each code must name a plan. */
   allowed_plans?: Array<string>;
 }
 
@@ -1032,7 +1062,7 @@ export interface ContractRequirement {
   accept_time: string | null;
   has_template_notice: boolean;
   /** A notice (privacy), not an agreement: shown, optionally acknowledged, never a condition. It never makes satisfied false or enforced true. */
-  informational?: boolean;
+  informational: boolean;
 }
 
 export interface ContractSettings {
@@ -1099,7 +1129,7 @@ export interface CorrectEventsRequest {
 }
 
 export interface Coupon {
-  /** 2–40 letters, digits, - or _ */
+  /** 2 to 40 letters, digits, - or _ */
   code: string;
   name: string;
   id: string;
@@ -1111,9 +1141,9 @@ export interface Coupon {
   /** Extra credits on a credit purchase, in the same lot: 1000 is 10 % more. Credit purchases only */
   bonus_percent_bps: number;
   /** Where the coupon works; empty means all three (a bonus coupon: credit purchases) */
-  applies_to: Array<"COUPON_TARGET_SUBSCRIPTION" | "COUPON_TARGET_CREDIT_PURCHASE" | "COUPON_TARGET_PAYMENT">;
-  /** How long a subscription keeps the coupon; required when it applies to subscriptions */
-  duration: "COUPON_DURATION_ONCE" | "COUPON_DURATION_REPEATING" | "COUPON_DURATION_FOREVER";
+  applies_to: Array<CouponTarget>;
+  /** How long a subscription keeps the coupon; empty when it does not apply to subscriptions */
+  duration: "" | "once" | "repeating" | "forever";
   /** For a repeating coupon, how many fees */
   duration_periods: number;
   /** 0 or absent = unlimited. Counts the uses through all the coupon's codes */
@@ -1127,11 +1157,11 @@ export interface Coupon {
   /** Do not make the promotion code with the coupon's own text that a new coupon gets */
   without_default_code: boolean;
   /** The name in other languages by language (en, tr, de, fr, es, ar), at most 200 characters each; only name is read */
-  translations?: Record<string, Translation>;
+  translations: Record<string, Translation>;
 }
 
 export interface CouponInput {
-  /** 2–40 letters, digits, - or _ */
+  /** 2 to 40 letters, digits, - or _ */
   code: string;
   name?: string;
   id?: string;
@@ -1143,9 +1173,9 @@ export interface CouponInput {
   /** Extra credits on a credit purchase, in the same lot: 1000 is 10 % more. Credit purchases only */
   bonus_percent_bps?: number;
   /** Where the coupon works; empty means all three (a bonus coupon: credit purchases) */
-  applies_to?: Array<"COUPON_TARGET_SUBSCRIPTION" | "COUPON_TARGET_CREDIT_PURCHASE" | "COUPON_TARGET_PAYMENT">;
+  applies_to?: Array<CouponTarget>;
   /** How long a subscription keeps the coupon; required when it applies to subscriptions */
-  duration?: "COUPON_DURATION_ONCE" | "COUPON_DURATION_REPEATING" | "COUPON_DURATION_FOREVER";
+  duration?: "once" | "repeating" | "forever";
   /** For a repeating coupon, how many fees */
   duration_periods?: number;
   /** 0 or absent = unlimited. Counts the uses through all the coupon's codes */
@@ -1163,7 +1193,7 @@ export interface CouponInput {
 }
 
 export interface CouponInputParams {
-  /** 2–40 letters, digits, - or _ */
+  /** 2 to 40 letters, digits, - or _ */
   code: string;
   name?: string;
   id?: string;
@@ -1175,9 +1205,9 @@ export interface CouponInputParams {
   /** Extra credits on a credit purchase, in the same lot: 1000 is 10 % more. Credit purchases only */
   bonus_percent_bps?: number;
   /** Where the coupon works; empty means all three (a bonus coupon: credit purchases) */
-  applies_to?: Array<"COUPON_TARGET_SUBSCRIPTION" | "COUPON_TARGET_CREDIT_PURCHASE" | "COUPON_TARGET_PAYMENT">;
+  applies_to?: Array<CouponTarget>;
   /** How long a subscription keeps the coupon; required when it applies to subscriptions */
-  duration?: "COUPON_DURATION_ONCE" | "COUPON_DURATION_REPEATING" | "COUPON_DURATION_FOREVER";
+  duration?: "once" | "repeating" | "forever";
   /** For a repeating coupon, how many fees */
   duration_periods?: number;
   /** 0 or absent = unlimited. Counts the uses through all the coupon's codes */
@@ -1200,7 +1230,7 @@ export interface CouponRedemption {
   /** Empty when an operator applied the coupon or it came from a grant */
   promotion_code: string;
   customer_external_id: string;
-  target: "COUPON_TARGET_SUBSCRIPTION" | "COUPON_TARGET_CREDIT_PURCHASE" | "COUPON_TARGET_PAYMENT";
+  target: CouponTarget;
   /** The subscription, or the invoice */
   target_id: string;
   invoice_id: string;
@@ -1209,9 +1239,12 @@ export interface CouponRedemption {
   bonus_credits: Int64;
   currency: string;
   create_time: string | null;
-  /** Set when a void or a full refund reversed it, nullable: true */
-  reverse_time: string;
+  /** Set when a void or a full refund reversed it */
+  reverse_time: string | null;
 }
+
+/** What a coupon works on: the fee of a subscription, a purchase of credits, or a payment */
+export type CouponTarget = "subscription" | "credit_purchase" | "payment";
 
 export interface CreateAccountPaymentLinkRequest {
   invoice_ids?: Array<string>;
@@ -1302,7 +1335,7 @@ export interface CreateDebtImportRequest {
 export interface CreatedPaymentLink {
   id: string;
   kind: "invoice" | "adhoc" | "credit_pack";
-  /** paid: a single-use link that was paid */
+  /** paid: a single-use link that was paid, or a link to an invoice that is paid */
   status: "active" | "paid" | "expired" | "revoked";
   /** kind credit_pack: the pack sold */
   pack_id: string;
@@ -1334,12 +1367,15 @@ export interface CreatedPaymentLink {
   use_count: number;
   idempotency_key: string;
   /** kind adhoc: the order. Unit prices include VAT; the invoice has a line per item and the VAT per rate. A link with items is single-use and needs a buyer, a billing address and customer_external_id or customer_email */
-  items?: Array<LinkItem>;
+  items: Array<LinkItem>;
   /** kind adhoc: the buyer's e-mail; finds or makes the customer when customer_external_id is not given */
-  customer_email?: string;
+  customer_email: string;
   /** kind adhoc: the shop's own reference for the order; goes to the invoice, the webhook events and the return URL */
-  order_ref?: string;
-  buyer?: LinkBuyer;
+  order_ref: string;
+  /** Whether amount_minor has the tax in it; the page shows the total and the tax of the payer's country. A link for credits has its pack's. Empty: no tax is worked out (a link with items has the VAT in its unit prices) */
+  tax_behavior: "" | "inclusive" | "exclusive";
+  /** null without items */
+  buyer: LinkBuyer | null;
   /** The secret part of the link; shown once, empty on a replay */
   token: string;
   /** Absolute when the deployment has a public address set; empty on a replay */
@@ -1359,53 +1395,41 @@ export interface CreateInvoiceLinkResponse {
 
 export interface CreateMeterRequest {
   code: string;
-  /**
-   * How a customer's events of a billing period combine into one quantity. SUM adds the quantities, COUNT counts the events, MAX keeps the
-   * largest quantity. UNIQUE counts the distinct values of the event property named by value_property (an event without the property is not
-   * counted; quantity_scale must be 0). LAST is the quantity of the latest event of the period by event_time, ties broken by event id; an
-   * event that arrives after the period's cutoff never changes it. A code cannot change into or out of UNIQUE or LAST in a later version.
-   *
-   */
-  aggregation: "AGGREGATION_SUM" | "AGGREGATION_COUNT" | "AGGREGATION_MAX" | "AGGREGATION_UNIQUE" | "AGGREGATION_LAST";
-  /** Required for SUM, MAX and LAST (the event property holding the quantity) and for UNIQUE (the property whose distinct values are counted) */
+  /** How a customer's events of a billing period combine into one quantity. sum adds the quantities, count counts the events, max keeps the largest quantity. unique counts the distinct values of the event property named by value_property (an event without the property is not counted; quantity_scale must be 0). last is the quantity of the latest event of the period by event_time, ties broken by event id; an event that arrives after the period's cutoff never changes it. A code cannot change into or out of unique or last in a later version. */
+  aggregation: "sum" | "count" | "max" | "unique" | "last";
+  /** Required for sum, max and last (the event property holding the quantity) and for unique (the property whose distinct values are counted) */
   value_property?: string;
-  filter?: Record<string, {
-    values?: Array<string>;
-  }>;
+  filter?: Record<string, CreateMeterRequestFilter>;
   /** Decimal places, fixed per code */
   quantity_scale?: number;
   /** Any unit of your choice: tokens, GB-h, seats, minutes */
   unit_label: string;
   /** Any group of your choice to file the meter under (compute, storage, AI); changes nothing in metering or billing */
   category?: string;
-  /** 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0 (the default) = usage stops at the limit. On a SUM or COUNT meter each unit used is paid once; on a MAX, UNIQUE or LAST meter (a level, such as seats) each unit over the limit is paid once per quota window, at the window's highest value, and again in the next one. */
+  /** 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0 (the default) = usage stops at the limit. On a sum or count meter each unit used is paid once; on a max, unique or last meter (a level, such as seats) each unit over the limit is paid once per quota window, at the window's highest value, and again in the next one. */
   credits_per_unit?: Int64;
   /** unit_label in other languages (en, tr, de, fr, es, ar), at most 32 characters each; the new version keeps what this request sends */
   translations?: Record<string, Translation>;
 }
 
+export interface CreateMeterRequestFilter {
+  values?: Array<string>;
+}
+
 export interface CreateMeterRequestParams {
   code: string;
-  /**
-   * How a customer's events of a billing period combine into one quantity. SUM adds the quantities, COUNT counts the events, MAX keeps the
-   * largest quantity. UNIQUE counts the distinct values of the event property named by value_property (an event without the property is not
-   * counted; quantity_scale must be 0). LAST is the quantity of the latest event of the period by event_time, ties broken by event id; an
-   * event that arrives after the period's cutoff never changes it. A code cannot change into or out of UNIQUE or LAST in a later version.
-   *
-   */
-  aggregation: "AGGREGATION_SUM" | "AGGREGATION_COUNT" | "AGGREGATION_MAX" | "AGGREGATION_UNIQUE" | "AGGREGATION_LAST";
-  /** Required for SUM, MAX and LAST (the event property holding the quantity) and for UNIQUE (the property whose distinct values are counted) */
+  /** How a customer's events of a billing period combine into one quantity. sum adds the quantities, count counts the events, max keeps the largest quantity. unique counts the distinct values of the event property named by value_property (an event without the property is not counted; quantity_scale must be 0). last is the quantity of the latest event of the period by event_time, ties broken by event id; an event that arrives after the period's cutoff never changes it. A code cannot change into or out of unique or last in a later version. */
+  aggregation: "sum" | "count" | "max" | "unique" | "last";
+  /** Required for sum, max and last (the event property holding the quantity) and for unique (the property whose distinct values are counted) */
   value_property?: string;
-  filter?: Record<string, {
-    values?: Array<string>;
-  }>;
+  filter?: Record<string, CreateMeterRequestFilter>;
   /** Decimal places, fixed per code */
   quantity_scale?: number;
   /** Any unit of your choice: tokens, GB-h, seats, minutes */
   unit_label: string;
   /** Any group of your choice to file the meter under (compute, storage, AI); changes nothing in metering or billing */
   category?: string;
-  /** 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0 (the default) = usage stops at the limit. On a SUM or COUNT meter each unit used is paid once; on a MAX, UNIQUE or LAST meter (a level, such as seats) each unit over the limit is paid once per quota window, at the window's highest value, and again in the next one. */
+  /** 0 to 1000000 (a number is accepted too). Credits one unit costs once a customer has used a hard limit on the meter: the usage over the limit is paid from the customer's credits instead of refused, until they run out. 0 (the default) = usage stops at the limit. On a sum or count meter each unit used is paid once; on a max, unique or last meter (a level, such as seats) each unit over the limit is paid once per quota window, at the window's highest value, and again in the next one. */
   credits_per_unit?: Int64Input;
   /** unit_label in other languages (en, tr, de, fr, es, ar), at most 32 characters each; the new version keeps what this request sends */
   translations?: Record<string, Translation>;
@@ -1446,7 +1470,7 @@ export interface CreatePaymentLinkRequest {
   order_ref?: string;
   /** kind adhoc, without items: whether amount_minor has the tax in it. Left out: what the app chose (PUT /v1/tax-rates). The rate is the customer's country's, for a payer who is not a customer the seller's own. 400 billing.tax.bad_behavior with items */
   tax_behavior?: "inclusive" | "exclusive";
-  buyer?: LinkBuyer;
+  buyer?: LinkBuyerInput;
   shipping_address?: AddressInput;
 }
 
@@ -1485,14 +1509,14 @@ export interface CreatePaymentLinkRequestParams {
   order_ref?: string;
   /** kind adhoc, without items: whether amount_minor has the tax in it. Left out: what the app chose (PUT /v1/tax-rates). The rate is the customer's country's, for a payer who is not a customer the seller's own. 400 billing.tax.bad_behavior with items */
   tax_behavior?: "inclusive" | "exclusive";
-  buyer?: LinkBuyer;
+  buyer?: LinkBuyerInput;
   shipping_address?: AddressInput;
 }
 
 export interface CreatePaymentMethodSetupRequest {
   /** The provider whose page it is; only Stripe has one */
   provider?: "stripe";
-  /** Where the provider sends the customer after the page. `https` only */
+  /** Where the provider sends the customer after the page. 'https' only */
   return_url: string;
 }
 
@@ -1503,11 +1527,11 @@ export interface CreatePlanRequest {
   hidden?: boolean;
   /** The name, description and features in other languages (en, tr, de, fr, es, ar), with the limits of the plan's own */
   translations?: Record<string, Translation>;
-  /** The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or limit, and a customer on it is moved to no other plan (`plans.change.internal_plan`). */
+  /** The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or limit, and a customer on it is moved to no other plan ('plans.change.internal_plan'). */
   internal?: boolean;
   /** One or two sentences about the plan, for the customer page */
   description?: string;
-  /** What the plan gives, a line each, shown before its limits on the customer page */
+  /** At most 120 characters each. What the plan gives, a line each, shown before its limits on the customer page */
   features?: Array<string>;
   /** The category it is listed under */
   category_id?: string;
@@ -1515,7 +1539,7 @@ export interface CreatePlanRequest {
 
 export interface CreatePortalLinkRequest {
   expires_in_days?: number;
-  /** The member of the customer the link is for (your own id of the person). The link is made only for the customer's billing owner: anybody else gets 403 `gateway.members.not_owner`. Leave it out when your application decides this itself. */
+  /** The member of the customer the link is for (your own id of the person). The link is made only for the customer's billing owner: anybody else gets 403 'gateway.members.not_owner'. Leave it out when your application decides this itself. */
   member_external_id?: string;
 }
 
@@ -1546,17 +1570,20 @@ export interface CreatePromotionCodesParams {
 
 export interface CreatePromotionCodesResponse {
   codes: Array<PromotionCode>;
+  /** Always empty: every code made is in this answer */
+  next_page_token: string;
 }
 
 export interface CreateStoreReturnRequest {
-  lines?: Array<StoreReturnLineParams>;
+  /** What comes back; empty: everything that has not come back yet */
+  lines?: Array<StoreReturnLine>;
   reason?: string;
 }
 
-export interface CreateSubscriptionCheckoutResponse {
-  /** The page to send the customer to */
-  url: string;
-  expires_at: string;
+export interface CreateStoreReturnRequestParams {
+  /** What comes back; empty: everything that has not come back yet */
+  lines?: Array<StoreReturnLineParams>;
+  reason?: string;
 }
 
 export interface CreateSubscriptionRequest {
@@ -1567,29 +1594,35 @@ export interface CreateSubscriptionRequest {
   start_time?: string;
   /** Left out: the package version's own default trial. 0: no trial whatever the default is */
   trial_days?: number;
-  interval?: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  interval?: SubscriptionInterval;
   /** Default is the customer's billing currency, then the tenant's */
   currency?: string;
   /** The payment provider that sells it (for example paddle); default is the tenant's default account */
   provider?: string;
   /** A coupon to redeem on the new subscription */
   coupon_code?: string;
-  /** Seats: the fixed fee is multiplied by it, usage prices are not. Default 1. Only for a subscription Payrudder runs and bills in advance */
+  /** Seats: the fixed fee is multiplied by it, usage prices are not. 0 or left out: 1. Only for a subscription Payrudder runs and bills in advance */
   quantity?: number;
-  /** Default advance: the fixed fee is invoiced at the start of each period, usage at the close of the month. Arrears (monthly only) bills the fee with the month's usage. A provider that renews subscriptions itself bills the fee. */
-  fee_timing?: "FEE_TIMING_ADVANCE" | "FEE_TIMING_ARREARS";
+  fee_timing?: FeeTiming;
   /** Add-ons sold together with the plan, on its first invoice (GET /v1/addons) */
-  addons?: Array<{
-    code: string;
-    /** Default 1 */
-    quantity?: number;
-  }>;
+  addons?: Array<NewSubscriptionAddon>;
 }
 
 export interface CreateUploadSessionFile {
   filename: string;
   content_type: string;
-  size: number;
+  /** In bytes */
+  size: Int64;
+  purpose: "invoice_logo" | "invoice_attachment" | "product_image" | "general";
+  /** Optional hex sha256 of the whole file */
+  sha256?: string;
+}
+
+export interface CreateUploadSessionFileParams {
+  filename: string;
+  content_type: string;
+  /** In bytes */
+  size: Int64Input;
   purpose: "invoice_logo" | "invoice_attachment" | "product_image" | "general";
   /** Optional hex sha256 of the whole file */
   sha256?: string;
@@ -1597,6 +1630,10 @@ export interface CreateUploadSessionFile {
 
 export interface CreateUploadSessionRequest {
   files: Array<CreateUploadSessionFile>;
+}
+
+export interface CreateUploadSessionRequestParams {
+  files: Array<CreateUploadSessionFileParams>;
 }
 
 export interface CreateWebhookEndpointRequest {
@@ -1633,7 +1670,7 @@ export interface CreditConsumeInput {
   credits: Int64;
   reason?: string;
   /** Required, here or in the Idempotency-Key header */
-  idempotency_key: string;
+  idempotency_key?: string;
 }
 
 export interface CreditConsumeInputParams {
@@ -1641,7 +1678,7 @@ export interface CreditConsumeInputParams {
   credits: Int64Input;
   reason?: string;
   /** Required, here or in the Idempotency-Key header */
-  idempotency_key: string;
+  idempotency_key?: string;
 }
 
 export interface CreditGrantInput {
@@ -1726,9 +1763,9 @@ export interface CreditLedgerEntry {
   source: "purchase" | "promo" | "manual" | "plan";
   create_time: string | null;
   /** The hold whose commit wrote this consume row; empty otherwise */
-  hold_id?: string;
+  hold_id: string;
   /** The units of work of the hold's line, on the first row of the line; 0 otherwise */
-  units?: Int64;
+  units: Int64;
 }
 
 export interface CreditLedgerPage {
@@ -1764,9 +1801,9 @@ export interface CreditNote {
   reason: string;
   create_time: string | null;
   /** Where the amount went: the credit balance, or back to the card */
-  disposition: "CREDIT_NOTE_DISPOSITION_CREDIT" | "CREDIT_NOTE_DISPOSITION_REFUND";
-  /** Only for a refund to the card */
-  refund_state: "REFUND_STATE_REQUESTED" | "REFUND_STATE_REFUNDED" | "REFUND_STATE_FAILED";
+  disposition: "credit" | "refund";
+  /** Only for a refund to the card; empty otherwise */
+  refund_state: "" | "requested" | "refunded" | "failed";
   refund_error: string;
 }
 
@@ -1781,9 +1818,9 @@ export interface CreditPack {
   /** 0: the credits bought never expire */
   validity_days: number;
   /** inclusive: the tax is in the price. exclusive: tax is added when it is bought. Empty: a pack from before the choice existed, sold without tax */
-  tax_behavior?: "" | "inclusive" | "exclusive";
+  tax_behavior: "" | "inclusive" | "exclusive";
   /** The name in other languages by language; only name is read */
-  translations?: Record<string, Translation>;
+  translations: Record<string, Translation>;
 }
 
 export interface CreditPackInput {
@@ -1818,6 +1855,8 @@ export interface CreditPackInputParams {
 
 export interface CreditPackList {
   packs: Array<CreditPack>;
+  /** Always empty: the list is complete */
+  next_page_token: string;
 }
 
 export interface CreditPackUpdate {
@@ -1829,7 +1868,7 @@ export interface CreditReserveInput {
   /** int64, above zero (a number is accepted too) */
   credits: Int64;
   /** Required, here or in the Idempotency-Key header */
-  idempotency_key: string;
+  idempotency_key?: string;
   reason?: string;
   /** How long the hold may wait for its commit; 0 or left out is an hour */
   ttl_seconds?: number;
@@ -1839,7 +1878,7 @@ export interface CreditReserveInputParams {
   /** int64, above zero (a number is accepted too) */
   credits: Int64Input;
   /** Required, here or in the Idempotency-Key header */
-  idempotency_key: string;
+  idempotency_key?: string;
   reason?: string;
   /** How long the hold may wait for its commit; 0 or left out is an hour */
   ttl_seconds?: number;
@@ -1870,22 +1909,34 @@ export interface CreditSettingsInputParams {
 export interface CurrencyFee {
   currency: string;
   base_fee_minor: Int64;
-  /** Default month */
-  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  interval: SubscriptionInterval;
 }
 
 export interface CurrencyFeeInput {
   currency?: string;
   base_fee_minor?: Int64;
-  /** Default month */
-  interval?: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  interval?: SubscriptionInterval;
 }
 
 export interface CurrencyFeeInputParams {
   currency?: string;
   base_fee_minor?: Int64Input;
-  /** Default month */
-  interval?: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  interval?: SubscriptionInterval;
+}
+
+export interface CurrencyPrices {
+  currency: string;
+  prices: Array<Price>;
+}
+
+export interface CurrencyPricesInput {
+  currency: string;
+  prices: Array<PriceInput>;
+}
+
+export interface CurrencyPricesInputParams {
+  currency: string;
+  prices: Array<PriceInputParams>;
 }
 
 export interface Customer {
@@ -1942,20 +1993,20 @@ export interface CustomerAccess {
 
 export interface CustomerAccessSubscription {
   id: string;
-  state: "SUBSCRIPTION_STATE_TRIALING" | "SUBSCRIPTION_STATE_ACTIVE" | "SUBSCRIPTION_STATE_PAST_DUE" | "SUBSCRIPTION_STATE_PAUSED" | "SUBSCRIPTION_STATE_CANCELLED";
+  state: SubscriptionState;
   plan_code: string;
   trial_ends_at: string | null;
   cancel_at_period_end: boolean;
 }
 
 export interface CustomerAccount {
-  customer_external_id?: string;
-  customer_name?: string;
+  customer_external_id: string;
+  customer_name: string;
   /** The environment's own, or the first the customer has when they have none in it */
-  currency?: string;
-  balances?: Array<AccountBalance>;
+  currency: string;
+  balances: Array<AccountBalance>;
   /** The open debts, the oldest due first (at most 200) */
-  debts?: Array<OpenDebt>;
+  debts: Array<OpenDebt>;
 }
 
 export interface CustomerBlockAppeal {
@@ -2041,89 +2092,91 @@ export interface CustomerTax {
 }
 
 export interface DebtImport {
-  id?: string;
-  filename?: string;
+  id: string;
+  filename: string;
   /** draft: nobody owes anything yet */
-  status?: "draft" | "running" | "done";
+  status: "draft" | "running" | "done";
   /** Rows that become debts when the list is confirmed */
-  ready_rows?: Int64;
+  ready_rows: Int64;
   /** Rows that cannot be billed; each says why */
-  bad_rows?: Int64;
+  bad_rows: Int64;
   /** Rows whose debt the customer has already */
-  existing_rows?: Int64;
+  existing_rows: Int64;
   /** Rows that became debts */
-  billed_rows?: Int64;
+  billed_rows: Int64;
   /** Customers the list would add */
-  new_customers?: Int64;
+  new_customers: Int64;
   /** What the ready and the billed rows come to */
-  totals?: Array<DebtTotal>;
+  totals: Array<DebtTotal>;
   /** The same file was confirmed before */
-  seen_before?: boolean;
-  created_by?: string;
-  create_time?: string;
-  confirmed_by?: string;
-  confirm_time?: string;
+  seen_before: boolean;
+  created_by: string;
+  create_time: string;
+  confirmed_by: string;
+  /** null until it is confirmed */
+  confirm_time: string | null;
 }
 
 export interface DebtImportList {
-  imports?: Array<DebtImport>;
-  next_page_token?: string;
+  imports: Array<DebtImport>;
+  next_page_token: string;
 }
 
 export interface DebtImportRow {
   /** The line in the file */
-  line?: number;
-  status?: "ready" | "bad" | "exists" | "billed";
-  /** Why a bad row cannot be billed */
-  problem?: "no_customer" | "bad_amount" | "bad_currency" | "bad_date" | "no_description" | "text_too_long" | "repeated_in_file" | "reference_used" | "customer_ambiguous" | "customer_blocked" | "customer_quota" | "bad_name" | "bad_email" | "bad_phone" | "bad_customer_number";
-  customer_external_id?: string;
-  customer_name?: string;
+  line: number;
+  status: "ready" | "bad" | "exists" | "billed";
+  /** Why a bad row cannot be billed; empty for the others */
+  problem: "" | "no_customer" | "bad_amount" | "bad_currency" | "bad_date" | "no_description" | "text_too_long" | "repeated_in_file" | "reference_used" | "customer_ambiguous" | "customer_blocked" | "customer_quota" | "bad_name" | "bad_email" | "bad_phone" | "bad_customer_number";
+  customer_external_id: string;
+  customer_name: string;
   /** The customer is added with the debt */
-  new_customer?: boolean;
-  amount_minor?: Int64;
-  currency?: string;
-  currency_exponent?: number;
-  due_on?: string;
-  description?: string;
-  reference?: string;
+  new_customer: boolean;
+  amount_minor: Int64;
+  currency: string;
+  currency_exponent: number;
+  /** Empty without one */
+  due_on: string;
+  description: string;
+  reference: string;
   /** The amount as the file has it */
-  amount_text?: string;
+  amount_text: string;
   /** The due date as the file has it */
-  due_text?: string;
-  email?: string;
-  phone?: string;
+  due_text: string;
+  email: string;
+  phone: string;
   /** The debt the row became */
-  invoice_id?: string;
+  invoice_id: string;
 }
 
 export interface DebtImportRowList {
-  rows?: Array<DebtImportRow>;
-  next_page_token?: string;
+  rows: Array<DebtImportRow>;
+  next_page_token: string;
 }
 
 export interface Debtor {
-  customer_external_id?: string;
-  customer_name?: string;
-  customer_email?: string;
-  currency?: string;
-  currency_exponent?: number;
-  open_minor?: Int64;
-  overdue_minor?: Int64;
-  ageing?: AccountAgeing;
+  customer_external_id: string;
+  customer_name: string;
+  customer_email: string;
+  currency: string;
+  currency_exponent: number;
+  open_minor: Int64;
+  overdue_minor: Int64;
+  ageing: AccountAgeing;
   /** How many debts are open */
-  debts?: Int64;
+  debts: Int64;
   /** The day the oldest was due; one without a due date was due on the day it was issued */
-  oldest_due_on?: string;
+  oldest_due_on: string;
   /** How many days ago that was */
-  days_overdue?: number;
-  /** The day of the last reminder; absent when there was none */
-  reminded_on?: string;
+  days_overdue: number;
+  /** The day of the last reminder; empty when there was none */
+  reminded_on: string;
 }
 
 export interface DebtTotal {
-  currency?: string;
-  currency_exponent?: number;
-  total_minor?: Int64;
+  currency: string;
+  currency_exponent: number;
+  total_minor: Int64;
 }
 
 export interface DecideCustomerBlockAppealRequest {
@@ -2139,18 +2192,16 @@ export interface DeletedCustomerCard {
   was_in_use: boolean;
 }
 
-export type DeleteDebtImportResponse = Record<string, unknown>;
-
 export interface Dispute {
   /** Payrudder's id of the case */
-  id: string;
+  id: Int64;
   provider: string;
   /** The provider's reference of the case (Stripe's du_..., Paddle's cb_ or cbw_ and the transaction) */
   dispute_id: string;
   /** The payment that is disputed, as the provider calls it (a Stripe PaymentIntent id, a Paddle transaction id) */
   payment_ref: string;
-  /** The invoice of that payment; absent for a payment Payrudder did not make */
-  invoice_id?: string;
+  /** The invoice of that payment; empty for a payment Payrudder did not make */
+  invoice_id: string;
   /** The disputed amount */
   amount_minor: Int64;
   currency: string;
@@ -2159,34 +2210,34 @@ export interface Dispute {
   formal: boolean;
   /** The provider's own word (Stripe's needs_response, under_review, won, lost, warning_closed ...) */
   provider_status: string;
-  /** The cardholder's reason in the provider's words (Stripe's fraudulent, product_not_received ...); absent when the provider does not say */
-  reason?: string;
-  /** When your evidence is due; absent when the provider does not say */
-  evidence_due_time?: string;
+  /** The cardholder's reason in the provider's words (Stripe's fraudulent, product_not_received ...); empty when the provider does not say */
+  reason: string;
+  /** When your evidence is due; null when the provider does not say */
+  evidence_due_time: string | null;
   opened_time: string;
-  /** Absent while the case is open */
-  closed_time?: string;
-  /** What the provider took for the case, when a notification said (in `fee_currency`, which is the currency the provider settles in and can differ from `currency`). It is also a row of the payment ledger of its own. Stripe's is read from the balance transactions of the dispute and Paddle's from the chargeback fee of the payout totals; UNVERIFIED against a live account. Absent when no notification named a fee */
-  fee_minor?: Int64;
-  /** The currency of `fee_minor` */
-  fee_currency?: string;
-  /** Your own mark that you dealt with the case (`PUT /v1/disputes/{id}/handled`). It changes nothing at the provider */
+  /** null while the case is open */
+  closed_time: string | null;
+  /** What the provider took for the case, when a notification said (in 'fee_currency', which is the currency the provider settles in and can differ from 'currency'). It is also a row of the payment ledger of its own. Stripe's is read from the balance transactions of the dispute and Paddle's from the chargeback fee of the payout totals; UNVERIFIED against a live account. null when no notification named a fee */
+  fee_minor: Int64 | null;
+  /** The currency of 'fee_minor' */
+  fee_currency: string;
+  /** Your own mark that you dealt with the case ('PUT /v1/disputes/{id}/handled'). It changes nothing at the provider */
   handled: boolean;
-  /** Absent when the case is not marked */
-  handled_time?: string;
+  /** null when the case is not marked */
+  handled_time: string | null;
   /** Who marked it; absent when it is not marked, for a viewer of the account, and for an API key that holds no audit:read (the read_only and billing roles) */
   handled_by?: string;
-  /** How many notes you wrote (`GET /v1/disputes/{id}/history`) */
+  /** How many notes you wrote ('GET /v1/disputes/{id}/history') */
   note_count: Int64;
 }
 
 export interface DisputeEvent {
-  id: string;
+  id: Int64;
   /** A note, the mark that the case was handled, or that mark lifted */
   action: "note" | "handled" | "unhandled";
-  /** The text of a note; absent for a mark */
-  note?: string;
-  /** Who: the person's address, or the API key as `api_key:<id>`; absent for a viewer of the account */
+  /** The text of a note; empty for a mark */
+  note: string;
+  /** Who: the person's address, or the API key as 'api_key:<id>'; absent for a viewer of the account */
   actor?: string;
   create_time: string;
 }
@@ -2212,12 +2263,13 @@ export interface DunningSettings {
   defaults_in_use: boolean;
   update_time: string | null;
   /** A formal dispute (a chargeback) of a customer's payment blocks the customer, category chargeback. Off unless you turn it on; it blocks only when the dispute opens and never lifts the block by itself. */
-  block_on_chargeback?: boolean;
+  block_on_chargeback: boolean;
 }
 
 export interface DunningSettingsInput {
+  /** Each 1 to 720. Absent is none */
   retry_hours?: Array<number>;
-  /** Absent: kept as it is. retry_hours is replaced as before (absent is none). */
+  /** Absent: kept as it is */
   block_on_chargeback?: boolean;
 }
 
@@ -2225,7 +2277,8 @@ export interface EInvoiceDocument {
   id: string;
   kind: "invoice" | "credit_note";
   invoice_id: string;
-  credit_note_id: string | null;
+  /** Empty for the document of an invoice */
+  credit_note_id: string;
   /** Payrudder's invoice or credit note number */
   number: string;
   status: "pending" | "issued" | "failed" | "cancelled";
@@ -2270,7 +2323,7 @@ export interface EntitlementInput {
   meter_code: string;
   /** Decimal in meter units; "0" = unlimited */
   limit: string;
-  /** Strictly ascending percentages of the limit at which an alert fires; empty = 80 and 100 */
+  /** Strictly ascending percentages (1 to 1000) of the limit at which an alert fires; empty = 80 and 100 */
   alert_thresholds_pct?: Array<number>;
   window?: QuotaWindow;
   mode?: QuotaMode;
@@ -2293,9 +2346,9 @@ export interface EntitlementStatus {
   customer_external_id: string;
   meter_code: string;
   period_id: string;
-  /** Exact decimal with the meter's scale, examples: ["10.500"] */
+  /** Exact decimal with the meter's scale, such as 10.500 */
   used: string;
-  /** Exact decimal; null when unlimited, examples: ["10.500"] */
+  /** Exact decimal; null when unlimited, such as 10.500 */
   limit: string | null;
   unlimited: boolean;
   /** (unlimited, used < limit, a notify limit, or past a hard limit with the credits for one more unit) and not suspended */
@@ -2315,13 +2368,8 @@ export interface EntitlementStatus {
   /** You suspended this customer's service (a block with suspend_service): allowed is false on every meter, with or without a limit. Usage is still accepted and counted. */
   suspended: boolean;
   /** In getEntitlement and listEntitlements: the customer's first payment is not made, or a renewal stayed unpaid past dunning or the grace period (getCustomerAccess says awaiting_payment or unpaid). allowed is false on every meter until it is paid; usage is still accepted and counted. */
-  payment_required?: boolean;
-  /**
-   * within: below the limit, or unlimited. credits: a hard limit is used and the usage over it is paid from the customer's credits (credits_per_unit
-   * each). stopped: a hard limit is used and the credits cannot pay for one more unit (or the service is suspended): allowed is false. over: a notify
-   * limit is passed (allowed, not billed).
-   *
-   */
+  payment_required: boolean;
+  /** within: below the limit, or unlimited. credits: a hard limit is used and the usage over it is paid from the customer's credits (credits_per_unit each). stopped: a hard limit is used and the credits cannot pay for one more unit (or the service is suspended): allowed is false. over: a notify limit is passed (allowed, not billed). */
   quota_state: "within" | "credits" | "stopped" | "over";
   /** The meter's credits_per_unit: what one unit over a hard limit costs in credits; 0 = usage stops at the limit */
   credits_per_unit: Int64;
@@ -2330,7 +2378,7 @@ export interface EntitlementStatus {
 export interface EntitlementTerms {
   /** Decimal in meter units; "0" = unlimited */
   limit: string;
-  /** Strictly ascending percentages of the limit at which an alert fires; empty = 80 and 100 */
+  /** Strictly ascending percentages (1 to 1000) of the limit at which an alert fires; empty = 80 and 100 */
   alert_thresholds_pct?: Array<number>;
   window?: QuotaWindow;
   mode?: QuotaMode;
@@ -2379,6 +2427,9 @@ export interface ExportAuditEventsQuery {
   to?: string;
 }
 
+/** When the fixed fee is invoiced: at the start of its period, or with the usage after it */
+export type FeeTiming = "advance" | "arrears";
+
 export interface GetAccountStatementQuery {
   /** The first day, in the environment's time zone; the first of this month when absent */
   from?: string;
@@ -2394,6 +2445,8 @@ export interface GetAffiliateBalancesQuery {
 
 export interface GetAffiliateBalancesResponse {
   balances: Array<AffiliateBalance>;
+  /** Always empty: every balance comes in one answer */
+  next_page_token: string;
 }
 
 export interface GetAffiliateFunnelQuery {
@@ -2434,7 +2487,9 @@ export interface GetCollectionReportQuery {
 }
 
 export interface GetCollectionReportResponse {
-  rows?: Array<CollectionReportRow>;
+  rows: Array<CollectionReportRow>;
+  /** Always empty: the report is not paged */
+  next_page_token: string;
 }
 
 export interface GetCollectionTotalsQuery {
@@ -2474,16 +2529,16 @@ export interface GetContractSnapshotResponse {
   sha256: string;
   group_id: string;
   /** The page as a PDF, base64; only with pdf=true and when the page can be drawn */
-  pdf?: string;
+  pdf: string;
   /** true when pdf=true was asked and the page cannot be drawn in the PDF font */
-  pdf_unavailable?: boolean;
+  pdf_unavailable: boolean;
 }
 
 export interface GetContractStarterQuery {
   kind: ContractKind;
   locale: "tr" | "en";
   audience?: ContractAudience;
-  /** The text for a seller of goods (`pre_info` and `distance_sales`) rather than of a service */
+  /** The text for a seller of goods ('pre_info' and 'distance_sales') rather than of a service */
   goods?: boolean;
 }
 
@@ -2507,6 +2562,8 @@ export interface GetCustomerUsageResponse {
   customer_external_id: string;
   period_id: string;
   usage: Array<GetCustomerUsageUsage>;
+  /** Always empty: every meter is in this answer */
+  next_page_token: string;
 }
 
 export interface GetCustomerUsageUsage {
@@ -2523,7 +2580,7 @@ export interface GetDunningReportInvoice {
   provider: string;
   currency: string;
   total_minor: Int64;
-  state: "PAYMENT_DECLINED" | "PAYMENT_UNKNOWN" | "PAYMENT_PENDING" | "PAYMENT_ACTION_REQUIRED" | "PAYMENT_HELD" | "UNCOLLECTIBLE";
+  state: "payment_declined" | "payment_unknown" | "payment_pending" | "payment_action_required" | "payment_held" | "uncollectible";
   dunning_attempt: number;
   next_attempt_time: string | null;
   last_error: string;
@@ -2536,10 +2593,12 @@ export interface GetDunningReportQuery {
 export interface GetDunningReportResponse {
   invoices: Array<GetDunningReportInvoice>;
   summary: Array<GetDunningReportSummary>;
+  /** Always empty: the report is not paged, 'limit' bounds the invoices */
+  next_page_token: string;
 }
 
 export interface GetDunningReportSummary {
-  state: string;
+  state: "payment_declined" | "payment_unknown" | "payment_pending" | "payment_action_required" | "payment_held" | "uncollectible";
   provider: string;
   currency: string;
   invoices: Int64;
@@ -2573,6 +2632,8 @@ export interface GetRevenueReportQuery {
 
 export interface GetRevenueReportResponse {
   rows: Array<GetRevenueReportRow>;
+  /** Always empty: the report is not paged */
+  next_page_token: string;
 }
 
 export interface GetRevenueReportRow {
@@ -2581,17 +2642,17 @@ export interface GetRevenueReportRow {
   country: string;
   currency: string;
   invoices: Int64;
-  /** Finalized invoices that are not void, format: int64 */
+  /** Finalized invoices that are not void */
   billed_minor: Int64;
-  /** Paid, format: int64 */
+  /** Paid */
   collected_minor: Int64;
-  /** Invoices that were refunded, format: int64 */
+  /** Invoices that were refunded */
   refunded_minor: Int64;
-  /** Open, format: int64 */
+  /** Open */
   outstanding_minor: Int64;
   uncollectible_minor: Int64;
   void_minor: Int64;
-  /** Credit notes issued against these invoices, format: int64 */
+  /** Credit notes issued against these invoices */
   credited_minor: Int64;
 }
 
@@ -2605,6 +2666,8 @@ export interface GetSubscriptionReportQuery {
 export interface GetSubscriptionReportResponse {
   month: string;
   rows: Array<GetSubscriptionReportRow>;
+  /** Always empty: the report is not paged */
+  next_page_token: string;
 }
 
 export interface GetSubscriptionReportRow {
@@ -2615,11 +2678,11 @@ export interface GetSubscriptionReportRow {
   trialing: Int64;
   paused: Int64;
   past_due: Int64;
-  /** Fixed fees per month of active and past due subscriptions, format: int64 */
+  /** Fixed fees per month of active and past due subscriptions */
   mrr_minor: Int64;
   new_subscriptions: Int64;
   new_mrr_minor: Int64;
-  /** Ended with no successor; a plan change or provider migration is not churn, format: int64 */
+  /** Ended with no successor; a plan change or provider migration is not churn */
   churned: Int64;
   churned_mrr_minor: Int64;
   plan_code: string;
@@ -2642,6 +2705,8 @@ export interface GetTopCustomersResponse {
   precision: string;
   quantity_scale: number;
   customers: Array<GetTopCustomersCustomer>;
+  /** Always empty: at most limit customers, all in this answer */
+  next_page_token: string;
 }
 
 export interface GrantCustomerCouponRequest {
@@ -2655,7 +2720,7 @@ export interface GrantCustomerCouponResponse {
   granted: boolean;
 }
 
-export interface ImportAccountBankStatementRequest {
+export interface ImportBankStatementRequest {
   /** The file in base64 */
   content: string;
   columns?: BankCsvColumns;
@@ -2687,20 +2752,21 @@ export interface Invoice {
   id: string;
   customer_id: string;
   customer_external_id: string;
-  /** The customer's name as frozen on the invoice when it was issued; absent when none was recorded. Filled on the list (GET /v1/invoices) and on a single invoice */
-  customer_name?: string;
+  /** The customer's name as frozen on the invoice when it was issued; empty when none was recorded. Filled on the list (GET /v1/invoices) and on a single invoice */
+  customer_name: string;
   period_id: string;
-  /** FEE: a fixed fee invoiced in advance for one period, or what a plan change moved. LINK: made from an ad-hoc payment link. CLAIM: a debt brought in from elsewhere, and ON_ACCOUNT: a payment towards a customer's account; neither is a tax document, and the list has them only when `kind` asks for them */
-  kind: "REGULAR" | "CORRECTION" | "FEE" | "LINK" | "CLAIM" | "ON_ACCOUNT";
-  /** The last day to pay; absent when none was agreed */
-  due_on?: string;
-  /** What was received outside a provider, or paid from the customer's account. On an unpaid invoice `total_minor` less this is what is still open */
-  received_minor?: Int64;
+  /** regular: the usage of a period. correction: a re-rating. fee: a fixed fee invoiced in advance for one period, or what a plan change moved. link: made from an ad-hoc payment link. claim: a debt brought in from elsewhere, and on_account: a payment towards a customer's account; neither is a tax document, and the list has them only when 'kind' asks for them */
+  kind: "regular" | "correction" | "fee" | "link" | "claim" | "on_account";
+  /** The last day to pay; empty when none was agreed */
+  due_on: string;
+  /** What was received outside a provider, or paid from the customer's account. On an unpaid invoice 'total_minor' less this is what is still open */
+  received_minor: Int64;
   number: string;
   currency: string;
   subtotal_minor: Int64;
   total_minor: Int64;
   status: "draft" | "open" | "paid" | "uncollectible" | "void";
+  /** What Payrudder does with the invoice now: awaiting_payment, payment_requested, payment_declined, completed, voided ... New words may appear */
   saga_state: string;
   create_time: string | null;
   finalize_time: string | null;
@@ -2712,22 +2778,28 @@ export interface Invoice {
   /** What the lines came to below zero (late-usage corrections larger than everything else on the invoice). The total is never negative, so this was added to the customer's credit balance instead, once per invoice, and their next invoices use it. 0 for every other invoice */
   credit_surplus_minor: Int64;
   /** Set on the invoice of an add-on bought in the middle of a period, for the days that were left; empty otherwise */
-  addon_purchase_id?: string;
+  addon_purchase_id: string;
 }
 
 export interface InvoiceLine {
   line_no: number;
-  kind: "BASE_FEE" | "USAGE" | "LATE_USAGE" | "CREDIT" | "CORRECTION" | "DISCOUNT" | "TAX" | "ITEM";
+  kind: "base_fee" | "usage" | "late_usage" | "credit" | "correction" | "discount" | "tax" | "item";
   meter_code: string;
   origin_period_id: string;
   quantity: string;
   amount_minor: Int64;
   description: string;
-  /** The service period the line covers, nullable: true */
-  service_from: string;
+  /** The service period the line covers, when it says */
+  service_from: string | null;
   service_to: string | null;
-  /** ITEM lines and the TAX line of each rate of an order: the VAT rate in basis points (2000 is 20 %); 0 or absent for other lines */
-  tax_rate_bps?: number;
+  /** item lines and the tax line of each rate of an order: the VAT rate in basis points (2000 is 20 %); 0 for other lines */
+  tax_rate_bps: number;
+  /** A discount line of a running campaign, not of a code the customer typed */
+  automatic: boolean;
+  /** The share of a running campaign's discount inside an item line, VAT included; 0 for any other line */
+  campaign_off_minor: Int64;
+  /** What the line comes to with its tax, for a price that has the tax in it; 0 for any other line */
+  gross_minor: Int64;
 }
 
 export interface InvoicePayment {
@@ -2757,27 +2829,34 @@ export interface InvoiceTransfer {
   invoice_id: string;
   /** none: no bank transfer was started. pending: waiting for the money (partial receipts included). paid: the receipts reach the total. expired and rejected: given up, dunning applies. */
   state: "none" | "pending" | "paid" | "expired" | "rejected";
-  reference?: string;
-  instructions?: BankTransferInstructions;
-  currency?: string;
-  total_minor?: Int64;
+  reference: string;
+  instructions: BankTransferInstructions | null;
+  currency: string;
+  total_minor: Int64;
   received_minor: Int64;
-  outstanding_minor?: Int64;
-  pending_since?: string;
+  outstanding_minor: Int64;
+  pending_since: string | null;
   /** When the payment window ends */
-  expires_at?: string;
-  closed_reason?: string;
+  expires_at: string | null;
+  closed_reason: string;
   receipts: Array<TransferReceipt>;
   /** Payments of the same invoice another way (a card), beside money that came by transfer: the customer paid twice. Nothing is refunded by itself. */
-  also_paid?: Array<OtherInvoicePayment>;
+  also_paid: Array<OtherInvoicePayment>;
 }
 
 export interface LinkAffiliatePromotionCodeRequest {
   promotion_code: string;
 }
 
-/** Who the invoice is made out to when the link has items. 400 billing.link.buyer_required when a field below is missing or malformed */
 export interface LinkBuyer {
+  name: string;
+  /** A 10-digit VKN or an 11-digit TCKN; empty for a consumer without one */
+  tax_id: string;
+  billing_address: Address | null;
+}
+
+/** Who the invoice is made out to when the link has items. 400 billing.link.buyer_required when a field below is missing or malformed */
+export interface LinkBuyerInput {
   /** Required with items */
   name?: string;
   /** A 10-digit VKN or an 11-digit TCKN; empty for a consumer without one (a buyer in Turkey is then invoiced as 11111111111) */
@@ -2827,6 +2906,8 @@ export interface ListAccountLinesQuery {
 
 export interface ListAddonsResponse {
   addons: Array<Addon>;
+  /** Always empty: the complete list is in this answer */
+  next_page_token: string;
 }
 
 export interface ListAffiliateCommissionsQuery {
@@ -2845,6 +2926,7 @@ export interface ListAffiliateCommissionsQuery {
 
 export interface ListAffiliateCommissionsResponse {
   commissions: Array<AffiliateCommission>;
+  /** Pass it as page_token for the next page; empty on the last page */
   next_page_token: string;
   total: number;
 }
@@ -2861,6 +2943,7 @@ export interface ListAffiliateJournalQuery {
 export interface ListAffiliateJournalResponse {
   entries: Array<AffiliateJournalEntry>;
   totals: Array<ListAffiliateJournalTotal>;
+  /** Pass it as page_token for the next page; empty on the last page */
   next_page_token: string;
   total: number;
 }
@@ -2880,6 +2963,7 @@ export interface ListAffiliatePayoutsQuery {
 
 export interface ListAffiliatePayoutsResponse {
   payouts: Array<AffiliatePayout>;
+  /** Pass it as page_token for the next page; empty on the last page */
   next_page_token: string;
   total: number;
 }
@@ -2893,6 +2977,7 @@ export interface ListAffiliateReferralsQuery {
 
 export interface ListAffiliateReferralsResponse {
   referrals: Array<AffiliateReferral>;
+  /** Pass it as page_token for the next page; empty on the last page */
   next_page_token: string;
   total: number;
 }
@@ -2907,6 +2992,7 @@ export interface ListAffiliatesQuery {
 
 export interface ListAffiliatesResponse {
   affiliates: Array<Affiliate>;
+  /** Pass it as page_token for the next page; empty on the last page */
   next_page_token: string;
   total: number;
 }
@@ -2919,6 +3005,7 @@ export interface ListAssetsQuery {
 
 export interface ListAssetsResponse {
   assets: Array<Asset>;
+  /** Pass it as page_token for the next page; empty on the last page */
   next_page_token: string;
 }
 
@@ -2947,10 +3034,14 @@ export interface ListAuditEventsResponse {
 
 export interface ListBankEntriesResponse {
   entries: Array<BankEntry>;
+  /** Always empty: the newest 500 are all there is */
+  next_page_token: string;
 }
 
 export interface ListBlocklistResponse {
   entries: Array<BlocklistEntry>;
+  /** Always empty: the complete list is in this answer */
+  next_page_token: string;
 }
 
 export interface ListCampaignsQuery {
@@ -2959,6 +3050,8 @@ export interface ListCampaignsQuery {
 
 export interface ListCampaignsResponse {
   campaigns: Array<Campaign>;
+  /** Always empty: the complete list is in this answer */
+  next_page_token: string;
 }
 
 export interface ListContractAcceptancesQuery {
@@ -2986,6 +3079,8 @@ export interface ListContractVersionsQuery {
 
 export interface ListContractVersionsResponse {
   versions: Array<ContractVersion>;
+  /** Always empty: every version comes in one answer */
+  next_page_token: string;
 }
 
 export interface ListContractWithdrawalsQuery {
@@ -2995,6 +3090,8 @@ export interface ListContractWithdrawalsQuery {
 
 export interface ListContractWithdrawalsResponse {
   withdrawals: Array<ContractWithdrawal>;
+  /** Always empty: the newest 200 come in one answer */
+  next_page_token: string;
 }
 
 export interface ListCouponRedemptionsQuery {
@@ -3013,6 +3110,8 @@ export interface ListCouponRedemptionsResponse {
 
 export interface ListCouponsResponse {
   coupons: Array<Coupon>;
+  /** Always empty: the complete list is in this answer */
+  next_page_token: string;
 }
 
 export interface ListCreditHoldsQuery {
@@ -3120,13 +3219,15 @@ export interface ListDebtorsQuery {
 }
 
 export interface ListDebtorsResponse {
-  debtors?: Array<Debtor>;
-  currency?: string;
-  next_page_token?: string;
+  debtors: Array<Debtor>;
+  currency: string;
+  next_page_token: string;
 }
 
 export interface ListDisputeEventsResponse {
   events: Array<DisputeEvent>;
+  /** Always empty: the newest 200 are all there is */
+  next_page_token: string;
 }
 
 export interface ListDisputesQuery {
@@ -3138,6 +3239,8 @@ export interface ListDisputesQuery {
 
 export interface ListDisputesResponse {
   disputes: Array<Dispute>;
+  /** Always empty: the list is not paged, 'limit' bounds it */
+  next_page_token: string;
 }
 
 export interface ListEInvoicesQuery {
@@ -3150,6 +3253,8 @@ export interface ListEInvoicesQuery {
 
 export interface ListEntitlementOverridesResponse {
   overrides: Array<EntitlementOverride>;
+  /** Always empty: the complete list is in this answer */
+  next_page_token: string;
 }
 
 export interface ListEntitlementsQuery {
@@ -3157,7 +3262,9 @@ export interface ListEntitlementsQuery {
 }
 
 export interface ListEntitlementsResponse {
-  items: Array<EntitlementStatus>;
+  entitlements: Array<EntitlementStatus>;
+  /** Always empty: the complete list is in this answer */
+  next_page_token: string;
 }
 
 export interface ListInvoicesQuery {
@@ -3166,22 +3273,22 @@ export interface ListInvoicesQuery {
   period?: string;
   /** draft, open, paid, uncollectible or void; several comma-separated: any of them */
   status?: string;
-  page_size?: number;
-  page_token?: string;
   /** Words that must each appear in the invoice number, the customer's external id or name, or the period */
   search?: string;
   sort?: "newest" | "oldest" | "amount" | "-amount";
-  /** REGULAR, CORRECTION, FEE, LINK, CLAIM or ON_ACCOUNT, comma-separated: any of them */
+  /** regular, correction, fee, link, claim or on_account, comma-separated: any of them */
   kind?: string;
   /** Created at or after this time (a plain date is the start of that day, UTC) */
   created_from?: string;
   /** Created before this time */
   created_to?: string;
+  page_size?: number;
+  page_token?: string;
 }
 
 export interface ListInvoicesResponse {
   /** How many rows match, on a searched, narrowed or sorted list; 0 on the plain list */
-  total?: number;
+  total: number;
   invoices: Array<Invoice>;
   next_page_token: string;
 }
@@ -3193,6 +3300,7 @@ export interface ListMailMessagesQuery {
 
 export interface ListMailMessagesResponse {
   messages: Array<MailMessage>;
+  /** Pass it as page_token for the next page; empty on the last page */
   next_page_token: string;
   /** False when this deployment's gateway is not connected to the notifier (the log is then empty because nothing was asked, not because no mail was sent). */
   connected: boolean;
@@ -3205,6 +3313,7 @@ export interface ListMailSuppressionsQuery {
 
 export interface ListMailSuppressionsResponse {
   suppressions: Array<MailSuppression>;
+  /** Pass it as page_token for the next page; empty on the last page */
   next_page_token: string;
   /** False when this deployment's gateway is not connected to the notifier (the list is then empty because nothing was asked, not because nothing is suppressed). */
   connected: boolean;
@@ -3212,15 +3321,17 @@ export interface ListMailSuppressionsResponse {
 
 export interface ListMetersResponse {
   meters: Array<Meter>;
+  /** Always empty: the complete list is in this answer */
+  next_page_token: string;
 }
 
 export interface ListOffersQuery {
-  /** What is to be done: `waiting` for the customer's answer, `work` to be done, a `payment` that is due, or `closed`; or one status */
+  /** What is to be done: 'waiting' for the customer's answer, 'work' to be done, a 'payment' that is due, or 'closed'; or one status */
   status?: "waiting" | "work" | "payment" | "closed" | "draft" | "sent" | "seen" | "accepted" | "declined" | "expired" | "deposit_paid" | "work_done" | "paid" | "cancelled";
-  page_size?: number;
-  page_token?: string;
   /** The customer's external id */
   customer?: string;
+  page_size?: number;
+  page_token?: string;
 }
 
 export interface ListPaymentLinksQuery {
@@ -3239,8 +3350,6 @@ export interface ListPaymentLinksResponse {
 }
 
 export interface ListPaymentsQuery {
-  page_size?: number;
-  page_token?: string;
   /** The older name of page_size; page_size wins when both are given */
   limit?: number;
   /** Words that must each appear in the payment's id, provider, provider reference, invoice id or amount (minor units); a payment also matches when its invoice's number, customer external id or customer name matches the whole search */
@@ -3257,6 +3366,9 @@ export interface ListPaymentsQuery {
   invoice_id?: string;
   /** Occurred before this time */
   occurred_to?: string;
+  /** 100 when left out */
+  page_size?: number;
+  page_token?: string;
 }
 
 export interface ListPaymentsResponse {
@@ -3264,15 +3376,17 @@ export interface ListPaymentsResponse {
   /** Always false: the whole ledger is read. Kept for older clients */
   truncated: boolean;
   /** How many payments match */
-  total?: number;
+  total: number;
   /** The page_token of the next page; empty on the last one */
-  next_page_token?: string;
+  next_page_token: string;
 }
 
 export interface ListPlansResponse {
   plans: Array<Plan>;
   /** The categories in the order the pages list them */
-  categories?: Array<PlanCategory>;
+  categories: Array<PlanCategory>;
+  /** Always empty: the complete list is in this answer */
+  next_page_token: string;
 }
 
 export interface ListPriceChangesQuery {
@@ -3282,6 +3396,8 @@ export interface ListPriceChangesQuery {
 
 export interface ListPriceChangesResponse {
   price_changes: Array<PriceChange>;
+  /** Always empty: the latest 100 are all in this answer */
+  next_page_token: string;
 }
 
 export interface ListPromotionCodesQuery {
@@ -3301,7 +3417,7 @@ export interface ListPromotionCodesResponse {
 }
 
 export interface ListRejectedEventsQuery {
-  /** One of the error codes of `POST /v1/events` */
+  /** One of the error codes of 'POST /v1/events' */
   error_code?: string;
   /** A meter code, as sent */
   meter?: string;
@@ -3316,14 +3432,14 @@ export interface ListRejectedEventsResponse {
 }
 
 export interface ListStoreOrdersQuery {
-  /** `returns`: the orders with a return to answer or to receive; `transfer`: the unpaid ones whose buyer said they would pay by bank transfer */
+  /** 'returns': the orders with a return to answer or to receive; 'transfer': the unpaid ones whose buyer said they would pay by bank transfer */
   status?: "pending" | "paid" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned" | "returns" | "transfer";
-  page_size?: number;
-  page_token?: string;
   /** The customer's external id */
   customer?: string;
   /** Orders whose number, buyer (name, e-mail, phone), tracking number or product names have this text; accents and case do not matter */
   search?: string;
+  page_size?: number;
+  page_token?: string;
 }
 
 export interface ListStoreProductsQuery {
@@ -3334,8 +3450,6 @@ export interface ListStoreProductsQuery {
 export interface ListSubscriptionsQuery {
   /** Customer external id */
   customer?: string;
-  page_size?: number;
-  page_token?: string;
   /** Words that must each appear in the customer's external id or name, the plan's code or name, or the provider */
   search?: string;
   /** By start time */
@@ -3348,13 +3462,15 @@ export interface ListSubscriptionsQuery {
   interval?: string;
   started_from?: string;
   started_to?: string;
-  /** true leaves out a subscription that ended because a change of plan put another in its place, unless `search` is its id */
+  /** true leaves out a subscription that ended because a change of plan put another in its place, unless 'search' is its id */
   hide_replaced?: boolean;
+  page_size?: number;
+  page_token?: string;
 }
 
 export interface ListSubscriptionsResponse {
   /** How many rows match, on a searched, narrowed or sorted list; 0 on the plain list */
-  total?: number;
+  total: number;
   subscriptions: Array<Subscription>;
   next_page_token: string;
 }
@@ -3390,17 +3506,21 @@ export interface MailMessage {
 }
 
 export interface MailSettings {
-  categories: Array<{
-    category: "invoice_issued" | "payment_receipts" | "payment_failed" | "usage_alerts" | "system" | "customer_notices" | "order_received" | "order_shipped" | "order_delivered" | "order_cancelled" | "order_refunded" | "order_returns" | "seller_orders";
-    enabled: boolean;
-  }>;
+  categories: Array<MailSettingsCategories>;
+}
+
+export interface MailSettingsCategories {
+  category: "invoice_issued" | "payment_receipts" | "payment_failed" | "usage_alerts" | "system" | "customer_notices" | "order_received" | "order_shipped" | "order_delivered" | "order_cancelled" | "order_refunded" | "order_returns" | "seller_orders";
+  enabled: boolean;
 }
 
 export interface MailSettingsInput {
-  categories?: Array<{
-    category?: "invoice_issued" | "payment_receipts" | "payment_failed" | "usage_alerts" | "system" | "customer_notices" | "order_received" | "order_shipped" | "order_delivered" | "order_cancelled" | "order_refunded" | "order_returns" | "seller_orders";
-    enabled?: boolean;
-  }>;
+  categories?: Array<MailSettingsInputCategories>;
+}
+
+export interface MailSettingsInputCategories {
+  category?: "invoice_issued" | "payment_receipts" | "payment_failed" | "usage_alerts" | "system" | "customer_notices" | "order_received" | "order_shipped" | "order_delivered" | "order_cancelled" | "order_refunded" | "order_returns" | "seller_orders";
+  enabled?: boolean;
 }
 
 export interface MailSuppression {
@@ -3418,12 +3538,10 @@ export interface MarkAffiliatePayoutPaidRequest {
 
 export interface Meter {
   code: string;
-  aggregation: "AGGREGATION_SUM" | "AGGREGATION_COUNT" | "AGGREGATION_MAX" | "AGGREGATION_UNIQUE" | "AGGREGATION_LAST";
-  /** Required for SUM, MAX, UNIQUE and LAST */
+  aggregation: "sum" | "count" | "max" | "unique" | "last";
+  /** Required for sum, max, unique and last */
   value_property: string;
-  filter: Record<string, {
-    values: Array<string>;
-  }>;
+  filter: Record<string, MeterFilter>;
   /** Decimal places, fixed per code */
   quantity_scale: number;
   /** Any unit of your choice: tokens, GB-h, seats, minutes */
@@ -3433,9 +3551,19 @@ export interface Meter {
   /** Credits one unit over a hard limit costs; "0" = usage stops at the limit */
   credits_per_unit: Int64;
   /** The unit label in other languages by language (en, tr, de, fr, es, ar); only unit_label is read */
-  translations?: Record<string, Translation>;
+  translations: Record<string, Translation>;
   version: number;
   create_time: string | null;
+}
+
+export interface MeterFilter {
+  values: Array<string>;
+}
+
+export interface NewSubscriptionAddon {
+  code: string;
+  /** 0 or left out: 1 */
+  quantity?: number;
 }
 
 export interface Offer {
@@ -3444,43 +3572,78 @@ export interface Offer {
   number: string;
   status: "draft" | "sent" | "seen" | "accepted" | "declined" | "expired" | "deposit_paid" | "work_done" | "paid" | "cancelled";
   /** Of an offer made to a name: the customer who accepted it */
-  customer_external_id?: string;
-  name?: string;
-  email?: string;
-  phone?: string;
-  locale?: string;
-  items?: Array<OfferItem>;
-  tax_behavior?: "inclusive" | "exclusive";
-  note?: string;
-  currency?: string;
-  total_minor?: Int64;
-  deposit_minor?: Int64;
-  deposit_bps?: number;
-  rest_due?: "" | "completion" | "date";
-  rest_due_on?: string;
-  valid_until?: string;
+  customer_external_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  locale: string;
+  items: Array<OfferItem>;
+  tax_behavior: "inclusive" | "exclusive";
+  note: string;
+  currency: string;
+  total_minor: Int64;
+  deposit_minor: Int64;
+  deposit_bps: number;
+  rest_due: "" | "completion" | "date";
+  rest_due_on: string;
+  valid_until: string;
   /** What the customer has to pay now */
-  due_minor?: Int64;
-  paid_minor?: Int64;
+  due_minor: Int64;
+  paid_minor: Int64;
   /** What was refunded or is on its way back */
-  refunded_minor?: Int64;
-  refund_state?: "" | "requested" | "refunded" | "failed";
-  invoices?: Array<OfferInvoice>;
-  create_time?: string;
-  sent_time?: string;
-  accept_time?: string;
-  finish_time?: string;
-  paid_time?: string;
-  close_time?: string;
+  refunded_minor: Int64;
+  refund_state: "" | "requested" | "refunded" | "failed";
+  invoices: Array<OfferInvoice>;
+  create_time: string;
+  sent_time: string | null;
+  accept_time: string | null;
+  finish_time: string | null;
+  paid_time: string | null;
+  close_time: string | null;
   /** The history, oldest first; empty in a list */
-  events?: Array<OfferEvent>;
+  events: Array<OfferEvent>;
 }
 
-export type OfferCreated = Offer & {
+export interface OfferCreated {
+  id: string;
+  /** T1001, T1002... */
+  number: string;
+  status: "draft" | "sent" | "seen" | "accepted" | "declined" | "expired" | "deposit_paid" | "work_done" | "paid" | "cancelled";
+  /** Of an offer made to a name: the customer who accepted it */
+  customer_external_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  locale: string;
+  items: Array<OfferItem>;
+  tax_behavior: "inclusive" | "exclusive";
+  note: string;
+  currency: string;
+  total_minor: Int64;
+  deposit_minor: Int64;
+  deposit_bps: number;
+  rest_due: "" | "completion" | "date";
+  rest_due_on: string;
+  valid_until: string;
+  /** What the customer has to pay now */
+  due_minor: Int64;
+  paid_minor: Int64;
+  /** What was refunded or is on its way back */
+  refunded_minor: Int64;
+  refund_state: "" | "requested" | "refunded" | "failed";
+  invoices: Array<OfferInvoice>;
+  create_time: string;
+  sent_time: string | null;
+  accept_time: string | null;
+  finish_time: string | null;
+  paid_time: string | null;
+  close_time: string | null;
+  /** The history, oldest first; empty in a list */
+  events: Array<OfferEvent>;
   /** Where the customer opens it; empty for a draft and for a repeated key */
   url: string;
   replayed: boolean;
-};
+}
 
 export interface OfferEvent {
   /** rest_due: the day agreed for the rest came. paid_late: the customer paid at the provider after the offer had ended, and the money goes back */
@@ -3488,15 +3651,16 @@ export interface OfferEvent {
   at: string;
   actor_type: "user" | "api_key" | "operator" | "system" | "buyer";
   /** The e-mail address of the signed-in person who did it */
-  actor?: string;
-  note?: string;
-  amount_minor?: Int64;
+  actor: string;
+  note: string;
+  amount_minor: Int64;
 }
 
 export interface OfferInput {
   terms: OfferTerms;
   /** Send it at once */
   send?: boolean;
+  /** The Idempotency-Key header in the body; this one counts when both are sent */
   idempotency_key?: string;
 }
 
@@ -3504,16 +3668,17 @@ export interface OfferInputParams {
   terms: OfferTermsParams;
   /** Send it at once */
   send?: boolean;
+  /** The Idempotency-Key header in the body; this one counts when both are sent */
   idempotency_key?: string;
 }
 
 export interface OfferInvoice {
   id: string;
-  number?: string;
+  number: string;
   status: "draft" | "open" | "paid" | "uncollectible" | "void";
-  total_minor?: Int64;
+  total_minor: Int64;
   part: "all" | "deposit" | "rest";
-  refunded_minor?: Int64;
+  refunded_minor: Int64;
 }
 
 export interface OfferItem {
@@ -3541,23 +3706,61 @@ export interface OfferLink {
 }
 
 export interface OfferList {
-  offers?: Array<Offer>;
-  next_page_token?: string;
-  /** On the first page: how many offers wait for what, whatever status you asked for */
-  todo?: {
-    /** For the customer's answer */
-    waiting?: number;
-    /** Paid for so far, and the work is not done */
-    work?: number;
-    /** A payment is due */
-    payment?: number;
-  };
+  offers: Array<Offer>;
+  next_page_token: string;
+  /** On the first page: how many offers wait for what, whatever status you asked for; null on the others */
+  todo: OfferListTodo | null;
 }
 
-export type OfferSent = Offer & {
+/** How many offers wait for what, whatever status you asked for */
+export interface OfferListTodo {
+  /** For the customer's answer */
+  waiting: number;
+  /** Paid for so far, and the work is not done */
+  work: number;
+  /** A payment is due */
+  payment: number;
+}
+
+export interface OfferSent {
+  id: string;
+  /** T1001, T1002... */
+  number: string;
+  status: "draft" | "sent" | "seen" | "accepted" | "declined" | "expired" | "deposit_paid" | "work_done" | "paid" | "cancelled";
+  /** Of an offer made to a name: the customer who accepted it */
+  customer_external_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  locale: string;
+  items: Array<OfferItem>;
+  tax_behavior: "inclusive" | "exclusive";
+  note: string;
+  currency: string;
+  total_minor: Int64;
+  deposit_minor: Int64;
+  deposit_bps: number;
+  rest_due: "" | "completion" | "date";
+  rest_due_on: string;
+  valid_until: string;
+  /** What the customer has to pay now */
+  due_minor: Int64;
+  paid_minor: Int64;
+  /** What was refunded or is on its way back */
+  refunded_minor: Int64;
+  refund_state: "" | "requested" | "refunded" | "failed";
+  invoices: Array<OfferInvoice>;
+  create_time: string;
+  sent_time: string | null;
+  accept_time: string | null;
+  finish_time: string | null;
+  paid_time: string | null;
+  close_time: string | null;
+  /** The history, oldest first; empty in a list */
+  events: Array<OfferEvent>;
   /** Where the customer opens it; empty when it was sent before */
   url: string;
-};
+}
 
 /** The customer is one of yours (customer_external_id), or a name with an e-mail address or a phone number */
 export interface OfferTerms {
@@ -3610,40 +3813,41 @@ export interface OfferTermsParams {
 }
 
 export interface OpenDebt {
-  invoice_id?: string;
+  invoice_id: string;
   /** As an invoice's */
-  kind?: string;
-  number?: string;
-  currency?: string;
-  description?: string;
+  kind: "regular" | "correction" | "fee" | "link" | "claim" | "on_account";
+  number: string;
+  currency: string;
+  description: string;
   /** The seller's own reference */
-  reference?: string;
-  total_minor?: Int64;
-  open_minor?: Int64;
-  due_on?: string;
-  days_overdue?: number;
-  issue_time?: string;
+  reference: string;
+  total_minor: Int64;
+  open_minor: Int64;
+  /** Empty without one */
+  due_on: string;
+  days_overdue: number;
+  issue_time: string;
 }
 
 export interface OtherInvoicePayment {
   provider: string;
   /** The provider's reference of the payment */
-  provider_ref?: string;
+  provider_ref: string;
   amount_minor: Int64;
   currency: string;
   paid_at: string;
 }
 
 export interface PaidDebt {
-  invoice_id?: string;
-  number?: string;
-  description?: string;
-  amount_minor?: Int64;
+  invoice_id: string;
+  number: string;
+  description: string;
+  amount_minor: Int64;
 }
 
 export interface Payment {
   /** The ledger row that carries the outcome */
-  id: string;
+  id: Int64;
   invoice_id: string;
   provider: string;
   kind: "charge" | "refund";
@@ -3651,14 +3855,14 @@ export interface Payment {
   amount_minor: Int64;
   currency: string;
   occurred_at: string;
-  /** The number of the payment's invoice; absent for a payment without an invoice or an invoice without a number yet */
-  invoice_number?: string;
-  /** The external id of the invoice's customer, as frozen on the invoice; absent without an invoice */
-  customer_external_id?: string;
-  /** The customer's name as frozen on the invoice; absent when none was recorded */
-  customer_name?: string;
+  /** The number of the payment's invoice; empty for a payment without an invoice or an invoice without a number yet */
+  invoice_number: string;
+  /** The external id of the invoice's customer, as frozen on the invoice; empty without an invoice */
+  customer_external_id: string;
+  /** The customer's name as frozen on the invoice; empty when none was recorded */
+  customer_name: string;
   /** Why a failed charge was refused, when the provider said so: insufficient_funds, expired_card, do_not_honor, authentication_failed, ... New words may appear */
-  decline_code?: string;
+  decline_code: string;
 }
 
 export interface PaymentLink {
@@ -3696,14 +3900,15 @@ export interface PaymentLink {
   use_count: number;
   idempotency_key: string;
   /** kind adhoc: the order. Unit prices include VAT; the invoice has a line per item and the VAT per rate. A link with items is single-use and needs a buyer, a billing address and customer_external_id or customer_email */
-  items?: Array<LinkItem>;
+  items: Array<LinkItem>;
   /** kind adhoc: the buyer's e-mail; finds or makes the customer when customer_external_id is not given */
-  customer_email?: string;
+  customer_email: string;
   /** kind adhoc: the shop's own reference for the order; goes to the invoice, the webhook events and the return URL */
-  order_ref?: string;
+  order_ref: string;
   /** Whether amount_minor has the tax in it; the page shows the total and the tax of the payer's country. A link for credits has its pack's. Empty: no tax is worked out (a link with items has the VAT in its unit prices) */
-  tax_behavior?: "" | "inclusive" | "exclusive";
-  buyer?: LinkBuyer;
+  tax_behavior: "" | "inclusive" | "exclusive";
+  /** null without items */
+  buyer: LinkBuyer | null;
 }
 
 export interface PaymentMethodSetup {
@@ -3714,16 +3919,16 @@ export interface PaymentMethodSetup {
 }
 
 export interface PaymentWait {
-  /** The invoice's saga state (`Invoice.saga_state`). Everything below is set only for PAYMENT_HELD and PAYMENT_ACTION_REQUIRED */
+  /** The invoice's saga state ('Invoice.saga_state'). Everything below is empty or null but for payment_held and payment_action_required */
   state: string;
-  /** When the payment began to wait. For PAYMENT_ACTION_REQUIRED, the moment the mail asking the customer to confirm it was asked for (not proof that it was delivered) */
-  since_time?: string;
+  /** When the payment began to wait. For payment_action_required, the moment the mail asking the customer to confirm it was asked for (not proof that it was delivered) */
+  since_time: string | null;
   /** When Payrudder looks again (the next pass over held charges, or the next question to the provider) */
-  next_check_time?: string;
-  /** PAYMENT_HELD only, asked of the payment gate now. `customer_blocked`: the customer is blocked for fraud or a chargeback. `tenant_on_hold`: the operator has suspended, frozen or banned the environment. `none`: nothing holds it now, the next pass charges it. Absent when the gate could not be asked */
-  hold_reason?: "customer_blocked" | "tenant_on_hold" | "none";
-  /** PAYMENT_ACTION_REQUIRED only: when the payment counts as declined if the customer has not confirmed it. Absent when the payment service did not answer */
-  window_ends_time?: string;
+  next_check_time: string | null;
+  /** payment_held only, asked of the payment gate now. 'customer_blocked': the customer is blocked for fraud or a chargeback. 'tenant_on_hold': the operator has suspended, frozen or banned the environment. 'none': nothing holds it now, the next pass charges it. Empty when the gate could not be asked */
+  hold_reason: "" | "customer_blocked" | "tenant_on_hold" | "none";
+  /** payment_action_required only: when the payment counts as declined if the customer has not confirmed it. Null when the payment service did not answer */
+  window_ends_time: string | null;
 }
 
 export interface Plan {
@@ -3733,19 +3938,19 @@ export interface Plan {
   latest_version: number;
   create_time: string | null;
   /** Unlisted: never shown or offered on the customer page. */
-  hidden?: boolean;
+  hidden: boolean;
   /** The name in other languages by language (en, tr, de, fr, es, ar); name, description and features are read */
-  translations?: Record<string, Translation>;
-  /** The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or limit, and a customer on it is moved to no other plan (`plans.change.internal_plan`). */
-  internal?: boolean;
+  translations: Record<string, Translation>;
+  /** The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or limit, and a customer on it is moved to no other plan ('plans.change.internal_plan'). */
+  internal: boolean;
   /** The codes the plan had before, oldest first. Each still names the plan. */
-  previous_codes?: Array<string>;
+  previous_codes: Array<string>;
   /** One or two sentences about the plan, for the customer page */
-  description?: string;
+  description: string;
   /** What the plan gives, a line each, shown before its limits on the customer page */
-  features?: Array<string>;
+  features: Array<string>;
   /** The category it is listed under; empty for none */
-  category_id?: string;
+  category_id: string;
 }
 
 export interface PlanCategories {
@@ -3782,11 +3987,13 @@ export interface PlanVersion {
   /** The most plan credits a customer keeps after a period's grant; 0: no cap */
   credit_rollover_cap: Int64;
   /** The codes the plan had before plan_code, oldest first */
-  previous_plan_codes?: Array<string>;
+  previous_plan_codes: Array<string>;
   /** inclusive: the fees and prices of this version have the tax in them, the customer pays exactly the price. exclusive: tax is added when they are invoiced. Empty: a version from before the choice existed, tax is added */
-  tax_behavior?: "" | "inclusive" | "exclusive";
+  tax_behavior: "" | "inclusive" | "exclusive";
   /** Fixed fees other than the tenant currency's monthly one, per currency and interval */
   fees: Array<CurrencyFee>;
+  /** The prices in the currencies of fees, when the version prices usage */
+  currency_prices: Array<CurrencyPrices>;
 }
 
 export interface PresignedPart {
@@ -3831,21 +4038,9 @@ export interface PreviewRoutingResponse {
 
 export interface Price {
   meter_code: string;
-  per_unit?: {
-    unit_price: string;
-  };
-  tiered?: {
-    tiers: Array<{
-      /** Empty on the last (unbounded) tier */
-      up_to: string;
-      unit_price: string;
-      flat_fee_minor: Int64;
-    }>;
-  };
-  package?: {
-    package_size: string;
-    package_price_minor: Int64;
-  };
+  per_unit: PricePerUnit | null;
+  tiered: PriceTiered | null;
+  package: PricePackage | null;
   /** Quantity of every billing period that is free: the model prices only what is above it. Empty or 0 = none */
   included: string;
 }
@@ -3921,44 +4116,76 @@ export interface PriceChangeSkipped {
 
 export interface PriceInput {
   meter_code: string;
-  per_unit?: {
-    unit_price?: string;
-  };
-  tiered?: {
-    tiers?: Array<{
-      /** Empty on the last (unbounded) tier */
-      up_to?: string;
-      unit_price?: string;
-      flat_fee_minor?: Int64;
-    }>;
-  };
-  package?: {
-    package_size?: string;
-    package_price_minor?: Int64;
-  };
+  per_unit?: PriceInputPerUnit;
+  tiered?: PriceInputTiered;
+  package?: PriceInputPackage;
   /** Quantity of every billing period that is free: the model prices only what is above it. Empty or 0 = none */
   included?: string;
 }
 
+export interface PriceInputPackage {
+  package_size?: string;
+  package_price_minor?: Int64;
+}
+
+export interface PriceInputPackageParams {
+  package_size?: string;
+  package_price_minor?: Int64Input;
+}
+
 export interface PriceInputParams {
   meter_code: string;
-  per_unit?: {
-    unit_price?: string;
-  };
-  tiered?: {
-    tiers?: Array<{
-      /** Empty on the last (unbounded) tier */
-      up_to?: string;
-      unit_price?: string;
-      flat_fee_minor?: Int64Input;
-    }>;
-  };
-  package?: {
-    package_size?: string;
-    package_price_minor?: Int64Input;
-  };
+  per_unit?: PriceInputPerUnit;
+  tiered?: PriceInputTieredParams;
+  package?: PriceInputPackageParams;
   /** Quantity of every billing period that is free: the model prices only what is above it. Empty or 0 = none */
   included?: string;
+}
+
+export interface PriceInputPerUnit {
+  unit_price?: string;
+}
+
+export interface PriceInputTiered {
+  tiers?: Array<PriceInputTieredTiers>;
+}
+
+export interface PriceInputTieredParams {
+  tiers?: Array<PriceInputTieredTiersParams>;
+}
+
+export interface PriceInputTieredTiers {
+  /** Empty on the last (unbounded) tier */
+  up_to?: string;
+  unit_price?: string;
+  flat_fee_minor?: Int64;
+}
+
+export interface PriceInputTieredTiersParams {
+  /** Empty on the last (unbounded) tier */
+  up_to?: string;
+  unit_price?: string;
+  flat_fee_minor?: Int64Input;
+}
+
+export interface PricePackage {
+  package_size: string;
+  package_price_minor: Int64;
+}
+
+export interface PricePerUnit {
+  unit_price: string;
+}
+
+export interface PriceTiered {
+  tiers: Array<PriceTieredTiers>;
+}
+
+export interface PriceTieredTiers {
+  /** Empty on the last (unbounded) tier */
+  up_to: string;
+  unit_price: string;
+  flat_fee_minor: Int64;
 }
 
 /** What a customer types. Many codes point to one coupon, each with its own limit, expiry and restrictions. */
@@ -3988,9 +4215,9 @@ export interface PromotionCode {
   restore_on_reversal: boolean;
   create_time: string | null;
   /** A campaign's code (see /v1/campaigns) */
-  automatic?: boolean;
+  automatic: boolean;
   /** A campaign's code works from this time on */
-  start_time?: string | null;
+  start_time: string | null;
 }
 
 /** What a customer types. Many codes point to one coupon, each with its own limit, expiry and restrictions. */
@@ -4060,20 +4287,26 @@ export interface PromotionQuote {
   total_minor: Int64;
   currency: string;
   redemption_id: string;
+  /** The coupon's name in other languages by language */
+  coupon_translations: Record<string, Translation>;
+  /** A campaign gave it, not a code */
+  automatic: boolean;
+  /** For a subscription's fee: on how many fees the discount is taken off, 0 for every one */
+  periods: number;
 }
 
 export interface PromotionQuoteRequest {
   code?: string;
   /** Needed by codes that are first-purchase-only or one per customer */
   customer_external_id?: string;
-  target: "COUPON_TARGET_CREDIT_PURCHASE" | "COUPON_TARGET_PAYMENT";
-  /** The price before the discount, format: int64 */
+  target: "credit_purchase" | "payment";
+  /** The price before the discount */
   amount_minor?: Int64;
   currency: string;
   /** The credit pack id, for codes restricted to some packs */
   item?: string;
   /** The credits sold, for a bonus coupon */
-  credits?: string;
+  credits?: Int64;
   /** The customer has paid for something before */
   prior_purchases?: boolean;
 }
@@ -4082,14 +4315,14 @@ export interface PromotionQuoteRequestParams {
   code?: string;
   /** Needed by codes that are first-purchase-only or one per customer */
   customer_external_id?: string;
-  target: "COUPON_TARGET_CREDIT_PURCHASE" | "COUPON_TARGET_PAYMENT";
-  /** The price before the discount, format: int64 */
+  target: "credit_purchase" | "payment";
+  /** The price before the discount */
   amount_minor?: Int64Input;
   currency: string;
   /** The credit pack id, for codes restricted to some packs */
   item?: string;
   /** The credits sold, for a bonus coupon */
-  credits?: string;
+  credits?: Int64Input;
   /** The customer has paid for something before */
   prior_purchases?: boolean;
 }
@@ -4107,6 +4340,8 @@ export interface PublishPlanVersionRequest {
   /** Fixed fees other than the tenant currency's monthly one (base_fee_minor), per currency and interval; no duplicates. A yearly subscription needs a yearly fee in its currency, including the tenant's */
   fees?: Array<CurrencyFeeInput>;
   prices?: Array<PriceInput>;
+  /** The prices in the currencies of fees: one entry per currency, with a price for exactly the meters of prices */
+  currency_prices?: Array<CurrencyPricesInput>;
   entitlements?: Array<EntitlementInput>;
   /** The trial a new subscription to this version gets unless its request says otherwise; 0 is none */
   trial_days?: number;
@@ -4121,7 +4356,7 @@ export interface PublishPlanVersionRequest {
   /** After a period's grant the customer keeps at most this many plan credits; the oldest beyond it are written off (never what a hold set aside, never purchased or granted credits). 0 or left out: no cap; else at least included_credits */
   credit_rollover_cap?: Int64;
   /** Whether the fees and prices have the tax in them. Left out: what the app chose (PUT /v1/tax-rates). It cannot change later: publish a new version */
-  tax_behavior?: "inclusive" | "exclusive";
+  tax_behavior?: "" | "inclusive" | "exclusive";
 }
 
 export interface PublishPlanVersionRequestParams {
@@ -4129,6 +4364,8 @@ export interface PublishPlanVersionRequestParams {
   /** Fixed fees other than the tenant currency's monthly one (base_fee_minor), per currency and interval; no duplicates. A yearly subscription needs a yearly fee in its currency, including the tenant's */
   fees?: Array<CurrencyFeeInputParams>;
   prices?: Array<PriceInputParams>;
+  /** The prices in the currencies of fees: one entry per currency, with a price for exactly the meters of prices */
+  currency_prices?: Array<CurrencyPricesInputParams>;
   entitlements?: Array<EntitlementInput>;
   /** The trial a new subscription to this version gets unless its request says otherwise; 0 is none */
   trial_days?: number;
@@ -4143,33 +4380,52 @@ export interface PublishPlanVersionRequestParams {
   /** After a period's grant the customer keeps at most this many plan credits; the oldest beyond it are written off (never what a hold set aside, never purchased or granted credits). 0 or left out: no cap; else at least included_credits */
   credit_rollover_cap?: Int64Input;
   /** Whether the fees and prices have the tax in them. Left out: what the app chose (PUT /v1/tax-rates). It cannot change later: publish a new version */
-  tax_behavior?: "inclusive" | "exclusive";
+  tax_behavior?: "" | "inclusive" | "exclusive";
 }
 
-/**
- * What reaching the limit means for `allowed` (Payrudder never refuses usage events, and never bills usage over a limit). HARD (also
- * unspecified): allowed turns false at the limit, unless the meter has credits_per_unit and the customer has the credits for one more unit:
- * then the usage over the limit is paid from the credits until they run out. NOTIFY: allowed stays true; only the alerts are sent. SOFT is
- * removed and refused (limits that had it became HARD).
- *
- */
-export type QuotaMode = "QUOTA_MODE_UNSPECIFIED" | "QUOTA_MODE_HARD" | "QUOTA_MODE_SOFT" | "QUOTA_MODE_NOTIFY";
+/** What reaching the limit means for 'allowed' (Payrudder never refuses usage events, and never bills usage over a limit). hard (also when left out): allowed turns false at the limit, unless the meter has credits_per_unit and the customer has the credits for one more unit: then the usage over the limit is paid from the credits until they run out. notify: allowed stays true; only the alerts are sent. */
+export type QuotaMode = "hard" | "notify";
 
-/** What a limit counts over, in the tenant's time zone. Unspecified is the month (the billing period). A year is the calendar year (twelve billing periods); a lifetime limit never starts again. */
-export type QuotaWindow = "QUOTA_WINDOW_UNSPECIFIED" | "QUOTA_WINDOW_MONTH" | "QUOTA_WINDOW_HOUR" | "QUOTA_WINDOW_DAY" | "QUOTA_WINDOW_WEEK" | "QUOTA_WINDOW_YEAR" | "QUOTA_WINDOW_LIFETIME";
+/** What a limit counts over, in the tenant's time zone. Left out it is the month (the billing period). A year is the calendar year (twelve billing periods); a lifetime limit never starts again. */
+export type QuotaWindow = "month" | "hour" | "day" | "week" | "year" | "lifetime";
 
-export interface ReadAccountBankCsvRequest {
+export interface ReadBankCsvRequest {
   /** The file in base64 */
   content: string;
 }
 
 export interface ReceiveStoreReturnRequest {
-  /** Zero or more, at most what is left of the payment */
+  /** What is refunded instead of the price of what came back: zero or more, at most what is left of the payment */
+  refund_minor?: Int64;
+  /** You paid the buyer back outside Payrudder */
+  refunded_by_hand?: boolean;
+}
+
+export interface ReceiveStoreReturnRequestParams {
+  /** What is refunded instead of the price of what came back: zero or more, at most what is left of the payment */
   refund_minor?: Int64Input;
+  /** You paid the buyer back outside Payrudder */
   refunded_by_hand?: boolean;
 }
 
 export interface RecordAccountPaymentRequest {
+  id: string;
+  method: "cash" | "bank_transfer" | "other";
+  /** Above 0 */
+  amount_minor: Int64;
+  /** ISO 4217 code; the app's own when absent */
+  currency?: string;
+  /** The day the money came; today when absent */
+  received_on?: string;
+  /** A transfer's or a till's own number: one reference of a customer and a method is taken once */
+  reference?: string;
+  note?: string;
+  /** Debts to pay first */
+  invoice_ids?: Array<string>;
+  no_mail?: boolean;
+}
+
+export interface RecordAccountPaymentRequestParams {
   id: string;
   method: "cash" | "bank_transfer" | "other";
   /** Above 0 */
@@ -4232,16 +4488,20 @@ export interface RejectedEventSummary {
   /** Rejected events of the last 24 hours */
   total: number;
   /** Most frequent first */
-  by_code: Array<{
-    error_code: string;
-    count: number;
-  }>;
+  by_code: Array<RejectedEventSummaryByCode>;
   /** 24 buckets, oldest first; the last one is the current hour */
-  hourly: Array<{
-    /** The start of the hour (UTC) */
-    hour: string;
-    rejected: number;
-  }>;
+  hourly: Array<RejectedEventSummaryHourly>;
+}
+
+export interface RejectedEventSummaryByCode {
+  error_code: string;
+  count: number;
+}
+
+export interface RejectedEventSummaryHourly {
+  /** The start of the hour (UTC) */
+  hour: string;
+  rejected: number;
 }
 
 export interface RejectInvoiceTransferRequest {
@@ -4254,9 +4514,9 @@ export interface RemindDebtorsRequest {
   min_days_overdue?: number;
 }
 
-export interface RemindDebtorsResponse {
+export interface RemindersQueued {
   /** Customers who will be mailed */
-  queued?: Int64;
+  queued: Int64;
 }
 
 export interface RenderedMail {
@@ -4309,42 +4569,40 @@ export interface RevokePortalLinksResponse {
   revoked: number;
 }
 
+export interface RoutingRule {
+  /** ISO 3166-1 alpha-2; empty matches any country */
+  country?: string;
+  /** ISO 4217; empty matches any currency */
+  currency?: string;
+  /** The account the rule sends to: a provider, or a provider with the label of one of its further accounts (paddle~eu). */
+  provider?: string;
+}
+
 export interface RoutingRules {
-  rules: Array<{
-    /** ISO 3166-1 alpha-2; empty matches any country */
-    country: string;
-    /** ISO 4217; empty matches any currency */
-    currency: string;
-    /** The account the rule sends to: a provider, or a provider with the label of one of its further accounts (paddle~eu). */
-    provider: string;
-  }>;
+  rules: Array<RoutingRule>;
 }
 
 export interface RoutingRulesInput {
-  rules?: Array<{
-    /** ISO 3166-1 alpha-2; empty matches any country */
-    country?: string;
-    /** ISO 4217; empty matches any currency */
-    currency?: string;
-    /** The account the rule sends to: a provider, or a provider with the label of one of its further accounts (paddle~eu). */
-    provider?: string;
-  }>;
+  rules?: Array<RoutingRule>;
 }
 
 export interface SandboxClosePeriodRequest {
+  /** Such as 2026-11; empty is the current period */
   period?: string;
 }
 
-export interface SandboxScenariosResponse {
-  scenarios: Array<SandboxScenariosScenario>;
-}
-
-export interface SandboxScenariosScenario {
+export interface SandboxScenario {
   scenario: string;
   payment_method: string;
   outcome: "paid" | "uncollectible" | "paid_after_retry" | "paid_after_status_query" | "paid_after_recharge";
-  default?: boolean;
+  default: boolean;
   description: string;
+}
+
+export interface SandboxScenariosResponse {
+  scenarios: Array<SandboxScenario>;
+  /** Always empty: the complete list is in this answer */
+  next_page_token: string;
 }
 
 export interface SandboxSimulateInvoiceRequest {
@@ -4358,13 +4616,14 @@ export interface SandboxSimulateInvoiceResponse {
   scenario: string;
   payment_method: string;
   retried: boolean;
-  retry_error?: string;
+  /** Why the payment was not run again; empty when it was */
+  retry_error: string;
 }
 
 export interface ScheduledChange {
   plan_code: string;
   plan_version: number;
-  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  interval: SubscriptionInterval;
   effective_time: string | null;
   /** The seats the subscription has from then */
   quantity: number;
@@ -4375,11 +4634,11 @@ export interface SchedulePriceChangeRequest {
   from_version: number;
   /** The version they move to; 0 or absent is the latest published */
   to_version?: number;
-  /** Days before the new price starts that the customer must be told at the least: absent or 0 is the platform's default (30 until the operator changes it), otherwise at least 14. A customer in a country with a longer minimum (the operator's table) is told that much earlier, or skipped as `renews_soon`. */
+  /** Days before the new price starts that the customer must be told at the least: absent or 0 is the platform's default (30 until the operator changes it), otherwise at least 14. A customer in a country with a longer minimum (the operator's table) is told that much earlier, or skipped as 'renews_soon'. */
   notice_days?: number;
-  /** The date the new price starts from. Each subscription then moves on its first period start on or after it (a monthly one on the first renewal from that date, a yearly one perhaps months later) instead of on its next renewal. At least `notice_days` from now and at most two years. A run that continues an open price change must name the date that price change has, or none if it has none (409 `plans.price_change.date_differs`). */
-  effective_from?: string | null;
-  /** Optional: send each customer's notice mail this many days before their new price starts, instead of when the run schedules it. Absent or 0 sends at once; otherwise at least `notice_days` and at most 365. A customer is never told later than their notice (the longer of `notice_days` and the minimum of their country), and a mail that is due already goes at once. A held mail waits in the price change and is sent by a sweep within minutes of its time; withdrawing the price change cancels it, and the operator's kill switch holds it. A run that continues an open price change must name the same value (409 `plans.price_change.date_differs`). */
+  /** The date the new price starts from. Each subscription then moves on its first period start on or after it (a monthly one on the first renewal from that date, a yearly one perhaps months later) instead of on its next renewal. At least 'notice_days' from now and at most two years. A run that continues an open price change must name the date that price change has, or none if it has none (409 'plans.price_change.date_differs'). */
+  effective_from?: string;
+  /** Optional: send each customer's notice mail this many days before their new price starts, instead of when the run schedules it. Absent or 0 sends at once; otherwise at least 'notice_days' and at most 365. A customer is never told later than their notice (the longer of 'notice_days' and the minimum of their country), and a mail that is due already goes at once. A held mail waits in the price change and is sent by a sweep within minutes of its time; withdrawing the price change cancels it, and the operator's kill switch holds it. A run that continues an open price change must name the same value (409 'plans.price_change.date_differs'). */
   notice_send_days_before?: number;
   /** Only count; change nothing and mail nobody */
   dry_run?: boolean;
@@ -4393,9 +4652,9 @@ export interface SchedulePriceChangeResponse {
   to_version: number;
   notice_days: number;
   /** The price change this run made or continued; empty for a dry run when none is open */
-  price_change_id?: string;
+  price_change_id: string;
   /** Scheduled by this price change before: not scheduled or mailed again */
-  already_scheduled?: number;
+  already_scheduled: number;
 }
 
 export interface SendAccountStatementRequest {
@@ -4404,9 +4663,9 @@ export interface SendAccountStatementRequest {
   currency?: string;
 }
 
-export interface SendAccountStatementResponse {
+export interface SentAccountStatement {
   /** Where it was sent */
-  email?: string;
+  email: string;
 }
 
 export interface SetContractSettingsRequest {
@@ -4415,10 +4674,10 @@ export interface SetContractSettingsRequest {
   /** 0 keeps the current value. */
   retention_months?: number;
   /** Empty keeps the current value. */
-  withdrawal_refund?: "full" | "none";
+  withdrawal_refund?: "" | "full" | "none";
   /** Absent keeps the current value; 0 switches the notice off. */
   renewal_notice_days?: number;
-  /** A language sent with a text sets it, with an empty text removes it; a language not sent keeps its text. */
+  /** At most 1000 characters each. A language sent with a text sets it, with an empty text removes it; a language not sent keeps its text. */
   renewal_cancel_texts?: Record<string, string>;
   /** Absent keeps the current value. */
   withdrawal_function?: boolean;
@@ -4484,6 +4743,7 @@ export interface SetSubscriptionAddonResponse {
 export interface ShipStoreOrderRequest {
   carrier?: string;
   tracking?: string;
+  /** The https address the parcel can be followed at; empty: none */
   tracking_url?: string;
 }
 
@@ -4514,25 +4774,23 @@ export interface StoredCard {
 }
 
 export interface StoreDomain {
-  domain?: string;
+  domain: string;
   /** waiting for the TXT record; verifying the CNAME record and the certificate */
-  status?: "waiting" | "verifying" | "active" | "failed";
-  /**
-   * Why it waits or failed, left out when there is nothing to say: `txt_missing`, `held` (another store shows it; it moves once that store's TXT record is gone), `cname_missing`, `moved`, `blocked`, `timed_out`, `gone`, `refused`
-   *
-   */
-  reason?: string;
-  txt_name?: string;
-  txt_value?: string;
-  cname_target?: string;
+  status: "waiting" | "verifying" | "active" | "failed";
+  /** Why it waits or failed, empty when there is nothing to say: 'txt_missing', 'held' (another store shows it; it moves once that store's TXT record is gone), 'cname_missing', 'moved', 'blocked', 'timed_out', 'gone', 'refused' */
+  reason: string;
+  txt_name: string;
+  txt_value: string;
+  cname_target: string;
   /** The domain is the root of a zone (example.com): it needs a DNS provider that flattens a CNAME there, else use www or shop */
-  apex?: boolean;
+  apex: boolean;
 }
 
 export interface StoreDomainState {
   /** Whether this installation can show stores at other domains */
-  available?: boolean;
-  domain?: StoreDomain;
+  available: boolean;
+  /** Null: the store has none */
+  domain: StoreDomain | null;
 }
 
 /** How the public store looks. Texts are plain text: no HTML and no script */
@@ -4543,9 +4801,9 @@ export interface StoreLook {
   photo_shape?: "square" | "tall";
   /** The colour of buttons and links; empty: the theme's */
   accent?: string;
-  /** A `product_image` asset; empty: the organisation's logo */
+  /** A 'product_image' asset; empty: the organisation's logo */
   logo_asset_id?: string;
-  /** A `product_image` asset: the wide photo at the top of the store */
+  /** A 'product_image' asset: the wide photo at the top of the store */
   cover_asset_id?: string;
   /** One line above every page */
   announcement?: string;
@@ -4556,7 +4814,7 @@ export interface StoreLook {
   about_text?: string;
   returns_text?: string;
   contact_text?: string;
-  social?: StoreSocial;
+  social?: StoreSocial | null;
   /** The title of the first page in search results; empty: the store's name and tagline */
   seo_title?: string;
   seo_description?: string;
@@ -4565,10 +4823,12 @@ export interface StoreLook {
   /** The https address of a store site you run yourself: buyers who came from it go back to it after paying */
   site_url?: string;
   /** The store's tagline and announcement in other languages (en, tr, de, fr, es, ar) */
-  translations?: Record<string, {
-    tagline?: string;
-    announcement?: string;
-  }>;
+  translations?: Record<string, StoreLookTranslationsValue>;
+}
+
+export interface StoreLookTranslationsValue {
+  tagline?: string;
+  announcement?: string;
 }
 
 export interface StoreOrder {
@@ -4576,47 +4836,86 @@ export interface StoreOrder {
   /** S1001, S1002...: the order_ref of its payment link and invoice */
   number: string;
   status: "pending" | "paid" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
-  email?: string;
-  name?: string;
-  phone?: string;
-  address?: Address;
-  items?: Array<StoreOrderItem>;
-  shipping_minor?: Int64;
+  email: string;
+  name: string;
+  phone: string;
+  address: Address | null;
+  items: Array<StoreOrderItem>;
+  shipping_minor: Int64;
   /** The price of the order, before discount_minor */
-  total_minor?: Int64;
-  currency?: string;
-  payment_link_id?: string;
-  carrier?: string;
-  tracking?: string;
-  create_time?: string;
-  paid_time?: string;
-  ship_time?: string;
-  deliver_time?: string;
-  cancel_time?: string;
+  total_minor: Int64;
+  currency: string;
+  payment_link_id: string;
+  carrier: string;
+  tracking: string;
+  create_time: string;
+  paid_time: string | null;
+  ship_time: string | null;
+  deliver_time: string | null;
+  cancel_time: string | null;
   /** Until when an unpaid order holds its stock; it is cancelled then */
-  expire_time?: string;
-  tracking_url?: string;
-  customer_external_id?: string;
+  expire_time: string | null;
+  tracking_url: string;
+  customer_external_id: string;
   /** Empty until the buyer opens the link of an order the seller made */
-  invoice_id?: string;
-  invoice_number?: string;
+  invoice_id: string;
+  invoice_number: string;
   /** What was refunded or is on its way back */
-  refunded_minor?: Int64;
-  refund_state?: "" | "requested" | "refunded" | "failed";
+  refunded_minor: Int64;
+  refund_state: "" | "requested" | "refunded" | "failed";
   /** What a promotion code took off total_minor; the buyer paid the difference */
-  discount_minor?: Int64;
+  discount_minor: Int64;
   /** Unpaid, and its buyer was shown how to pay by bank transfer */
-  awaits_transfer?: boolean;
-  returns?: Array<StoreReturn>;
+  awaits_transfer: boolean;
+  returns: Array<StoreReturn>;
   /** The history, oldest first; empty in a list */
-  events?: Array<StoreOrderEvent>;
+  events: Array<StoreOrderEvent>;
 }
 
-export type StoreOrderCreated = StoreOrder & {
-  /** Where the order is paid. A repeated key gives a new link that works beside the first; empty when the order is cancelled or its link has ended */
+export interface StoreOrderCreated {
+  id: string;
+  /** S1001, S1002...: the order_ref of its payment link and invoice */
+  number: string;
+  status: "pending" | "paid" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
+  email: string;
+  name: string;
+  phone: string;
+  address: Address | null;
+  items: Array<StoreOrderItem>;
+  shipping_minor: Int64;
+  /** The price of the order, before discount_minor */
+  total_minor: Int64;
+  currency: string;
+  payment_link_id: string;
+  carrier: string;
+  tracking: string;
+  create_time: string;
+  paid_time: string | null;
+  ship_time: string | null;
+  deliver_time: string | null;
+  cancel_time: string | null;
+  /** Until when an unpaid order holds its stock; it is cancelled then */
+  expire_time: string | null;
+  tracking_url: string;
+  customer_external_id: string;
+  /** Empty until the buyer opens the link of an order the seller made */
+  invoice_id: string;
+  invoice_number: string;
+  /** What was refunded or is on its way back */
+  refunded_minor: Int64;
+  refund_state: "" | "requested" | "refunded" | "failed";
+  /** What a promotion code took off total_minor; the buyer paid the difference */
+  discount_minor: Int64;
+  /** Unpaid, and its buyer was shown how to pay by bank transfer */
+  awaits_transfer: boolean;
+  returns: Array<StoreReturn>;
+  /** The history, oldest first; empty in a list */
+  events: Array<StoreOrderEvent>;
+  /** Where the buyer pays; empty when the order is cancelled */
   url: string;
+  /** The idempotency key made this order before */
   replayed: boolean;
-};
+}
 
 export interface StoreOrderEvent {
   /** paid_late: the buyer paid at the provider after the order had ended, and the money goes back. invoice_voided and credited: the invoice was voided, or credited to the customer's balance, outside the order's steps */
@@ -4624,68 +4923,126 @@ export interface StoreOrderEvent {
   at: string;
   actor_type: "user" | "api_key" | "operator" | "system" | "buyer";
   /** The e-mail address of the signed-in person who did it */
-  actor?: string;
-  carrier?: string;
-  tracking?: string;
-  tracking_url?: string;
-  note?: string;
-  amount_minor?: Int64;
+  actor: string;
+  carrier: string;
+  tracking: string;
+  tracking_url: string;
+  note: string;
+  amount_minor: Int64;
 }
 
 export interface StoreOrderInput {
   customer_external_id: string;
-  lines: Array<{
-    product_id: string;
-    /** Needed for a product with options */
-    variant_id?: string;
-    quantity: number;
-  }>;
+  lines: Array<StoreOrderInputLines>;
   /** The name of the shipping line on the invoice */
   shipping_label?: string;
   /** The language the invoice names the products in */
   language?: "en" | "tr" | "de" | "fr" | "es" | "ar";
   /** How long the order waits for its payment and holds its stock; 3 when left out */
   expires_in_days?: number;
+  /** The Idempotency-Key header in the body; this one counts when both are sent */
+  idempotency_key?: string;
+}
+
+export interface StoreOrderInputLines {
+  product_id: string;
+  /** Needed for a product with options */
+  variant_id?: string;
+  /** 1 to 99 */
+  quantity: Int64;
+}
+
+export interface StoreOrderInputLinesParams {
+  product_id: string;
+  /** Needed for a product with options */
+  variant_id?: string;
+  /** 1 to 99 */
+  quantity: Int64Input;
+}
+
+export interface StoreOrderInputParams {
+  customer_external_id: string;
+  lines: Array<StoreOrderInputLinesParams>;
+  /** The name of the shipping line on the invoice */
+  shipping_label?: string;
+  /** The language the invoice names the products in */
+  language?: "en" | "tr" | "de" | "fr" | "es" | "ar";
+  /** How long the order waits for its payment and holds its stock; 3 when left out */
+  expires_in_days?: number;
+  /** The Idempotency-Key header in the body; this one counts when both are sent */
   idempotency_key?: string;
 }
 
 export interface StoreOrderItem {
   /** Empty for the shipping line */
-  product_id?: string;
+  product_id: string;
   /** The choice, of a product with options; the name says it too */
-  variant_id?: string;
-  name?: string;
-  quantity?: Int64;
-  unit_amount_minor?: Int64;
-  vat_rate_bps?: number;
-  physical?: boolean;
+  variant_id: string;
+  name: string;
+  quantity: Int64;
+  unit_amount_minor: Int64;
+  vat_rate_bps: number;
+  physical: boolean;
 }
 
 export interface StoreOrderList {
-  orders?: Array<StoreOrder>;
-  next_page_token?: string;
-  /** On the first page: how many orders wait for you, whatever status you asked for */
-  todo?: {
-    /** Paid and not begun (status paid) */
-    prepare?: number;
-    /** Being prepared (status preparing) */
-    send?: number;
-    /** With a return to answer or to receive (status returns) */
-    returns?: number;
-    /** Waiting for a bank transfer (status transfer) */
-    transfers?: number;
-  };
+  orders: Array<StoreOrder>;
+  next_page_token: string;
+  /** On the first page: how many orders wait for you, whatever status you asked for; null on the others */
+  todo: StoreOrderListTodo | null;
 }
 
-export type StoreProduct = StoreProductInput & {
+/** How many orders wait for you, whatever status you asked for */
+export interface StoreOrderListTodo {
+  /** Paid and not begun (status paid) */
+  prepare: number;
+  /** Being prepared (status preparing) */
+  send: number;
+  /** With a return to answer or to receive (status returns) */
+  returns: number;
+  /** Waiting for a bank transfer (status transfer) */
+  transfers: number;
+}
+
+export interface StoreProduct {
   id: string;
+  name: string;
+  description: string;
+  /** VAT inclusive, above zero, in the tenant's currency */
+  price_minor: Int64;
+  /** 2000 is 20 % */
+  vat_rate_bps: number;
+  /** Needs delivery: the order asks for shipping and the dispatch time is shown */
+  physical: boolean;
+  sku: string;
+  /** Units left; null: not counted */
+  stock: Int64 | null;
+  image_asset_ids: Array<string>;
+  /** On sale in the store; else it can be neither bought nor ordered */
+  active: boolean;
+  /** Lower comes first */
+  position: number;
+  /** The name (at most 120 characters) and description (at most 5000) in other languages (en, tr, de, fr, es, ar) */
+  translations: Record<string, Translation>;
+  /** What the buyer downloads once it is paid, on the order's page and through the mail. Kept private; only you and who paid see it */
+  files: Array<StoreProductFile>;
+  /** Plain text the buyer gets once it is paid: a link, a licence, how to start */
+  delivery_text: string;
+  /** What the buyer chooses, such as Size and Colour; empty for a product that is bought as it is. With options the product has variants and no stock of its own */
+  options: Array<string>;
+  /** The choices on sale */
+  variants: Array<StoreVariant>;
+  /** The names and values of the options in other languages (en, tr, de, fr, es, ar), by the word they translate: '{"en": {"words": {"Siyah": "Black"}}}' */
+  option_translations: Record<string, StoreProductInputOptionTranslationsValue>;
+  /** Which photo shows which choice: an asset of 'image_asset_ids' to a value of an option ('Black'). The store shows it once the buyer picks that value, and in the cart and the order */
+  image_choices: Record<string, string>;
   currency: string;
-  create_time?: string;
-  update_time?: string;
-};
+  create_time: string | null;
+  update_time: string | null;
+}
 
 export interface StoreProductFile {
-  /** A `general` asset that is READY (POST /v1/assets, or a direct upload for a large file) */
+  /** A 'general' asset that is READY (POST /v1/assets, or a direct upload for a large file) */
   asset_id: string;
   /** What the buyer saves it as; the asset's file name when it is left out */
   name?: string;
@@ -4701,9 +5058,9 @@ export interface StoreProductInput {
   /** Needs delivery: the order asks for shipping and the dispatch time is shown. False when left out */
   physical?: boolean;
   sku?: string;
-  /** Units left; absent: not counted */
-  stock?: Int64 | null;
-  /** On an update: the stock your edit started from. Orders move the stock meanwhile, so the difference between `stock` and `stock_was` is applied; without it `stock` is set as it is */
+  /** Units left; null or left out: not counted */
+  stock?: Int64;
+  /** On an update: the stock your edit started from. Orders move the stock meanwhile, so the difference between 'stock' and 'stock_was' is applied; without it 'stock' is set as it is */
   stock_was?: Int64;
   image_asset_ids?: Array<string>;
   /** On sale in the store. False when left out: send true, or it can be neither bought nor ordered */
@@ -4720,12 +5077,15 @@ export interface StoreProductInput {
   options?: Array<string>;
   /** The choices on sale; replaced with the rest of the product, so one that is left out is no longer sold */
   variants?: Array<StoreVariant>;
-  /** The names and values of the options in other languages (en, tr, de, fr, es, ar), by the word they translate: `{"en": {"words": {"Siyah": "Black"}}}` */
-  option_translations?: Record<string, {
-    words?: Record<string, string>;
-  }>;
-  /** Which photo shows which choice: an asset of `image_asset_ids` to a value of an option (`Black`). The store shows it once the buyer picks that value, and in the cart and the order */
+  /** The names and values of the options in other languages (en, tr, de, fr, es, ar), by the word they translate: '{"en": {"words": {"Siyah": "Black"}}}' */
+  option_translations?: Record<string, StoreProductInputOptionTranslationsValue>;
+  /** Which photo shows which choice: an asset of 'image_asset_ids' to a value of an option ('Black'). The store shows it once the buyer picks that value, and in the cart and the order */
   image_choices?: Record<string, string>;
+}
+
+export interface StoreProductInputOptionTranslationsValue {
+  /** The word in this language (at most 30 characters), by the word it translates */
+  words?: Record<string, string>;
 }
 
 export interface StoreProductInputParams {
@@ -4738,9 +5098,9 @@ export interface StoreProductInputParams {
   /** Needs delivery: the order asks for shipping and the dispatch time is shown. False when left out */
   physical?: boolean;
   sku?: string;
-  /** Units left; absent: not counted */
-  stock?: Int64Input | null;
-  /** On an update: the stock your edit started from. Orders move the stock meanwhile, so the difference between `stock` and `stock_was` is applied; without it `stock` is set as it is */
+  /** Units left; null or left out: not counted */
+  stock?: Int64Input;
+  /** On an update: the stock your edit started from. Orders move the stock meanwhile, so the difference between 'stock' and 'stock_was' is applied; without it 'stock' is set as it is */
   stock_was?: Int64Input;
   image_asset_ids?: Array<string>;
   /** On sale in the store. False when left out: send true, or it can be neither bought nor ordered */
@@ -4756,30 +5116,30 @@ export interface StoreProductInputParams {
   /** What the buyer chooses, such as Size and Colour. Leave it out for a product that is bought as it is; with options the product has variants and no stock of its own */
   options?: Array<string>;
   /** The choices on sale; replaced with the rest of the product, so one that is left out is no longer sold */
-  variants?: Array<StoreVariantParams>;
-  /** The names and values of the options in other languages (en, tr, de, fr, es, ar), by the word they translate: `{"en": {"words": {"Siyah": "Black"}}}` */
-  option_translations?: Record<string, {
-    words?: Record<string, string>;
-  }>;
-  /** Which photo shows which choice: an asset of `image_asset_ids` to a value of an option (`Black`). The store shows it once the buyer picks that value, and in the cart and the order */
+  variants?: Array<StoreVariant>;
+  /** The names and values of the options in other languages (en, tr, de, fr, es, ar), by the word they translate: '{"en": {"words": {"Siyah": "Black"}}}' */
+  option_translations?: Record<string, StoreProductInputOptionTranslationsValue>;
+  /** Which photo shows which choice: an asset of 'image_asset_ids' to a value of an option ('Black'). The store shows it once the buyer picks that value, and in the cart and the order */
   image_choices?: Record<string, string>;
 }
 
 export interface StoreProductList {
-  products?: Array<StoreProduct>;
+  products: Array<StoreProduct>;
+  /** Always empty: every product is in this answer */
+  next_page_token: string;
 }
 
 export interface StoreReturn {
   id: string;
   status: "asked" | "accepted" | "refused" | "received";
-  lines?: Array<StoreReturnLine>;
-  reason?: string;
+  lines: Array<StoreReturnLine>;
+  reason: string;
   /** The seller's answer to the buyer */
-  note?: string;
-  refund_minor?: Int64;
-  credit_note_id?: string;
-  create_time?: string;
-  update_time?: string;
+  note: string;
+  refund_minor: Int64;
+  credit_note_id: string;
+  create_time: string;
+  update_time: string;
 }
 
 export interface StoreReturnLine {
@@ -4874,26 +5234,12 @@ export interface StoreVariant {
   id?: string;
   /** One for each option of the product, in the same order */
   values: Array<string>;
-  /** Absent: the product's price */
+  /** Null or left out: the product's price */
   price_minor?: Int64 | null;
-  /** Units left; absent: not counted */
+  /** Units left; null or left out: not counted */
   stock?: Int64 | null;
-  /** On an update: see the product's stock_was */
-  stock_was?: Int64;
-  sku?: string;
-}
-
-export interface StoreVariantParams {
-  /** Send it back on an update to keep the variant, and the order links that name it; a new variant has none */
-  id?: string;
-  /** One for each option of the product, in the same order */
-  values: Array<string>;
-  /** Absent: the product's price */
-  price_minor?: Int64Input | null;
-  /** Units left; absent: not counted */
-  stock?: Int64Input | null;
-  /** On an update: see the product's stock_was */
-  stock_was?: Int64Input;
+  /** On an update: see the product's stock_was. Always null in an answer */
+  stock_was?: Int64 | null;
   sku?: string;
 }
 
@@ -4905,8 +5251,8 @@ export interface Subscription {
   start_time: string | null;
   end_time: string | null;
   create_time: string | null;
-  state: "SUBSCRIPTION_STATE_TRIALING" | "SUBSCRIPTION_STATE_ACTIVE" | "SUBSCRIPTION_STATE_PAST_DUE" | "SUBSCRIPTION_STATE_PAUSED" | "SUBSCRIPTION_STATE_CANCELLED";
-  interval: "SUBSCRIPTION_INTERVAL_MONTH" | "SUBSCRIPTION_INTERVAL_YEAR";
+  state: SubscriptionState;
+  interval: SubscriptionInterval;
   currency: string;
   trial_end_time: string | null;
   cancel_at_period_end: boolean;
@@ -4918,7 +5264,7 @@ export interface Subscription {
   owner: "payrudder" | "provider";
   plan_code: string;
   plan_version: number;
-  fee_timing: "FEE_TIMING_ADVANCE" | "FEE_TIMING_ARREARS";
+  fee_timing: FeeTiming;
   scheduled_change: ScheduledChange | null;
   coupon_code: string;
   /** Seats: a plain multiplier of the plan's fixed fee, 1 unless set */
@@ -4927,23 +5273,17 @@ export interface Subscription {
   /** Only in the answer to POST /v1/subscriptions: why the subscription has no trial although its version offers one. already_used: the version gives one trial per customer and this customer has had one, so it starts active and is billed now. Empty otherwise */
   trial_skipped: string;
   /** The plan is an internal one (Plan.internal): the subscription moves to no other plan */
-  plan_internal?: boolean;
+  plan_internal: boolean;
   /** Whether its prices have the tax in them (PlanVersion.tax_behavior) */
-  tax_behavior?: "" | "inclusive" | "exclusive";
+  tax_behavior: "" | "inclusive" | "exclusive";
   /** The add-ons it has, sold beside the plan (POST /v1/subscriptions/{id}/addons) */
-  addons?: Array<SubscriptionAddon>;
+  addons: Array<SubscriptionAddon>;
   /** Only in GET /v1/subscriptions/{id}: when the next period is invoiced. Null when nothing is: it ended, ends with its period, is paused, is run by a provider or is billed in arrears */
-  next_renewal_time?: string | null;
-  /** Only in GET /v1/subscriptions/{id}: what one period costs in `currency`, with its seats, coupon and add-ons, without usage and without tax that is added. Left out when the plan has no fixed fee for its interval and currency */
+  next_renewal_time: string | null;
+  /** Only in GET /v1/subscriptions/{id}: what one period costs in 'currency', with its seats, coupon and add-ons, without usage and without tax that is added. Left out when the plan has no fixed fee for its interval and currency */
   price_minor?: Int64;
-  /**
-   * In GET /v1/subscriptions and GET /v1/subscriptions/{id}: where the subscription stands with its payments, as getCustomerAccess decides it
-   * (a block of the customer aside). awaiting_payment: the first payment is not made, no access. past_due: a renewal is not paid yet and access
-   * goes on (dunning retries it, or the tenant's grace_period has not run out). suspended: a renewal stayed unpaid past dunning or the grace
-   * period, no access until it is paid. Empty when it could not be worked out, and in other answers.
-   *
-   */
-  access_state?: "" | "awaiting_payment" | "trialing" | "active" | "past_due" | "suspended" | "paused" | "cancelled";
+  /** In GET /v1/subscriptions and GET /v1/subscriptions/{id}: where the subscription stands with its payments, as getCustomerAccess decides it (a block of the customer aside). awaiting_payment: the first payment is not made, no access. past_due: a renewal is not paid yet and access goes on (dunning retries it, or the tenant's grace_period has not run out). suspended: a renewal stayed unpaid past dunning or the grace period, no access until it is paid. Empty when it could not be worked out, and in other answers. */
+  access_state: "" | "awaiting_payment" | "trialing" | "active" | "past_due" | "suspended" | "paused" | "cancelled";
 }
 
 /** An add-on a subscription has, at the price and with the limits it was bought at */
@@ -4951,52 +5291,68 @@ export interface SubscriptionAddon {
   code: string;
   name: string;
   /** The name in other languages by language */
-  translations?: Record<string, Translation>;
+  translations: Record<string, Translation>;
   quantity: number;
   /** The quantity from the next period on, when it differs; 0 ends the add-on */
   next_quantity?: number;
   /** How many more were bought and wait for their invoice to be paid. They, and the limits they add, count from then on; quantity can be 0 until then */
-  waiting_quantity?: number;
+  waiting_quantity: number;
   unit_price_minor: Int64;
   /** inclusive: the prices have the tax in them. exclusive (or empty): it is added */
-  tax_behavior?: "" | "inclusive" | "exclusive";
-  limits?: Array<AddonLimit>;
+  tax_behavior: "" | "inclusive" | "exclusive";
+  limits: Array<AddonLimit>;
+}
+
+export interface SubscriptionCheckout {
+  /** The page to send the customer to */
+  url: string;
+  expires_at: string;
+}
+
+/** How often a subscription renews */
+export type SubscriptionInterval = "month" | "year";
+
+/** Where a subscription stands */
+export type SubscriptionState = "trialing" | "active" | "past_due" | "paused" | "cancelled";
+
+export interface TaxRate {
+  /** ISO 3166-1 alpha-2; empty for every country without a rate of its own */
+  country: string;
+  /** Shown on the invoice, e.g. VAT */
+  name: string;
+  /** 2000 is 20 % */
+  rate_bps: number;
+}
+
+export interface TaxRateInput {
+  /** ISO 3166-1 alpha-2; empty for every country without a rate of its own */
+  country?: string;
+  /** Shown on the invoice, e.g. VAT */
+  name?: string;
+  /** 2000 is 20 % */
+  rate_bps?: number;
 }
 
 export interface TaxRates {
-  rates: Array<{
-    /** ISO 3166-1 alpha-2; empty for every country without a rate of its own */
-    country: string;
-    /** Shown on the invoice, e.g. VAT */
-    name: string;
-    /** 2000 is 20 % */
-    rate_bps: number;
-  }>;
+  rates: Array<TaxRate>;
   /** What a new price starts with when it does not say: inclusive (the tax is in it) or exclusive (tax is added). Prices that are there keep their own. Empty: not chosen, new prices behave as they always have */
-  tax_behavior?: "" | "inclusive" | "exclusive";
+  tax_behavior: "" | "inclusive" | "exclusive";
 }
 
 export interface TaxRatesInput {
-  rates?: Array<{
-    /** ISO 3166-1 alpha-2; empty for every country without a rate of its own */
-    country?: string;
-    /** Shown on the invoice, e.g. VAT */
-    name?: string;
-    /** 2000 is 20 % */
-    rate_bps?: number;
-  }>;
+  rates?: Array<TaxRateInput>;
   /** What a new price starts with when it does not say. Left out: kept as it is */
-  tax_behavior?: "inclusive" | "exclusive";
+  tax_behavior?: "" | "inclusive" | "exclusive";
 }
 
 export interface TransferReceipt {
-  /** The ledger row, format: int64 */
+  /** The ledger row */
   id: Int64;
   amount_minor: Int64;
   currency: string;
   received_at: string;
   bank_reference: string;
-  note?: string;
+  note: string;
   recorded_by: string;
   recorded_at: string;
 }
@@ -5030,7 +5386,7 @@ export interface UpcomingInvoice {
   period_end: string;
   currency: string;
   /** The lines as the invoice would have them, in order: fixed fee, usage, late usage, tax, and the credit */
-  lines: Array<InvoiceLine>;
+  lines: Array<UpcomingInvoiceLine>;
   /** Before tax and after the credit, as on an invoice */
   subtotal_minor: Int64;
   tax_minor: Int64;
@@ -5044,6 +5400,27 @@ export interface UpcomingInvoice {
   as_of: string;
   /** False when the customer has no subscription in the period and no late usage to bill */
   has_invoice: boolean;
+}
+
+export interface UpcomingInvoiceLine {
+  line_no: number;
+  kind: "base_fee" | "usage" | "late_usage" | "credit" | "correction" | "discount" | "tax" | "item";
+  meter_code: string;
+  origin_period_id: string;
+  quantity: string;
+  amount_minor: Int64;
+  description: string;
+  /** The service period the line covers, when it says */
+  service_from: string | null;
+  service_to: string | null;
+  /** item lines and the tax line of each rate of an order: the VAT rate in basis points (2000 is 20 %); 0 for other lines */
+  tax_rate_bps: number;
+  /** A discount line of a running campaign, not of a typed code */
+  automatic: boolean;
+  /** The share of a running campaign's discount inside an order's item line, VAT included; 0 for any other line */
+  campaign_off_minor: Int64;
+  /** What the line comes to with its tax, for a price that has the tax in it; 0 for any other line */
+  gross_minor: Int64;
 }
 
 export interface UpdateAffiliateRequest {
@@ -5064,14 +5441,14 @@ export interface UpdatePlanRequest {
   hidden?: boolean;
   /** Sets the texts in the languages it names; a language sent with no text is removed and a language left out is kept */
   translations?: Record<string, Translation>;
-  /** The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or limit, and a customer on it is moved to no other plan (`plans.change.internal_plan`). */
+  /** The seller's own free, unlimited plan (staff, partners): always hidden, listed first, needs no fee, price or limit, and a customer on it is moved to no other plan ('plans.change.internal_plan'). */
   internal?: boolean;
   /** A new code for the plan: lowercase letters, digits, _ and -, starting with a letter. The old one keeps working. */
   new_code?: string;
   /** Invoices already made keep the name they were made with */
   name?: string;
   description?: string;
-  /** All the feature lines; an empty list removes them */
+  /** At most 120 characters each. All the feature lines; an empty list removes them */
   features?: Array<string>;
   /** Empty takes the plan out of its category */
   category_id?: string;
@@ -5092,22 +5469,24 @@ export interface UploadAssetsResult {
 export interface UploadFile {
   asset_id: string;
   filename: string;
-  status: string;
+  status: "pending" | "uploading" | "scanning" | "ready" | "rejected" | "aborted" | "corrupt" | "deleted";
   reject_reason: string;
   size: Int64;
   part_size: Int64;
   part_count: number;
   presigned_parts: Array<PresignedPart>;
-  uploaded_parts: Array<{
-    part_number: number;
-    size: Int64;
-    etag: string;
-  }>;
+  uploaded_parts: Array<UploadFileUploadedParts>;
+}
+
+export interface UploadFileUploadedParts {
+  part_number: number;
+  size: Int64;
+  etag: string;
 }
 
 export interface UploadSession {
   id: string;
-  status: "OPEN" | "COMPLETED" | "EXPIRED" | "ABORTED";
+  status: "open" | "completed" | "expired" | "aborted";
   expire_time: string | null;
   files: Array<UploadFile>;
 }

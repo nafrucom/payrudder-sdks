@@ -20,11 +20,11 @@ final class ModelsTest extends TestCase
     {
         $this->transport->push(F::json(200, [
             'id' => 'inv1',
-            'kind' => 'REGULAR',
+            'kind' => 'regular',
             'status' => 'paid',
             'subtotal_minor' => '930',
             'total_minor' => '9223372036854775807',
-            'lines' => [['line_no' => 1, 'kind' => 'USAGE', 'amount_minor' => '-5', 'quantity' => '1.250']],
+            'lines' => [['line_no' => 1, 'kind' => 'usage', 'amount_minor' => '-5', 'quantity' => '1.250']],
         ]));
         $invoice = $this->client()->invoices->getInvoice('inv1');
 
@@ -53,7 +53,7 @@ final class ModelsTest extends TestCase
 
     public function testUnknownEnumValuesSurviveAsStrings(): void
     {
-        $invoice = Invoice::fromArray(['status' => 'brand_new_state', 'kind' => 'FEE']);
+        $invoice = Invoice::fromArray(['status' => 'brand_new_state', 'kind' => 'fee']);
 
         self::assertSame('brand_new_state', $invoice->status);
         self::assertSame(InvoiceKind::Fee, $invoice->kind);

@@ -15,10 +15,12 @@ use Payrudder\Internal\Cast;
 final class ListEntitlementsResponse implements Model
 {
     /**
-     * @param list<EntitlementStatus>|null $items
+     * @param list<EntitlementStatus>|null $entitlements
+     * @param string|null $nextPageToken
      */
     public function __construct(
-        public readonly ?array $items = null,
+        public readonly ?array $entitlements = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -27,7 +29,8 @@ final class ListEntitlementsResponse implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            items: Cast::models(EntitlementStatus::class, $data['items'] ?? null),
+            entitlements: Cast::models(EntitlementStatus::class, $data['entitlements'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -37,7 +40,8 @@ final class ListEntitlementsResponse implements Model
     public function toArray(): array
     {
         return Cast::compact([
-            'items' => Cast::wire($this->items),
+            'entitlements' => Cast::wire($this->entitlements),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

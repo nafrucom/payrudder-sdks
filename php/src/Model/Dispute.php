@@ -16,7 +16,7 @@ use Payrudder\Internal\Cast;
 final class Dispute implements Model
 {
     /**
-     * @param string|null $id
+     * @param int|null $id
      * @param string|null $provider
      * @param string|null $disputeId
      * @param string|null $paymentRef
@@ -38,7 +38,7 @@ final class Dispute implements Model
      * @param int|null $noteCount
      */
     public function __construct(
-        public readonly ?string $id = null,
+        public readonly ?int $id = null,
         public readonly ?string $provider = null,
         public readonly ?string $disputeId = null,
         public readonly ?string $paymentRef = null,
@@ -66,7 +66,7 @@ final class Dispute implements Model
     public static function fromArray(array $data): static
     {
         return new static(
-            id: Cast::string($data['id'] ?? null),
+            id: Cast::int($data['id'] ?? null),
             provider: Cast::string($data['provider'] ?? null),
             disputeId: Cast::string($data['dispute_id'] ?? null),
             paymentRef: Cast::string($data['payment_ref'] ?? null),
@@ -95,7 +95,7 @@ final class Dispute implements Model
     public function toArray(): array
     {
         return Cast::compact([
-            'id' => $this->id,
+            'id' => Cast::int64($this->id),
             'provider' => $this->provider,
             'dispute_id' => $this->disputeId,
             'payment_ref' => $this->paymentRef,
@@ -114,7 +114,7 @@ final class Dispute implements Model
             'handled' => $this->handled,
             'handled_time' => $this->handledTime,
             'handled_by' => $this->handledBy,
-            'note_count' => $this->noteCount,
+            'note_count' => Cast::int64($this->noteCount),
         ]);
     }
 }

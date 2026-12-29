@@ -8,6 +8,6 @@ namespace Payrudder\Enum;
 
 enum CreditNoteDisposition: string
 {
-    case CreditNoteDispositionCredit = 'CREDIT_NOTE_DISPOSITION_CREDIT';
-    case CreditNoteDispositionRefund = 'CREDIT_NOTE_DISPOSITION_REFUND';
+    case Credit = 'credit';
+    case Refund = 'refund';
 }
