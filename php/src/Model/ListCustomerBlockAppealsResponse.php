@@ -16,9 +16,11 @@ final class ListCustomerBlockAppealsResponse implements Model
 {
     /**
      * @param list<CustomerBlockAppeal>|null $appeals
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $appeals = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListCustomerBlockAppealsResponse implements Model
     {
         return new static(
             appeals: Cast::models(CustomerBlockAppeal::class, $data['appeals'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListCustomerBlockAppealsResponse implements Model
     {
         return Cast::compact([
             'appeals' => Cast::wire($this->appeals),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

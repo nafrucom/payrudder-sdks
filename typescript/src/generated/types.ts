@@ -1287,7 +1287,7 @@ export interface CreateCustomerRequest {
   customer_type?: "individual" | "business";
   /** The customer's mobile number in international form, e.g. +90 532 123 45 67 or 0090 532 123 45 67; stored as E.164 (+905321234567). A number without the + or 00 prefix is refused: it cannot be read without a country. */
   phone?: string;
-  /** The code of the partner whose link or code brought this customer (phase 47). A code that cannot attribute does not fail the creation. */
+  /** The code of the partner whose link or code brought this customer. A code that cannot attribute does not fail the creation. */
   referral_code?: string;
   /** When the visitor followed that link; default now */
   referral_touch_time?: string;
@@ -1908,24 +1908,24 @@ export interface Customer {
   /** individual (a person) or business (a taxpayer with a tax id). Empty is unknown. */
   customer_type: string;
   /** Set while the customer is blocked: no new subscription, plan change or purchase (existing subscriptions run on). A block whose blocked_until has passed has ended, whatever this says. */
-  block_time?: string | null;
+  block_time: string | null;
   /** The seller's own note on the block; never shown to the customer. */
   block_reason: string;
   /** Why: fraud, chargeback, abuse, request or other; empty when none was given. */
   block_category: string;
   /** When the block ends by itself; absent: until it is lifted. */
-  blocked_until?: string | null;
+  blocked_until: string | null;
   /** The block also suspends the customer's service: every entitlement check answers allowed false. Read it with block_time and blocked_until, it holds only while the block does. */
   service_suspended: boolean;
   /** The customer's mobile number as E.164 (+905321234567); empty when none. */
   phone: string;
   /** When tax_id last passed the local check (a TCKN or VKN checksum, the shape of a European VAT id). Not a registry lookup: no VIES, no GİB query. Absent when the id is empty or not recognised. */
-  tax_id_validated_at?: string | null;
+  tax_id_validated_at: string | null;
   /** One of tr_individual, tr_business, tr_any, tr_is_tckn, tr_is_vkn, eu_vat, or empty. A hint, never a refusal: the id does not look like the kind of number this customer should have (tr_individual: not a TCKN; tr_business: not a VKN; tr_any: neither; tr_is_tckn: a business was given a TCKN; tr_is_vkn: an individual was given a VKN; eu_vat: a business in the EU has no VAT id of its country's shape). Worked out from the stored id, country and customer_type, so it follows a change of any of them. Empty: nothing to say. */
   tax_id_warning: string;
   /** The customer has had a trial (a subscription that was ever trialing, cancelled ones included). Filled by GET /v1/customers/{external_id}; false in lists */
   trial_used: boolean;
-  /** The only plans the customer may start or move to, through the API (`plans.subscription.plan_not_allowed`) or the customer page, which lists only these; empty is every plan. A running subscription on another plan runs on. Set with `allowed_plans` on PUT /v1/customers/{external_id}/session. To start a customer from your second package, list it and the ones above it; to offer one package, list one. */
+  /** The only plans the customer may start or move to, through the API ('plans.subscription.plan_not_allowed') or the customer page, which lists only these; empty is every plan. A running subscription on another plan runs on. Set with 'allowed_plans' on PUT /v1/customers/{external_id}/session. To start a customer from your second package, list it and the ones above it; to offer one package, list one. */
   allowed_plans: Array<string>;
 }
 
@@ -1968,7 +1968,7 @@ export interface CustomerBlockAppeal {
   /** A person's address, key:<api key id>, or system for a closed appeal */
   decided_by: string;
   create_time: string;
-  decide_time?: string | null;
+  decide_time: string | null;
 }
 
 /** Why the customer is blocked. fraud and chargeback also refuse paying an invoice that is open. */
@@ -1980,7 +1980,7 @@ export interface CustomerBlockEvent {
   /** Empty when none was given; else a CustomerBlockCategory */
   category: string;
   reason: string;
-  blocked_until?: string | null;
+  blocked_until: string | null;
   /** On a block: whether it also suspended the customer's service */
   suspend_service: boolean;
   /** A person's address, key:<api key id>, or operator */
@@ -2009,14 +2009,14 @@ export interface CustomerMember {
   /** Your own id of the person. */
   external_id: string;
   customer_external_id: string;
-  name?: string;
-  email?: string;
-  /** `owner` is the one member who manages billing. */
+  name: string;
+  email: string;
+  /** 'owner' is the one member who manages billing. */
   role: "owner" | "member";
   /** Whether this person may open the payment page, pay and change the card: true for the owner only. */
   can_manage_billing: boolean;
-  create_time?: string;
-  update_time?: string;
+  create_time: string;
+  update_time: string;
 }
 
 export interface CustomerPayment {
@@ -3046,14 +3046,20 @@ export interface ListCreditPacksQuery {
 
 export interface ListCustomerBlockAppealsResponse {
   appeals: Array<CustomerBlockAppeal>;
+  /** Always empty: the latest 20 are all in this answer */
+  next_page_token: string;
 }
 
 export interface ListCustomerBlockEventsResponse {
   events: Array<CustomerBlockEvent>;
+  /** Always empty: the latest 100 are all in this answer */
+  next_page_token: string;
 }
 
 export interface ListCustomerMembersResponse {
   members: Array<CustomerMember>;
+  /** Always empty: the first 1000 members are all in this answer */
+  next_page_token: string;
 }
 
 export interface ListCustomerPaymentsQuery {
@@ -3067,8 +3073,6 @@ export interface ListCustomerPaymentsResponse {
 }
 
 export interface ListCustomersQuery {
-  page_size?: number;
-  page_token?: string;
   /** Words that must each appear in the external id, name, e-mail or tax id */
   search?: string;
   sort?: "newest" | "oldest" | "name" | "-name";
@@ -3082,11 +3086,13 @@ export interface ListCustomersQuery {
   created_from?: string;
   /** Created before this time */
   created_to?: string;
+  page_size?: number;
+  page_token?: string;
 }
 
 export interface ListCustomersResponse {
   /** How many rows match, on a searched, narrowed or sorted list; 0 on the plain list */
-  total?: number;
+  total: number;
   customers: Array<Customer>;
   next_page_token: string;
 }

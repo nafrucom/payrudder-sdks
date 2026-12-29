@@ -1304,10 +1304,9 @@ type CustomersService service
 
 // ListCustomers: List customers (ordered by external_id, or searched, narrowed and sorted) (GET /v1/customers).
 //
-// With only `page_size` and `page_token` the list is in external id order and pages by a keyset token, which
-// stays stable while customers are added. With any of the other parameters the list is searched, narrowed and
-// sorted on the server: it is ordered by `sort` (newest first when unset), pages by position and reports
-// `total`.
+// With only `page_size` and `page_token` the list is in external id order and stays stable while customers are
+// added. With any of the other parameters the list is searched, narrowed and sorted on the server: it is
+// ordered by `sort` (newest first when unset), pages by position and reports `total`.
 func (s *CustomersService) ListCustomers(ctx context.Context, params *ListCustomersParams, opts ...RequestOption) (*ListCustomersResponse, error) {
 	var out ListCustomersResponse
 	if err := s.c.do(ctx, requestSpec{method: http.MethodGet, path: "/v1/customers", query: params.values(), body: nil}, &out, opts); err != nil {
@@ -1334,6 +1333,8 @@ func (s *CustomersService) ListCustomersAll(ctx context.Context, params *ListCus
 }
 
 // CreateCustomer: Create a customer (POST /v1/customers).
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *CustomersService) CreateCustomer(ctx context.Context, req *CreateCustomerRequest, opts ...RequestOption) (*Customer, error) {
 	if req == nil {
 		req = &CreateCustomerRequest{}
@@ -4456,6 +4457,8 @@ func (s *WebhookEndpointsService) ListWebhookEndpoints(ctx context.Context, opts
 // minutes, 2 hours, 6 hours and 24 hours, then given up (a delivery can be sent again by hand). Events are
 // delivered at least once and not in order: use the event `id` to ignore repeats. The URL must be https and
 // public; at most 20 endpoints.
+//
+// Pass WithIdempotencyKey to make a retry safe.
 func (s *WebhookEndpointsService) CreateWebhookEndpoint(ctx context.Context, req *CreateWebhookEndpointRequest, opts ...RequestOption) (*WebhookEndpoint, error) {
 	if req == nil {
 		req = &CreateWebhookEndpointRequest{}

@@ -16,9 +16,11 @@ final class ListCustomerBlockEventsResponse implements Model
 {
     /**
      * @param list<CustomerBlockEvent>|null $events
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $events = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListCustomerBlockEventsResponse implements Model
     {
         return new static(
             events: Cast::models(CustomerBlockEvent::class, $data['events'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListCustomerBlockEventsResponse implements Model
     {
         return Cast::compact([
             'events' => Cast::wire($this->events),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

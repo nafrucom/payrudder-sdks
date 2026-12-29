@@ -901,7 +901,7 @@ class Address(TypedDict):
     country: str
 
 
-class _CustomerRequired(TypedDict):
+class Customer(TypedDict):
     id: str
     external_id: str
     name: str
@@ -910,34 +910,28 @@ class _CustomerRequired(TypedDict):
     create_time: str | None
     country: str
     billing_currency: str
-    address: Address | None
+    address: Address
     tax_id: str
     tax_office: str
     e_invoice_registered: bool
     locale: str
     customer_type: str
+    block_time: str | None
     block_reason: str
     block_category: str
+    blocked_until: str | None
     service_suspended: bool
     phone: str
+    tax_id_validated_at: str | None
     tax_id_warning: str
     trial_used: bool
     allowed_plans: list[str]
 
 
-class Customer(_CustomerRequired, total=False):
-    block_time: str | None
-    blocked_until: str | None
-    tax_id_validated_at: str | None
-
-
-class _ListCustomersResponseRequired(TypedDict):
+class ListCustomersResponse(TypedDict):
+    total: int
     customers: list[Customer]
     next_page_token: str
-
-
-class ListCustomersResponse(_ListCustomersResponseRequired, total=False):
-    total: int
 
 
 class AddressInput(TypedDict, total=False):
@@ -1171,21 +1165,19 @@ class SendAccountStatementResponse(TypedDict, total=False):
     email: str
 
 
-class _CustomerBlockAppealRequired(TypedDict):
+class CustomerBlockAppeal(TypedDict):
     id: str
     status: Literal["open", "accepted", "rejected", "closed"]
     statement: str
     answer: str
     decided_by: str
     create_time: str
-
-
-class CustomerBlockAppeal(_CustomerBlockAppealRequired, total=False):
     decide_time: str | None
 
 
 class ListCustomerBlockAppealsResponse(TypedDict):
     appeals: list[CustomerBlockAppeal]
+    next_page_token: str
 
 
 class _DecideCustomerBlockAppealRequestRequired(TypedDict):
@@ -1206,22 +1198,20 @@ class BlockCustomerRequest(TypedDict, total=False):
     suspend_service: bool
 
 
-class _CustomerBlockEventRequired(TypedDict):
+class CustomerBlockEvent(TypedDict):
     id: str
     action: Literal["blocked", "unblocked"]
     category: str
     reason: str
+    blocked_until: str | None
     suspend_service: bool
     actor: str
     create_time: str
 
 
-class CustomerBlockEvent(_CustomerBlockEventRequired, total=False):
-    blocked_until: str | None
-
-
 class ListCustomerBlockEventsResponse(TypedDict):
     events: list[CustomerBlockEvent]
+    next_page_token: str
 
 
 class StoredCard(TypedDict):
@@ -1486,22 +1476,20 @@ class ListEntitlementsResponse(TypedDict):
     items: list[EntitlementStatus]
 
 
-class _CustomerMemberRequired(TypedDict):
+class CustomerMember(TypedDict):
     external_id: str
     customer_external_id: str
-    role: Literal["owner", "member"]
-    can_manage_billing: bool
-
-
-class CustomerMember(_CustomerMemberRequired, total=False):
     name: str
     email: str
+    role: Literal["owner", "member"]
+    can_manage_billing: bool
     create_time: str
     update_time: str
 
 
 class ListCustomerMembersResponse(TypedDict):
     members: list[CustomerMember]
+    next_page_token: str
 
 
 class SetCustomerMemberRequest(TypedDict, total=False):

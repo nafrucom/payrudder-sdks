@@ -16,9 +16,11 @@ final class ListCustomerMembersResponse implements Model
 {
     /**
      * @param list<CustomerMember>|null $members
+     * @param string|null $nextPageToken
      */
     public function __construct(
         public readonly ?array $members = null,
+        public readonly ?string $nextPageToken = null,
     ) {}
 
     /**
@@ -28,6 +30,7 @@ final class ListCustomerMembersResponse implements Model
     {
         return new static(
             members: Cast::models(CustomerMember::class, $data['members'] ?? null),
+            nextPageToken: Cast::string($data['next_page_token'] ?? null),
         );
     }
 
@@ -38,6 +41,7 @@ final class ListCustomerMembersResponse implements Model
     {
         return Cast::compact([
             'members' => Cast::wire($this->members),
+            'next_page_token' => $this->nextPageToken,
         ]);
     }
 }

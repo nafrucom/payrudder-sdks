@@ -1335,8 +1335,8 @@ type CreateCustomerRequest struct {
 	// The customer's mobile number in international form, e.g. +90 532 123 45 67 or 0090 532 123 45 67; stored as
 	// E.164 (+905321234567). A number without the + or 00 prefix is refused: it cannot be read without a country.
 	Phone string `json:"phone,omitempty"`
-	// The code of the partner whose link or code brought this customer (phase 47). A code that cannot attribute
-	// does not fail the creation.
+	// The code of the partner whose link or code brought this customer. A code that cannot attribute does not fail
+	// the creation.
 	ReferralCode string `json:"referral_code,omitempty"`
 	// When the visitor followed that link; default now
 	ReferralTouchTime *time.Time `json:"referral_touch_time,omitempty"`
@@ -1914,13 +1914,13 @@ type Customer struct {
 	CustomerType string `json:"customer_type"`
 	// Set while the customer is blocked: no new subscription, plan change or purchase (existing subscriptions run
 	// on). A block whose blocked_until has passed has ended, whatever this says.
-	BlockTime *time.Time `json:"block_time,omitempty"`
+	BlockTime *time.Time `json:"block_time"`
 	// The seller's own note on the block; never shown to the customer.
 	BlockReason string `json:"block_reason"`
 	// Why: fraud, chargeback, abuse, request or other; empty when none was given.
 	BlockCategory string `json:"block_category"`
 	// When the block ends by itself; absent: until it is lifted.
-	BlockedUntil *time.Time `json:"blocked_until,omitempty"`
+	BlockedUntil *time.Time `json:"blocked_until"`
 	// The block also suspends the customer's service: every entitlement check answers allowed false. Read it with
 	// block_time and blocked_until, it holds only while the block does.
 	ServiceSuspended bool `json:"service_suspended"`
@@ -1928,7 +1928,7 @@ type Customer struct {
 	Phone string `json:"phone"`
 	// When tax_id last passed the local check (a TCKN or VKN checksum, the shape of a European VAT id). Not a
 	// registry lookup: no VIES, no GİB query. Absent when the id is empty or not recognised.
-	TaxIDValidatedAt *time.Time `json:"tax_id_validated_at,omitempty"`
+	TaxIDValidatedAt *time.Time `json:"tax_id_validated_at"`
 	// One of tr_individual, tr_business, tr_any, tr_is_tckn, tr_is_vkn, eu_vat, or empty. A hint, never a refusal:
 	// the id does not look like the kind of number this customer should have (tr_individual: not a TCKN;
 	// tr_business: not a VKN; tr_any: neither; tr_is_tckn: a business was given a TCKN; tr_is_vkn: an individual
@@ -1938,9 +1938,9 @@ type Customer struct {
 	// The customer has had a trial (a subscription that was ever trialing, cancelled ones included). Filled by GET
 	// /v1/customers/{external_id}; false in lists
 	TrialUsed bool `json:"trial_used"`
-	// The only plans the customer may start or move to, through the API (`plans.subscription.plan_not_allowed`) or
+	// The only plans the customer may start or move to, through the API ('plans.subscription.plan_not_allowed') or
 	// the customer page, which lists only these; empty is every plan. A running subscription on another plan runs
-	// on. Set with `allowed_plans` on PUT /v1/customers/{external_id}/session. To start a customer from your second
+	// on. Set with 'allowed_plans' on PUT /v1/customers/{external_id}/session. To start a customer from your second
 	// package, list it and the ones above it; to offer one package, list one.
 	AllowedPlans []string `json:"allowed_plans"`
 }
@@ -1996,7 +1996,7 @@ type CustomerBlockAppeal struct {
 	// A person's address, key:<api key id>, or system for a closed appeal
 	DecidedBy  string     `json:"decided_by"`
 	CreateTime time.Time  `json:"create_time"`
-	DecideTime *time.Time `json:"decide_time,omitempty"`
+	DecideTime *time.Time `json:"decide_time"`
 }
 
 // CustomerBlockEvent is an object of the API; see components.schemas.CustomerBlockEvent in api/openapi/v1.yaml.
@@ -2007,7 +2007,7 @@ type CustomerBlockEvent struct {
 	// Empty when none was given; else a CustomerBlockCategory
 	Category     string     `json:"category"`
 	Reason       string     `json:"reason"`
-	BlockedUntil *time.Time `json:"blocked_until,omitempty"`
+	BlockedUntil *time.Time `json:"blocked_until"`
 	// On a block: whether it also suspended the customer's service
 	SuspendService bool `json:"suspend_service"`
 	// A person's address, key:<api key id>, or operator
@@ -2041,14 +2041,14 @@ type CustomerMember struct {
 	// Your own id of the person.
 	ExternalID         string `json:"external_id"`
 	CustomerExternalID string `json:"customer_external_id"`
-	Name               string `json:"name,omitempty"`
-	Email              string `json:"email,omitempty"`
-	// `owner` is the one member who manages billing. One of: owner, member.
+	Name               string `json:"name"`
+	Email              string `json:"email"`
+	// 'owner' is the one member who manages billing. One of: owner, member.
 	Role string `json:"role"`
 	// Whether this person may open the payment page, pay and change the card: true for the owner only.
 	CanManageBilling bool      `json:"can_manage_billing"`
-	CreateTime       time.Time `json:"create_time,omitempty"`
-	UpdateTime       time.Time `json:"update_time,omitempty"`
+	CreateTime       time.Time `json:"create_time"`
+	UpdateTime       time.Time `json:"update_time"`
 }
 
 // CustomerPayment is an object of the API; see components.schemas.CustomerPayment in api/openapi/v1.yaml.
@@ -2910,16 +2910,22 @@ type ListCreditNotesResponse struct {
 // ListCustomerBlockAppealsResponse is the response of ListCustomerBlockAppeals.
 type ListCustomerBlockAppealsResponse struct {
 	Appeals []CustomerBlockAppeal `json:"appeals"`
+	// Always empty: the latest 20 are all in this answer
+	NextPageToken string `json:"next_page_token"`
 }
 
 // ListCustomerBlockEventsResponse is the response of ListCustomerBlockEvents.
 type ListCustomerBlockEventsResponse struct {
 	Events []CustomerBlockEvent `json:"events"`
+	// Always empty: the latest 100 are all in this answer
+	NextPageToken string `json:"next_page_token"`
 }
 
 // ListCustomerMembersResponse is the response of ListCustomerMembers.
 type ListCustomerMembersResponse struct {
 	Members []CustomerMember `json:"members"`
+	// Always empty: the first 1000 members are all in this answer
+	NextPageToken string `json:"next_page_token"`
 }
 
 // ListCustomerPaymentsResponse is the response of ListCustomerPayments.
@@ -2931,7 +2937,7 @@ type ListCustomerPaymentsResponse struct {
 // ListCustomersResponse is the response of ListCustomers.
 type ListCustomersResponse struct {
 	// How many rows match, on a searched, narrowed or sorted list; 0 on the plain list
-	Total         int        `json:"total,omitempty"`
+	Total         int        `json:"total"`
 	Customers     []Customer `json:"customers"`
 	NextPageToken string     `json:"next_page_token"`
 }
@@ -5498,8 +5504,6 @@ func (p *ListCreditPacksParams) values() url.Values {
 
 // ListCustomersParams are the query parameters of ListCustomers.
 type ListCustomersParams struct {
-	PageSize  *int
-	PageToken string
 	// Words that must each appear in the external id, name, e-mail or tax id
 	Search string
 	// One of: newest, oldest, name, -name.
@@ -5514,18 +5518,14 @@ type ListCustomersParams struct {
 	CreatedFrom *time.Time
 	// Created before this time
 	CreatedTo *time.Time
+	PageSize  *int
+	PageToken string
 }
 
 func (p *ListCustomersParams) values() url.Values {
 	v := url.Values{}
 	if p == nil {
 		return v
-	}
-	if p.PageSize != nil {
-		v.Set("page_size", strconv.Itoa(*p.PageSize))
-	}
-	if p.PageToken != "" {
-		v.Set("page_token", p.PageToken)
 	}
 	if p.Search != "" {
 		v.Set("search", p.Search)
@@ -5547,6 +5547,12 @@ func (p *ListCustomersParams) values() url.Values {
 	}
 	if p.CreatedTo != nil {
 		v.Set("created_to", p.CreatedTo.UTC().Format(time.RFC3339Nano))
+	}
+	if p.PageSize != nil {
+		v.Set("page_size", strconv.Itoa(*p.PageSize))
+	}
+	if p.PageToken != "" {
+		v.Set("page_token", p.PageToken)
 	}
 	return v
 }

@@ -724,18 +724,18 @@ class CustomersResource:
     def __init__(self, client: Payrudder) -> None:
         self._client = client
 
-    def list_customers(self, *, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListCustomersResponse:
+    def list_customers(self, *, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCustomersResponse:
         """List customers (ordered by external_id, or searched, narrowed and sorted).
 
         ``GET /v1/customers``
         """
-        return cast("m.ListCustomersResponse", self._client._request("GET", "/v1/customers", query={"page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "country": country, "currency": currency, "subscription": subscription, "created_from": created_from, "created_to": created_to}, options=options))
+        return cast("m.ListCustomersResponse", self._client._request("GET", "/v1/customers", query={"search": search, "sort": sort, "country": country, "currency": currency, "subscription": subscription, "created_from": created_from, "created_to": created_to, "page_size": page_size, "page_token": page_token}, options=options))
 
-    def iter_customers(self, *, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> Iterator[m.Customer]:
+    def iter_customers(self, *, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> Iterator[m.Customer]:
         """Every item of ``list_customers``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = self.list_customers(page_size=page_size, search=search, sort=sort, country=country, currency=currency, subscription=subscription, created_from=created_from, created_to=created_to, options=options, page_token=token)
+            page = self.list_customers(search=search, sort=sort, country=country, currency=currency, subscription=subscription, created_from=created_from, created_to=created_to, page_size=page_size, options=options, page_token=token)
             yield from page.get("customers", [])
             token = page.get("next_page_token") or None
             if token is None:
@@ -3313,18 +3313,18 @@ class AsyncCustomersResource:
     def __init__(self, client: AsyncPayrudder) -> None:
         self._client = client
 
-    async def list_customers(self, *, page_size: int | None = None, page_token: str | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> m.ListCustomersResponse:
+    async def list_customers(self, *, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, page_size: int | None = None, page_token: str | None = None, options: RequestOptions | None = None) -> m.ListCustomersResponse:
         """List customers (ordered by external_id, or searched, narrowed and sorted).
 
         ``GET /v1/customers``
         """
-        return cast("m.ListCustomersResponse", await self._client._request("GET", "/v1/customers", query={"page_size": page_size, "page_token": page_token, "search": search, "sort": sort, "country": country, "currency": currency, "subscription": subscription, "created_from": created_from, "created_to": created_to}, options=options))
+        return cast("m.ListCustomersResponse", await self._client._request("GET", "/v1/customers", query={"search": search, "sort": sort, "country": country, "currency": currency, "subscription": subscription, "created_from": created_from, "created_to": created_to, "page_size": page_size, "page_token": page_token}, options=options))
 
-    async def iter_customers(self, *, page_size: int | None = None, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Customer]:
+    async def iter_customers(self, *, search: str | None = None, sort: Literal["newest", "oldest", "name", "-name"] | None = None, country: str | None = None, currency: str | None = None, subscription: Literal["active", "none"] | None = None, created_from: str | datetime | None = None, created_to: str | datetime | None = None, page_size: int | None = None, options: RequestOptions | None = None) -> AsyncIterator[m.Customer]:
         """Every item of ``list_customers``, following ``next_page_token`` until the last page."""
         token: str | None = None
         while True:
-            page = await self.list_customers(page_size=page_size, search=search, sort=sort, country=country, currency=currency, subscription=subscription, created_from=created_from, created_to=created_to, options=options, page_token=token)
+            page = await self.list_customers(search=search, sort=sort, country=country, currency=currency, subscription=subscription, created_from=created_from, created_to=created_to, page_size=page_size, options=options, page_token=token)
             for item in page.get("customers", []):
                 yield item
             token = page.get("next_page_token") or None

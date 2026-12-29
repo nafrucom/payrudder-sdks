@@ -6,6 +6,7 @@ The four SDKs and the command line share one version number and are released tog
 ## [Unreleased]
 
 ### Added
+- Registering a webhook endpoint and creating a customer take an idempotency key: for 24 hours a repeat with the same key and body creates nothing.
 - Webhook events for each step of a store order (`store_order.*`) and of an offer (`offer.*`), with their data types `StoreOrderEventData` and `OfferEventData`.
 - Webhook events `invoice.payment_failed` (with `next_attempt_at`) and `e_invoice.issued`, `e_invoice.failed` and `e_invoice.cancelled` (`EInvoiceEventData`).
 - A `customer` filter on the lists of store orders and of offers.
@@ -16,6 +17,7 @@ The four SDKs and the command line share one version number and are released tog
 - On a subscription read by its id `next_renewal_time` and `price_minor` (what one period costs); `hide_replaced` on the list of subscriptions leaves out the ones a plan change ended.
 
 ### Changed
+- **Breaking:** customers: the list of customers takes a `page_size` up to 200 (was 500) and gives 50 when none is given (was 100). `block_time`, `blocked_until`, `tax_id_validated_at` and `decide_time` are always there, `null` when not set. A field the API does not know (`actor`, `external_id` in the body of a block) is refused with 400.
 - **Breaking:** the `state` of a webhook delivery is `pending`, `delivered` or `failed`, the words the `state` filter takes (was `WEBHOOK_DELIVERY_STATE_PENDING` and so on).
 
 ## [0.2.2] - 2026-11-24

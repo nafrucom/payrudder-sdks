@@ -1151,7 +1151,7 @@ export class CustomersResource {
   /**
    * List customers (ordered by external_id, or searched, narrowed and sorted)
    *
-   * With only `page_size` and `page_token` the list is in external id order and pages by a keyset token, which stays stable while customers are added. With any of the other parameters the list is searched, narrowed and sorted on the server: it is ordered by `sort` (newest first when unset), pages by position and reports `total`.
+   * With only `page_size` and `page_token` the list is in external id order and stays stable while customers are added. With any of the other parameters the list is searched, narrowed and sorted on the server: it is ordered by `sort` (newest first when unset), pages by position and reports `total`.
    *
    * `GET /v1/customers`
    */
@@ -1165,7 +1165,7 @@ export class CustomersResource {
    * `POST /v1/customers`
    */
   createCustomer(body: CreateCustomerRequest, options?: RequestOptions): Promise<Customer> {
-    return this.t.request<Customer>({ method: "POST", path: `/v1/customers`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<Customer>({ method: "POST", path: `/v1/customers`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**
@@ -1330,15 +1330,7 @@ export class CustomersResource {
   /**
    * Block a customer from new purchases
    *
-   * A blocked customer cannot get a new subscription or plan change (error key `plans.customer.blocked`), buy through a payment link or the portal, or have a
-   * payment link made for them (`billing.customer.blocked`); what exists runs on until you end it, and an invoice that was issued before stays payable, except after
-   * a `fraud` or `chargeback` block. A price change you schedule skips them (`customer_blocked`). Blocking again keeps the block that is in force. The note is
-   * yours, up to 500 characters; `category` says why; `blocked_until` ends the block by itself (it must be in the future, and every check reads it, so the block
-   * stops holding at that time). Every block and lift is kept in the customer's history and sent as the `customer.blocked` / `customer.unblocked` webhook events
-   * (the end of a block by itself sends none). Usage ingestion is not affected, and entitlements are unless you set `suspend_service`: then every entitlement
-   * check of this customer answers `allowed: false` and `suspended: true` (the limits and the counted usage are untouched, and the events you send are still
-   * accepted and counted) until you lift the block or it ends by itself. The service is suspended only when the block is new: a block already in force is kept
-   * as it is, so lift it first to change it.
+   * A blocked customer cannot get a new subscription or plan change (error key `plans.customer.blocked`), buy through a payment link or the portal, or have a payment link made for them (`billing.customer.blocked`); what exists runs on until you end it, and an invoice that was issued before stays payable, except after a `fraud` or `chargeback` block. A price change you schedule skips them (`customer_blocked`). Blocking again keeps the block that is in force. The note is yours, up to 500 characters; `category` says why; `blocked_until` ends the block by itself (it must be in the future, and every check reads it, so the block stops holding at that time). Every block and lift is kept in the customer's history and sent as the `customer.blocked` / `customer.unblocked` webhook events (the end of a block by itself sends none). Usage ingestion is not affected, and entitlements are unless you set `suspend_service`: then every entitlement check of this customer answers `allowed: false` and `suspended: true` (the limits and the counted usage are untouched, and the events you send are still accepted and counted) until you lift the block or it ends by itself. The service is suspended only when the block is new: a block already in force is kept as it is, so lift it first to change it.
    *
    * `POST /v1/customers/{external_id}/block`
    */
@@ -1577,9 +1569,7 @@ export class CustomersResource {
   /**
    * The people of a customer that is an organisation, the billing owner first
    *
-   * A customer can be an organisation: a university that buys mailboxes has many people who use the product, and one of them pays. Members are
-   * those people as your application knows them (`external_id` is your own user id). Exactly one member can be the billing owner, the person
-   * who manages payment. Not paged: at most the first 1000 members are returned, the owner first.
+   * A customer can be an organisation: a university that buys mailboxes has many people who use the product, and one of them pays. Members are those people as your application knows them (`external_id` is your own user id). Exactly one member can be the billing owner, the person who manages payment. Not paged: at most the first 1000 members are returned, the owner first.
    *
    * `GET /v1/customers/{external_id}/members`
    */
@@ -1601,8 +1591,7 @@ export class CustomersResource {
   /**
    * Add a member to the customer, or change their name and e-mail
    *
-   * `member_id` is your own id of the person. The first member of a customer becomes its billing owner; everybody added after is a member
-   * until ownership is handed to them. A member that exists keeps its role.
+   * `member_id` is your own id of the person. The first member of a customer becomes its billing owner; everybody added after is a member until ownership is handed to them. A member that exists keeps its role.
    *
    * `PUT /v1/customers/{external_id}/members/{member_id}`
    */
@@ -3334,7 +3323,7 @@ export class WebhookEndpointsResource {
    * `POST /v1/webhook-endpoints`
    */
   createWebhookEndpoint(body: CreateWebhookEndpointRequest, options?: RequestOptions): Promise<WebhookEndpoint> {
-    return this.t.request<WebhookEndpoint>({ method: "POST", path: `/v1/webhook-endpoints`, body, bodyKind: "json", response: "json" }, options);
+    return this.t.request<WebhookEndpoint>({ method: "POST", path: `/v1/webhook-endpoints`, body, bodyKind: "json", response: "json", idempotencyHeader: true }, options);
   }
 
   /**

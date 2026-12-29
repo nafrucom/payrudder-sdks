@@ -81,7 +81,7 @@ describe("retries", () => {
   it("does not retry a 500 on a POST without an idempotency key", async () => {
     server = await startServer((_req, res) => apiError(res, 500, "INTERNAL", "common.internal"));
     const { client } = clientFor(server);
-    await expect(client.customers.createCustomer({ external_id: "c", name: "C", email: "c@example.com" })).rejects.toBeInstanceOf(ServerError);
+    await expect(client.customers.unblockCustomer("c")).rejects.toBeInstanceOf(ServerError);
     expect(server.requests).toHaveLength(1);
   });
 

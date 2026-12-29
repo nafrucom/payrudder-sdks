@@ -87,8 +87,6 @@ final class CustomersResource extends AbstractResource
     /**
      * List customers (ordered by external_id, or searched, narrowed and sorted) (GET /v1/customers).
      *
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param string|null $search
      * @param string|null $sort
      * @param string|null $country
@@ -96,20 +94,20 @@ final class CustomersResource extends AbstractResource
      * @param string|null $subscription
      * @param string|null $createdFrom
      * @param string|null $createdTo
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @throws PayrudderException
      */
-    public function listCustomers(?int $pageSize = null, ?string $pageToken = null, ?string $search = null, ?string $sort = null, ?string $country = null, ?string $currency = null, ?string $subscription = null, ?string $createdFrom = null, ?string $createdTo = null, ?RequestOptions $options = null): ListCustomersResponse
+    public function listCustomers(?string $search = null, ?string $sort = null, ?string $country = null, ?string $currency = null, ?string $subscription = null, ?string $createdFrom = null, ?string $createdTo = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): ListCustomersResponse
     {
-        return ListCustomersResponse::fromArray($this->call('GET', '/v1/customers', ['page_size' => $pageSize, 'page_token' => $pageToken, 'search' => $search, 'sort' => $sort, 'country' => $country, 'currency' => $currency, 'subscription' => $subscription, 'created_from' => $createdFrom, 'created_to' => $createdTo], null, $options));
+        return ListCustomersResponse::fromArray($this->call('GET', '/v1/customers', ['search' => $search, 'sort' => $sort, 'country' => $country, 'currency' => $currency, 'subscription' => $subscription, 'created_from' => $createdFrom, 'created_to' => $createdTo, 'page_size' => $pageSize, 'page_token' => $pageToken], null, $options));
     }
 
     /**
      * Walks every page of listCustomers, yielding one response per page. A page token passed in starts the walk there.
      *
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param string|null $search
      * @param string|null $sort
      * @param string|null $country
@@ -117,14 +115,16 @@ final class CustomersResource extends AbstractResource
      * @param string|null $subscription
      * @param string|null $createdFrom
      * @param string|null $createdTo
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @return Generator<int, ListCustomersResponse>
      */
-    public function listCustomersPages(?int $pageSize = null, ?string $pageToken = null, ?string $search = null, ?string $sort = null, ?string $country = null, ?string $currency = null, ?string $subscription = null, ?string $createdFrom = null, ?string $createdTo = null, ?RequestOptions $options = null): Generator
+    public function listCustomersPages(?string $search = null, ?string $sort = null, ?string $country = null, ?string $currency = null, ?string $subscription = null, ?string $createdFrom = null, ?string $createdTo = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
         do {
-            $page = $this->listCustomers(pageSize: $pageSize, pageToken: $pageToken, search: $search, sort: $sort, country: $country, currency: $currency, subscription: $subscription, createdFrom: $createdFrom, createdTo: $createdTo, options: $options);
+            $page = $this->listCustomers(search: $search, sort: $sort, country: $country, currency: $currency, subscription: $subscription, createdFrom: $createdFrom, createdTo: $createdTo, pageSize: $pageSize, pageToken: $pageToken, options: $options);
             yield $page;
             $pageToken = $page->nextPageToken;
         } while ($pageToken !== null && $pageToken !== '');
@@ -133,8 +133,6 @@ final class CustomersResource extends AbstractResource
     /**
      * Walks every page of listCustomers and yields the items one by one.
      *
-     * @param int|null $pageSize
-     * @param string|null $pageToken
      * @param string|null $search
      * @param string|null $sort
      * @param string|null $country
@@ -142,13 +140,15 @@ final class CustomersResource extends AbstractResource
      * @param string|null $subscription
      * @param string|null $createdFrom
      * @param string|null $createdTo
+     * @param int|null $pageSize
+     * @param string|null $pageToken
      * @param RequestOptions|null $options
      *
      * @return Generator<int, Customer>
      */
-    public function listCustomersIterator(?int $pageSize = null, ?string $pageToken = null, ?string $search = null, ?string $sort = null, ?string $country = null, ?string $currency = null, ?string $subscription = null, ?string $createdFrom = null, ?string $createdTo = null, ?RequestOptions $options = null): Generator
+    public function listCustomersIterator(?string $search = null, ?string $sort = null, ?string $country = null, ?string $currency = null, ?string $subscription = null, ?string $createdFrom = null, ?string $createdTo = null, ?int $pageSize = null, ?string $pageToken = null, ?RequestOptions $options = null): Generator
     {
-        foreach ($this->listCustomersPages(pageSize: $pageSize, pageToken: $pageToken, search: $search, sort: $sort, country: $country, currency: $currency, subscription: $subscription, createdFrom: $createdFrom, createdTo: $createdTo, options: $options) as $page) {
+        foreach ($this->listCustomersPages(search: $search, sort: $sort, country: $country, currency: $currency, subscription: $subscription, createdFrom: $createdFrom, createdTo: $createdTo, pageSize: $pageSize, pageToken: $pageToken, options: $options) as $page) {
             foreach ($page->customers ?? [] as $item) {
                 yield $item;
             }
