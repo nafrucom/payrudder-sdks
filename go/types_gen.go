@@ -3728,7 +3728,7 @@ type PreviewRoutingResponse struct {
 	Provider string `json:"provider"`
 	// -1 when no rule matches
 	RuleIndex int `json:"rule_index"`
-	// One of: payrudder, provider.
+	// Who renews at that provider; empty when no rule matches. One of: , payrudder, provider.
 	Owner     string `json:"owner"`
 	CanCharge bool   `json:"can_charge"`
 }

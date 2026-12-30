@@ -3000,7 +3000,7 @@ class PreviewRoutingRequest(TypedDict, total=False):
 class PreviewRoutingResponse(TypedDict):
     provider: str
     rule_index: int
-    owner: Literal["payrudder", "provider"]
+    owner: Literal["", "payrudder", "provider"]
     can_charge: bool
 
 

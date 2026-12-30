@@ -8,6 +8,7 @@ namespace Payrudder\Enum;
 
 enum PreviewRoutingResponseOwner: string
 {
+    case V = '';
     case Payrudder = 'payrudder';
     case Provider = 'provider';
 }

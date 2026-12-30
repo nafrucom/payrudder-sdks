@@ -4032,7 +4032,8 @@ export interface PreviewRoutingResponse {
   provider: string;
   /** -1 when no rule matches */
   rule_index: number;
-  owner: "payrudder" | "provider";
+  /** Who renews at that provider; empty when no rule matches */
+  owner: "" | "payrudder" | "provider";
   can_charge: boolean;
 }
 
